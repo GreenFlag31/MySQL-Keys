@@ -1,0 +1,12 @@
+- Le code doit être simple, élégant, lisible.
+- Le Javascript (Typescript) moderne doit être privilégié.
+- let, const, pas de var
+- Nom de variables, fonctions, etc. en anglais
+- Commentaires concernant la business logique en français.
+- Privilégier les early return et éviter l'imbrication.
+- Privilégier lorsque c'est possible des fonctions pures.
+- Faire des fonctions qui ont une plus-value, pas un simple `return "condition"`.
+- Toutes les bonnes pratiques du code doivent être suivies mais sans dogmatisme.
+- Eviter les abstractions inutiles.
+- Ranger correctement les fichiers en fonction de la business logic par composant.
+- N'hésite pas à écrire plus de code afin de respecter la séparation de responsabilités.

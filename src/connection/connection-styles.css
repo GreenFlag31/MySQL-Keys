@@ -1,0 +1,220 @@
+:root {
+  color-scheme: light;
+}
+
+:root:has(body:is(.vscode-dark, .vscode-high-contrast)) {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  padding: clamp(2rem, 7vh, 4.5rem) clamp(1.25rem, 5vw, 4.5rem) 2rem;
+  background: var(--vscode-editor-background, Canvas);
+  color: var(--vscode-editor-foreground, CanvasText);
+  font: var(--vscode-font-size, 13px)/1.5 var(--vscode-font-family, "Segoe UI", sans-serif);
+}
+
+main {
+  max-inline-size: 34rem;
+}
+
+h1 {
+  margin: 0 0 1.75rem;
+  font-size: clamp(1.5rem, 4vw, 1.875rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+fieldset {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.server-fields,
+.account-fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.server-fields {
+  grid-template-columns: minmax(0, 1fr) clamp(5rem, 20%, 7rem);
+}
+
+.account-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+label {
+  display: grid;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  font-weight: 500;
+}
+
+.optional {
+  margin-inline-start: 0.375rem;
+  color: var(--vscode-descriptionForeground, GrayText);
+  font-weight: 400;
+}
+
+input,
+button {
+  box-sizing: border-box;
+  min-block-size: 2.25rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.25rem;
+  font: inherit;
+}
+
+input {
+  inline-size: 100%;
+  border: 1px solid var(--vscode-input-border, var(--vscode-contrastBorder, color-mix(in srgb, currentColor 28%, transparent)));
+  background: var(--vscode-input-background, Field);
+  color: var(--vscode-input-foreground, FieldText);
+  font-weight: 400;
+}
+
+input::placeholder {
+  color: var(--vscode-input-placeholderForeground, GrayText);
+}
+
+input:disabled {
+  color: var(--vscode-disabledForeground, GrayText);
+}
+
+:is(input, button):focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, Highlight);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 1.25rem;
+}
+
+button {
+  padding-inline: 1rem;
+  border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, transparent));
+  background: var(--vscode-button-background, ButtonFace);
+  color: var(--vscode-button-foreground, ButtonText);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:not(:disabled):hover {
+  background: var(--vscode-button-hoverBackground, var(--vscode-button-background, ButtonFace));
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.feedback {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--vscode-descriptionForeground, GrayText);
+  overflow-wrap: anywhere;
+}
+
+.feedback[data-state="connected"] {
+  color: var(--vscode-testing-iconPassed, var(--vscode-editor-foreground, CanvasText));
+}
+
+.feedback[data-state="error"] {
+  color: var(--vscode-errorForeground, CanvasText);
+}
+
+.connection-illustration {
+  display: none;
+}
+
+@media (min-width: 54rem) {
+  body {
+    display: grid;
+    grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+    column-gap: clamp(2rem, 4vw, 4rem);
+  }
+
+  .connection-illustration {
+    --diagram-line: color-mix(in srgb, currentColor 28%, transparent);
+    --diagram-accent: var(--vscode-focusBorder, currentColor);
+
+    position: relative;
+    display: block;
+    place-self: center;
+    inline-size: min(100%, 22rem);
+    aspect-ratio: 4 / 3;
+  }
+
+  .connection-illustration::before {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, color-mix(in srgb, currentColor 14%, transparent) 1px, transparent 1px);
+    background-size: 0.75rem 0.75rem;
+    mask-image: radial-gradient(closest-side, #000 65%, transparent);
+    content: "";
+  }
+
+  .connection-illustration::after {
+    --connector: linear-gradient(var(--diagram-accent), var(--diagram-accent));
+
+    position: absolute;
+    inset: 37% 43%;
+    background:
+      var(--connector) left top / 52% 1px no-repeat,
+      var(--connector) center / 1px 100% no-repeat,
+      var(--connector) right bottom / 52% 1px no-repeat;
+    opacity: 0.55;
+    content: "";
+  }
+
+  .schema-table {
+    position: absolute;
+    display: grid;
+    grid-template-rows: 30% 1fr;
+    box-sizing: border-box;
+    inline-size: 37%;
+    block-size: 40%;
+    overflow: hidden;
+    border: 1px solid var(--diagram-line);
+    border-radius: 0.375rem;
+    background: var(--vscode-editor-background, Canvas);
+  }
+
+  .schema-table:first-child {
+    inset-block-start: 17%;
+    inset-inline-start: 6%;
+  }
+
+  .schema-table:last-child {
+    inset-block-start: 43%;
+    inset-inline-end: 6%;
+  }
+
+  .schema-table::before {
+    border-block-end: 1px solid var(--diagram-line);
+    background: color-mix(in srgb, var(--diagram-accent) 10%, transparent);
+    content: "";
+  }
+
+  .schema-table::after {
+    margin: 0.625rem;
+    background: repeating-linear-gradient(to bottom, var(--diagram-line) 0 1px, transparent 1px 33.333%);
+    content: "";
+  }
+}
+
+@media (max-width: 29rem) {
+  .account-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
