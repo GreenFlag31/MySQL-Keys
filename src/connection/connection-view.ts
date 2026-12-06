@@ -1,5 +1,6 @@
 import { Uri, type Webview } from 'vscode';
-import { navigationHint, tablesView } from '../tables/tables-view';
+import { shortcut } from '../shortcuts-view';
+import { tablesView } from '../tables/tables-view';
 
 export function connectionView(webview: Webview, styles: Uri, scripts: Uri, tableStyles: Uri, basecoat: Uri): string {
   const basecoatStylesheet = webview.asWebviewUri(Uri.joinPath(basecoat, 'basecoat.cdn.min.css'));
@@ -24,7 +25,7 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, tabl
 <div id="connection-screen" class="connection-screen">
   <main>
     <h1>Connect to MySQL</h1>
-    <div id="connection-navigation" hidden>${navigationHint()}</div>
+    <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
     <form id="connection-form" autocomplete="off">
       <fieldset>
         <div class="profile-fields">

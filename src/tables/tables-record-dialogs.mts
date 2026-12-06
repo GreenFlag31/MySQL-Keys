@@ -29,7 +29,7 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
 
   function viewJson(record: TablePreview['rows'][number]): void {
     closeMenu();
-    json.textContent = record.json;
+    json.replaceChildren(highlightJson(record.json));
     updateStatus(copyStatus, '');
     jsonDialog.showModal();
   }
@@ -85,6 +85,13 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
     openEditor(result, row);
   });
   document.getElementById('record-json-close')!.addEventListener('click', () => jsonDialog.close());
+  document.addEventListener('keydown', event => {
+    if (!jsonDialog.open || event.key !== 'Enter' || event.defaultPrevented || event.isComposing) return;
+    if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+
+    event.preventDefault();
+    if (!event.repeat) copyButton.click();
+  });
   copyButton.addEventListener('click', () => {
     if (!json.textContent) return;
 
@@ -94,6 +101,13 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
   cancel.addEventListener('click', () => editor.close());
   editor.addEventListener('cancel', event => {
     if (saveButton.disabled) event.preventDefault();
+  });
+  form.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.metaKey || event.isComposing) return;
+    if (!event.ctrlKey && !(event.target instanceof HTMLInputElement)) return;
+
+    event.preventDefault();
+    if (!event.repeat && !saveButton.disabled) form.requestSubmit(saveButton);
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -142,6 +156,27 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
       setSaving(false);
     },
   };
+}
+
+function highlightJson(source: string): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  // Le texte est repris tel quel, y compris les espaces et les entiers au-delà de Number.MAX_SAFE_INTEGER.
+  const tokens = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(?:true|false|null)\b/g;
+  let offset = 0;
+
+  for (const match of source.matchAll(tokens)) {
+    const [token, quoted, separator, number] = match;
+    fragment.append(source.slice(offset, match.index));
+
+    const span = document.createElement('span');
+    span.dataset.jsonToken = separator ? 'key' : quoted ? 'string' : number ? 'number' : 'literal';
+    span.textContent = quoted ?? token;
+    fragment.append(span, separator ?? '');
+    offset = match.index + token.length;
+  }
+
+  fragment.append(source.slice(offset));
+  return fragment;
 }
 
 function createEditField(column: TablePreview['columns'][number], value: string | null, index: number) {

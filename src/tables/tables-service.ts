@@ -1,10 +1,5 @@
 import { escapeId, Types } from "mysql2";
-import type {
-  Connection,
-  FieldPacket,
-  ResultSetHeader,
-  RowDataPacket,
-} from "mysql2/promise";
+import type { Connection, FieldPacket, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import type {
   ColumnRow,
   DatabaseRow,
@@ -20,6 +15,8 @@ import type {
   TablesReply,
   TablesRequest,
 } from "./tables-interfaces";
+import { maxPreviewPage } from "./tables-validation";
+
 const pageSize = 50;
 const binaryTypes = new Set([
   "binary",
@@ -99,8 +96,7 @@ export function createTablesSession(connection: Connection) {
           return { type: "record-saved", requestId };
       }
     } catch (error) {
-      const text =
-        error instanceof Error ? error.message : "MySQL request failed.";
+      const text = error instanceof Error ? error.message : "MySQL request failed.";
       return { type: "tables-error", requestId, text };
     }
   }
@@ -113,10 +109,7 @@ export function createTablesSession(connection: Connection) {
   };
 }
 
-async function listTables(
-  connection: Connection,
-  database: string,
-): Promise<TableSummary[]> {
+async function listTables(connection: Connection, database: string): Promise<TableSummary[]> {
   const [rows] = await connection.execute<TableRow[]>(
     `
     SELECT TABLE_NAME AS name,
@@ -146,28 +139,24 @@ async function listTables(
 
 async function loadPreview(
   connection: Connection,
-  { requestId, database, table, page, sql }: PreviewRequest,
+  { requestId, database, table, page: requestedPage, sql }: PreviewRequest,
 ) {
   // `sales.eu`.`orders` cible bien une base nommée « sales.eu ».
   const tableName = `${escapeId(database, true)}.${escapeId(table, true)}`;
-  const offset = page * pageSize;
   const metadata = sql ? [] : await listColumns(connection, database, table);
 
-  const columnsByName = new Map(
-    metadata.map((column) => [column.name, column]),
-  );
+  const columnsByName = new Map(metadata.map((column) => [column.name, column]));
   const keyColumns = metadata
     .filter((column) => column.primaryPosition !== null)
-    .sort(
-      (first, second) =>
-        Number(first.primaryPosition) - Number(second.primaryPosition),
-    );
+    .sort((first, second) => Number(first.primaryPosition) - Number(second.primaryPosition));
   const order = keyColumns.length
     ? ` ORDER BY ${keyColumns.map((column) => escapeId(column.name, true)).join(", ")}`
     : "";
 
   if (sql) await connection.query(`USE ${escapeId(database, true)}`);
   const source = sql ? `(\n${sql.replace(/;$/, "")}\n) AS records` : tableName;
+  const page = requestedPage === "last" ? await findLastPage(connection, source) : requestedPage;
+  const offset = page * pageSize;
 
   // La ligne supplémentaire indique si une page suivante existe.
   const startedAt = performance.now();
@@ -181,9 +170,10 @@ async function loadPreview(
   const hasNext = records.length > pageSize;
 
   // Une dernière page non vide donne le total. Une page vide après la première peut dépasser la fin.
-  const totalRows = !hasNext && (offset === 0 || records.length > 0)
-    ? String(offset + records.length)
-    : await countRecords(connection, source);
+  const totalRows =
+    !hasNext && (offset === 0 || records.length > 0)
+      ? String(offset + records.length)
+      : await countRecords(connection, source);
 
   const primaryKey = keyColumns.map(({ name }) => ({
     name,
@@ -193,8 +183,7 @@ async function loadPreview(
   if (sql) editRestriction = "Open the default table results to edit records.";
   else if (!primaryKey.length || primaryKey.some((key) => key.index < 0))
     editRestriction = "Editing requires a visible primary key.";
-  else if (metadata[0]?.engine !== "InnoDB")
-    editRestriction = "Editing requires an InnoDB table.";
+  else if (metadata[0]?.engine !== "InnoDB") editRestriction = "Editing requires an InnoDB table.";
 
   const columns = fields.map((field) =>
     describeColumn(field, columnsByName.get(field.name), !editRestriction),
@@ -224,6 +213,21 @@ async function loadPreview(
         displayedRows,
       };
   return { reply, editable };
+}
+
+async function findLastPage(connection: Connection, source: string): Promise<number> {
+  const count = await countRecords(connection, source);
+  if (count === null) throw new Error("Could not count records to open the last page.");
+
+  const total = BigInt(count);
+  if (total === 0n) return 0;
+
+  // Avec 100 lignes et 50 lignes par page, le dernier index est 1.
+  const page = (total - 1n) / BigInt(pageSize);
+  if (page > BigInt(maxPreviewPage))
+    throw new Error("The last page exceeds the supported page limit.");
+
+  return Number(page);
 }
 
 async function countRecords(connection: Connection, source: string): Promise<string | null> {
@@ -274,8 +278,7 @@ function describeColumn(
       : (resultTypes.get(code) ??
         stringTypes.get(code)?.[field.characterSet === 63 ? 1 : 0] ??
         typeNames[code]?.toLowerCase());
-  const type =
-    metadata?.type ?? field.extendedTypeName ?? resultType ?? "unknown";
+  const type = metadata?.type ?? field.extendedTypeName ?? resultType ?? "unknown";
   const baseType = type.split(/[ (]/, 1)[0].toLowerCase();
 
   return {
@@ -305,12 +308,9 @@ function displayRecord(
   const properties = row.map((value, index) => {
     // Conserver les nombres d'un JSON MySQL sans repasser par JSON.parse/Number.
     let json: string;
-    if (typeof value === "string" && fields[index].columnType === Types.JSON)
-      json = value;
-    else if (Buffer.isBuffer(value))
-      json = JSON.stringify({ base64: value.toString("base64") });
-    else
-      json = JSON.stringify(typeof value === "bigint" ? String(value) : value);
+    if (typeof value === "string" && fields[index].columnType === Types.JSON) json = value;
+    else if (Buffer.isBuffer(value)) json = JSON.stringify({ base64: value.toString("base64") });
+    else json = JSON.stringify(typeof value === "bigint" ? String(value) : value);
     return `  ${JSON.stringify(columns[index].name)}: ${json}`;
   });
 
@@ -343,9 +343,7 @@ async function saveRecord(
 
   if (!assignments.length) return;
 
-  const keys = page.primaryKey.map(
-    (key) => record[key.index] as string | number | Buffer,
-  );
+  const keys = page.primaryKey.map((key) => record[key.index] as string | number | Buffer);
   const where = page.primaryKey
     .map(
       ({ name }, index) =>
@@ -362,13 +360,8 @@ async function saveRecord(
       values: keys,
     });
     // La ligne doit encore correspondre à ce qui a été chargé avant l'ouverture de l'éditeur.
-    if (
-      current.length !== 1 ||
-      JSON.stringify(current[0]) !== JSON.stringify(record)
-    ) {
-      throw new Error(
-        "This record changed in MySQL. Reload the results before editing it again.",
-      );
+    if (current.length !== 1 || JSON.stringify(current[0]) !== JSON.stringify(record)) {
+      throw new Error("This record changed in MySQL. Reload the results before editing it again.");
     }
 
     const [result] = await connection.execute<ResultSetHeader>(
@@ -377,9 +370,7 @@ async function saveRecord(
     );
 
     if (result.warningStatus)
-      throw new Error(
-        "MySQL could not save the provided values without a warning.",
-      );
+      throw new Error("MySQL could not save the provided values without a warning.");
     await connection.commit();
   } catch (error) {
     await connection.rollback();

@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
+export const maxPreviewPage = 100_000_000;
+
 const requestId = z.number().int().positive();
 const identifier = z.string().min(1).refine(name => !name.includes('\0'));
-const page = z.number().int().nonnegative().max(100_000_000);
+const page = z.union([z.number().int().nonnegative().max(maxPreviewPage), z.literal('last')]);
 const cellValue = z.string().nullable();
 
 export const tablesRequestSchemas = {

@@ -36,7 +36,7 @@ export function initializeDatabasePicker(select: (database: string) => void) {
 
   return {
     close,
-    focus: () => search.focus(),
+    input: search,
     setDatabases(databases: string[]) {
       options.replaceChildren(...databases.map(database => {
         const option = document.createElement('div');

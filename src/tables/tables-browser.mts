@@ -19,6 +19,8 @@ export function initializeTables(
   const screen = document.getElementById('tables-screen')!;
   const catalog = document.getElementById('tables-catalog')!;
   const search = screen.querySelector<HTMLInputElement>('#tables-search')!;
+  const connections = screen.querySelector<HTMLButtonElement>('#tables-connections')!;
+  const forward = screen.querySelector<HTMLButtonElement>('#tables-forward')!;
   const status = document.getElementById('tables-status')!;
   const results = document.getElementById('tables-results')!;
   const list = document.getElementById('tables-list')!;
@@ -33,6 +35,7 @@ export function initializeTables(
 
   const databasePicker = initializeDatabasePicker(selected => {
     if (selected !== database) loadTables(selected);
+    if (active === 'catalog') search.focus();
   });
   const records = initializeRecords(send, () => ++requestId, copy);
 
@@ -49,10 +52,14 @@ export function initializeTables(
       return;
     }
 
-    databasePicker.focus();
-    if (!catalog.contains(document.activeElement)) {
-      screen.querySelector<HTMLButtonElement>('#tables-connections')?.focus();
-    }
+    forward.hidden = !records.hasTable();
+    focusCatalog();
+  }
+
+  function focusCatalog(): void {
+    if (database) search.focus();
+    else if (!databasePicker.input.disabled) databasePicker.input.focus();
+    else connections.focus();
   }
 
   function start(initialDatabase: string): void {
@@ -91,6 +98,7 @@ export function initializeTables(
     search.readOnly = false;
     list.replaceChildren();
     records.clear();
+    forward.hidden = true;
     updateStatus(status, 'Loading tables…');
     tableRequest = ++requestId;
     send({ type: 'list-tables', requestId: tableRequest, database });
@@ -112,9 +120,7 @@ export function initializeTables(
         } else {
           updateStatus(status, reply.databases.length ? 'Select a database to view its tables.' : 'No databases available.');
         }
-        if (active === 'catalog' && document.activeElement !== search && !list.contains(document.activeElement)) {
-          databasePicker.focus();
-        }
+        if (active === 'catalog') focusCatalog();
       } else if (reply.type === 'tables-error') {
         updateStatus(status, reply.text, true);
       }
@@ -191,14 +197,25 @@ export function initializeTables(
     button?.setAttribute('data-current', '');
   }
 
-  screen.querySelector('#tables-connections')?.addEventListener('click', () => navigate('connections'));
+  connections.addEventListener('click', () => navigate('connections'));
+  forward.addEventListener('click', () => {
+    if (records.hasTable()) navigate('records');
+  });
   screen.querySelector('#tables-back')?.addEventListener('click', () => navigate('catalog'));
+  catalog.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || search.disabled) return;
+
+    const databaseInput = databasePicker.input;
+    if (event.target !== databaseInput && event.target !== search && !list.contains(document.activeElement)) return;
+
+    event.preventDefault();
+    (event.target === databaseInput ? search : databaseInput).focus();
+  });
   document.addEventListener('keydown', event => {
     if (!connected || records.modalOpen() || event.isComposing) return;
 
-    if (active === 'records' && event.key === 'Escape') {
+    if (active === 'records' && event.key === 'Escape' && records.closeOpenMenu()) {
       event.preventDefault();
-      if (!records.closeOpenMenu()) navigate('catalog');
       return;
     }
     if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
@@ -232,8 +249,7 @@ export function initializeTables(
     const rows = Array.from(list.querySelectorAll('button'));
     const current = rows.findIndex(row => row === document.activeElement);
     const next = current + (event.key === 'ArrowDown' ? 1 : -1);
-    if (next < 0) search.focus();
-    else rows[next]?.focus();
+    (rows[next] ?? search).focus();
   });
 
   return { start, show: () => navigate('catalog'), reset, receive, copied: records.copied };

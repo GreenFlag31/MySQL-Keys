@@ -1,11 +1,12 @@
+import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { recordsView } from './tables-records-view';
 
 export function tablesView(): string {
   return /* html */ `<main id="tables-screen" class="tables-screen" hidden>
   <section id="tables-catalog" class="tables-catalog">
     <header class="tables-navigation">
-      <button type="button" class="btn" data-variant="ghost" data-size="sm" id="tables-connections">← Connections</button>
-      ${navigationHint()}
+      <button type="button" class="btn" data-variant="ghost" data-size="sm" id="tables-connections">← Connections ${shortcutKeys('Ctrl', '←')}</button>
+      <button type="button" class="btn" data-variant="ghost" data-size="sm" id="tables-forward" hidden>${shortcutKeys('Ctrl', '→')} Records →</button>
     </header>
     <h1>Tables</h1>
 
@@ -16,13 +17,18 @@ export function tablesView(): string {
           placeholder="Search databases…" autocomplete="off" spellcheck="false" disabled>
         <input type="hidden">
         <div data-popover aria-hidden="true">
-          <div id="tables-database-options" role="listbox" data-empty="No matching databases."></div>
+          <div id="tables-database-options" class="scrollbar scrollbar-thin" role="listbox" data-empty="No matching databases."></div>
         </div>
       </div>
     </div>
 
     <div class="tables-search">
       <input id="tables-search" class="input" type="search" placeholder="Search tables…" spellcheck="false" disabled>
+      <div class="shortcut-hints tables-search-hints">
+        ${shortcut('Switch field', 'Tab')}
+        ${shortcut('Browse', '↑', '↓')}
+        ${shortcut('Select', 'Enter')}
+      </div>
     </div>
 
     <p id="tables-status" class="feedback" hidden></p>
@@ -36,13 +42,6 @@ export function tablesView(): string {
     </div>
   </section>
 
-  ${recordsView(navigationHint())}
+  ${recordsView()}
 </main>`;
-}
-
-export function navigationHint(): string {
-  return /* html */ `<div class="navigation-hint">
-    <span><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">←</kbd> Back</span>
-    <span><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">→</kbd> Forward</span>
-  </div>`;
 }

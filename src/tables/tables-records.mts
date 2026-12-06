@@ -29,8 +29,10 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const columns = document.getElementById('tables-preview-columns')!;
   const rows = document.getElementById('tables-preview-rows')!;
   const pagination = document.getElementById('records-pagination')!;
+  const first = document.querySelector<HTMLButtonElement>('#records-first')!;
   const previous = document.querySelector<HTMLButtonElement>('#records-previous')!;
   const next = document.querySelector<HTMLButtonElement>('#records-next')!;
+  const last = document.querySelector<HTMLButtonElement>('#records-last')!;
   const pageNumber = document.getElementById('records-page')!;
 
   let target: Pick<PreviewRequest, 'database' | 'table'> | undefined;
@@ -65,31 +67,35 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     target = { database, table };
     title.textContent = table;
     databaseName.textContent = database;
-    defaultSql = 'SELECT * FROM `' + table.replaceAll('`', '``') + '`';
+    defaultSql = 'SELECT * FROM `' + table.replaceAll('`', '``') + '`;';
     activeSql = '';
     query.value = defaultSql;
     load(0, activeSql);
   }
 
-  function load(page: number, sql: string): void {
+  function load(page: PreviewRequest['page'], sql: string): void {
     if (!target || pending) return;
 
     dialogs.closeMenu();
     pending = { id: nextRequestId(), sql };
     updateControls();
-    updateStatus(status, 'Loading records…');
+    if (!result) updateStatus(status, 'Loading records…');
     send({
       type: 'preview-table', requestId: pending.id, ...target, page, sql,
     });
   }
 
   function updateControls(): void {
-    run.disabled = Boolean(pending);
-    query.readOnly = Boolean(pending);
-    reset.disabled = Boolean(pending);
+    const busy = Boolean(pending);
+    const loading = pending?.sql !== undefined;
+    run.disabled = busy;
+    run.toggleAttribute('data-loading', loading);
+    run.title = loading ? 'Loading records…' : 'Run SELECT (Ctrl+Enter)';
+    query.readOnly = busy;
+    reset.disabled = busy;
     pagination.hidden = !result;
-    previous.disabled = Boolean(pending) || !result?.page;
-    next.disabled = Boolean(pending) || !result?.hasNext;
+    first.disabled = previous.disabled = busy || !result?.page;
+    next.disabled = last.disabled = busy || !result?.hasNext;
   }
 
   function receive(reply: TablesReply): void {
@@ -170,24 +176,29 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   form.addEventListener('submit', event => {
     event.preventDefault();
     const sql = query.value.trim();
-    load(0, sql === defaultSql ? '' : sql);
+    const isDefault = sql === defaultSql || sql === defaultSql.slice(0, -1);
+    load(0, isDefault ? '' : sql);
   });
-  query.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+  screen.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || dialogs.modalOpen()) return;
+    if (event.shiftKey || event.altKey || event.metaKey) return;
+    if (!event.ctrlKey && event.target !== query) return;
 
     event.preventDefault();
-    if (!run.disabled) form.requestSubmit();
+    if (!event.repeat && !run.disabled) form.requestSubmit();
   });
   reset.addEventListener('click', () => {
     query.value = defaultSql;
     load(0, '');
   });
+  first.addEventListener('click', () => load(0, activeSql));
   previous.addEventListener('click', () => {
     if (result?.page) load(result.page - 1, activeSql);
   });
   next.addEventListener('click', () => {
     if (result?.hasNext) load(result.page + 1, activeSql);
   });
+  last.addEventListener('click', () => load('last', activeSql));
   rows.addEventListener('click', event => {
     const row = (event.target as Element).closest('tr');
     if (!row || !result || window.getSelection()?.toString()) return;
