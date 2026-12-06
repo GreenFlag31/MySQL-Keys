@@ -1,23 +1,60 @@
-import { escapeId, Types } from 'mysql2';
-import type { Connection, FieldPacket, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { escapeId, Types } from "mysql2";
 import type {
-  ColumnRow, DatabaseRow, EditRecordRequest, EditablePage, MySqlValue, PreviewRequest, RecordColumn, TablePreview,
-  TableRow, TableSummary, TablesReply, TablesRequest,
-} from './tables-interfaces';
+  Connection,
+  FieldPacket,
+  ResultSetHeader,
+  RowDataPacket,
+} from "mysql2/promise";
+import type {
+  ColumnRow,
+  DatabaseRow,
+  EditRecordRequest,
+  EditablePage,
+  MySqlValue,
+  PreviewRequest,
+  RecordColumn,
+  RecordCountRow,
+  TablePreview,
+  TableRow,
+  TableSummary,
+  TablesReply,
+  TablesRequest,
+} from "./tables-interfaces";
 const pageSize = 50;
 const binaryTypes = new Set([
-  'binary', 'varbinary', 'bit', 'tinyblob', 'blob', 'mediumblob', 'longblob', 'vector',
-  'geometry', 'point', 'linestring', 'polygon', 'multipoint', 'multilinestring', 'multipolygon', 'geometrycollection',
+  "binary",
+  "varbinary",
+  "bit",
+  "tinyblob",
+  "blob",
+  "mediumblob",
+  "longblob",
+  "vector",
+  "geometry",
+  "point",
+  "linestring",
+  "polygon",
+  "multipoint",
+  "multilinestring",
+  "multipolygon",
+  "geometrycollection",
 ]);
 const resultTypes = new Map<number, string>([
-  [Types.TINY, 'tinyint'], [Types.SHORT, 'smallint'], [Types.LONG, 'int'], [Types.LONGLONG, 'bigint'],
-  [Types.INT24, 'mediumint'], [Types.NEWDECIMAL, 'decimal'],
+  [Types.TINY, "tinyint"],
+  [Types.SHORT, "smallint"],
+  [Types.LONG, "int"],
+  [Types.LONGLONG, "bigint"],
+  [Types.INT24, "mediumint"],
+  [Types.NEWDECIMAL, "decimal"],
 ]);
 const stringTypes = new Map<number, [text: string, binary: string]>([
-  [Types.VARCHAR, ['varchar', 'varbinary']], [Types.VAR_STRING, ['varchar', 'varbinary']],
-  [Types.STRING, ['char', 'binary']], [Types.BLOB, ['text', 'blob']],
-  [Types.TINY_BLOB, ['tinytext', 'tinyblob']], [Types.MEDIUM_BLOB, ['mediumtext', 'mediumblob']],
-  [Types.LONG_BLOB, ['longtext', 'longblob']],
+  [Types.VARCHAR, ["varchar", "varbinary"]],
+  [Types.VAR_STRING, ["varchar", "varbinary"]],
+  [Types.STRING, ["char", "binary"]],
+  [Types.BLOB, ["text", "blob"]],
+  [Types.TINY_BLOB, ["tinytext", "tinyblob"]],
+  [Types.MEDIUM_BLOB, ["mediumtext", "mediumblob"]],
+  [Types.LONG_BLOB, ["longtext", "longblob"]],
 ]);
 
 export function createTablesSession(connection: Connection) {
@@ -29,32 +66,42 @@ export function createTablesSession(connection: Connection) {
 
     try {
       switch (request.type) {
-        case 'list-databases': {
+        case "list-databases": {
           const [rows] = await connection.query<DatabaseRow[]>(
             `SELECT SCHEMA_NAME AS name
              FROM INFORMATION_SCHEMA.SCHEMATA
              WHERE SCHEMA_NAME NOT IN ('information_schema', 'mysql', 'performance_schema', 'sys')
              ORDER BY SCHEMA_NAME`,
           );
-          return { type: 'databases-loaded', requestId, databases: rows.map(row => row.name) };
+          return {
+            type: "databases-loaded",
+            requestId,
+            databases: rows.map((row) => row.name),
+          };
         }
-        case 'list-tables':
+        case "list-tables":
           editablePage = undefined;
-          return { type: 'tables-loaded', requestId, tables: await listTables(connection, request.database) };
-        case 'preview-table': {
+          return {
+            type: "tables-loaded",
+            requestId,
+            tables: await listTables(connection, request.database),
+          };
+        case "preview-table": {
           const { reply, editable } = await loadPreview(connection, request);
           editablePage = editable;
           return reply;
         }
-        case 'edit-record':
-          if (editablePage?.requestId !== request.previewId) throw new Error('Reload the page before editing this record.');
+        case "edit-record":
+          if (editablePage?.requestId !== request.previewId)
+            throw new Error("Reload the page before editing this record.");
           await saveRecord(connection, editablePage, request);
           editablePage = undefined;
-          return { type: 'record-saved', requestId };
+          return { type: "record-saved", requestId };
       }
     } catch (error) {
-      const text = error instanceof Error ? error.message : 'MySQL request failed.';
-      return { type: 'tables-error', requestId, text };
+      const text =
+        error instanceof Error ? error.message : "MySQL request failed.";
+      return { type: "tables-error", requestId, text };
     }
   }
 
@@ -66,8 +113,12 @@ export function createTablesSession(connection: Connection) {
   };
 }
 
-async function listTables(connection: Connection, database: string): Promise<TableSummary[]> {
-  const [rows] = await connection.execute<TableRow[]>(`
+async function listTables(
+  connection: Connection,
+  database: string,
+): Promise<TableSummary[]> {
+  const [rows] = await connection.execute<TableRow[]>(
+    `
     SELECT TABLE_NAME AS name,
            TABLE_TYPE AS type,
            TABLE_ROWS AS rowCount,
@@ -75,63 +126,125 @@ async function listTables(connection: Connection, database: string): Promise<Tab
     FROM INFORMATION_SCHEMA.TABLES
     WHERE TABLE_SCHEMA = ?
     ORDER BY TABLE_NAME
-  `, [database]);
+  `,
+    [database],
+  );
 
   return rows.map(({ name, type, rowCount, sizeBytes }) => {
-    if (type === 'VIEW' || type === 'SYSTEM VIEW') {
-      return { name, kind: 'view', rowCount: null, sizeBytes: null };
+    if (type === "VIEW" || type === "SYSTEM VIEW") {
+      return { name, kind: "view", rowCount: null, sizeBytes: null };
     }
 
     return {
       name,
-      kind: 'table',
+      kind: "table",
       rowCount: rowCount === null ? null : Number(rowCount),
       sizeBytes: sizeBytes === null ? null : Number(sizeBytes),
     };
   });
 }
 
-async function loadPreview(connection: Connection, { requestId, database, table, page, sql }: PreviewRequest) {
+async function loadPreview(
+  connection: Connection,
+  { requestId, database, table, page, sql }: PreviewRequest,
+) {
   // `sales.eu`.`orders` cible bien une base nommée « sales.eu ».
   const tableName = `${escapeId(database, true)}.${escapeId(table, true)}`;
   const offset = page * pageSize;
   const metadata = sql ? [] : await listColumns(connection, database, table);
-  const columnsByName = new Map(metadata.map(column => [column.name, column]));
-  const keyColumns = metadata.filter(column => column.primaryPosition !== null)
-    .sort((first, second) => Number(first.primaryPosition) - Number(second.primaryPosition));
-  const order = keyColumns.length ? ` ORDER BY ${keyColumns.map(column => escapeId(column.name, true)).join(', ')}` : '';
+
+  const columnsByName = new Map(
+    metadata.map((column) => [column.name, column]),
+  );
+  const keyColumns = metadata
+    .filter((column) => column.primaryPosition !== null)
+    .sort(
+      (first, second) =>
+        Number(first.primaryPosition) - Number(second.primaryPosition),
+    );
+  const order = keyColumns.length
+    ? ` ORDER BY ${keyColumns.map((column) => escapeId(column.name, true)).join(", ")}`
+    : "";
+
   if (sql) await connection.query(`USE ${escapeId(database, true)}`);
-  const statement = sql
-    ? `SELECT * FROM (\n${sql.replace(/;$/, '')}\n) AS records`
-    : `SELECT * FROM ${tableName}${order}`;
+  const source = sql ? `(\n${sql.replace(/;$/, "")}\n) AS records` : tableName;
+
   // La ligne supplémentaire indique si une page suivante existe.
+  const startedAt = performance.now();
   const [records, fields] = await connection.execute<RowDataPacket[][]>({
-    sql: `${statement} LIMIT ${pageSize + 1} OFFSET ${offset}`,
+    sql: `SELECT * FROM ${source}${order} LIMIT ${pageSize + 1} OFFSET ${offset}`,
     rowsAsArray: true,
     jsonStrings: true,
   });
+  const queryDurationMs = performance.now() - startedAt;
+  const refreshedAt = Date.now();
+  const hasNext = records.length > pageSize;
 
-  const primaryKey = keyColumns.map(({ name }) => ({ name, index: fields.findIndex(field => field.name === name) }));
-  let editRestriction = '';
-  if (sql) editRestriction = 'Open the default table results to edit records.';
-  else if (!primaryKey.length || primaryKey.some(key => key.index < 0)) editRestriction = 'Editing requires a visible primary key.';
-  else if (metadata[0]?.engine !== 'InnoDB') editRestriction = 'Editing requires an InnoDB table.';
+  // Une dernière page non vide donne le total. Une page vide après la première peut dépasser la fin.
+  const totalRows = !hasNext && (offset === 0 || records.length > 0)
+    ? String(offset + records.length)
+    : await countRecords(connection, source);
 
-  const columns = fields.map(field => describeColumn(field, columnsByName.get(field.name), !editRestriction));
+  const primaryKey = keyColumns.map(({ name }) => ({
+    name,
+    index: fields.findIndex((field) => field.name === name),
+  }));
+  let editRestriction = "";
+  if (sql) editRestriction = "Open the default table results to edit records.";
+  else if (!primaryKey.length || primaryKey.some((key) => key.index < 0))
+    editRestriction = "Editing requires a visible primary key.";
+  else if (metadata[0]?.engine !== "InnoDB")
+    editRestriction = "Editing requires an InnoDB table.";
+
+  const columns = fields.map((field) =>
+    describeColumn(field, columnsByName.get(field.name), !editRestriction),
+  );
   const rows = records.slice(0, pageSize) as MySqlValue[][];
-  const displayedRows = rows.map(row => displayRecord(row, columns, fields));
+  const displayedRows = rows.map((row) => displayRecord(row, columns, fields));
   const reply: TablePreview = {
-    type: 'table-preview', requestId, page, columns, rows: displayedRows,
-    editRestriction, hasNext: records.length > pageSize,
+    type: "table-preview",
+    requestId,
+    page,
+    columns,
+    rows: displayedRows,
+    editRestriction,
+    hasNext,
+    totalRows,
+    refreshedAt,
+    queryDurationMs,
   };
-  const editable: EditablePage | undefined = editRestriction ? undefined : {
-    requestId, tableName, columns, primaryKey, rows, displayedRows,
-  };
+  const editable: EditablePage | undefined = editRestriction
+    ? undefined
+    : {
+        requestId,
+        tableName,
+        columns,
+        primaryKey,
+        rows,
+        displayedRows,
+      };
   return { reply, editable };
 }
 
-async function listColumns(connection: Connection, database: string, table: string): Promise<ColumnRow[]> {
-  const [rows] = await connection.execute<ColumnRow[]>(`
+async function countRecords(connection: Connection, source: string): Promise<string | null> {
+  try {
+    const [[count]] = await connection.execute<RecordCountRow[]>(
+      `SELECT COUNT(*) AS totalRows FROM ${source}`,
+    );
+    return String(count.totalRows);
+  } catch {
+    // Une erreur de comptage laisse la page et sa pagination utilisables.
+    return null;
+  }
+}
+
+async function listColumns(
+  connection: Connection,
+  database: string,
+  table: string,
+): Promise<ColumnRow[]> {
+  const [rows] = await connection.execute<ColumnRow[]>(
+    `
     SELECT c.COLUMN_NAME AS name, c.COLUMN_TYPE AS type, c.IS_NULLABLE AS nullable,
            c.EXTRA AS extra, k.ORDINAL_POSITION AS primaryPosition, t.ENGINE AS engine
     FROM INFORMATION_SCHEMA.COLUMNS c
@@ -141,67 +254,104 @@ async function listColumns(connection: Connection, database: string, table: stri
       ON k.TABLE_SCHEMA = c.TABLE_SCHEMA AND k.TABLE_NAME = c.TABLE_NAME
      AND k.COLUMN_NAME = c.COLUMN_NAME AND k.CONSTRAINT_NAME = 'PRIMARY'
     WHERE c.TABLE_SCHEMA = ? AND c.TABLE_NAME = ?
-  `, [database, table]);
+  `,
+    [database, table],
+  );
   return rows;
 }
 
-function describeColumn(field: FieldPacket, metadata: ColumnRow | undefined, canEdit: boolean): RecordColumn {
+function describeColumn(
+  field: FieldPacket,
+  metadata: ColumnRow | undefined,
+  canEdit: boolean,
+): RecordColumn {
   const code = field.columnType ?? field.type;
   // Le protocole renvoie un code de type pour les expressions sans colonne d'origine.
   const typeNames = Types as typeof Types & Partial<Record<number, string>>;
-  const resultType = code === undefined ? undefined
-    : resultTypes.get(code) ?? stringTypes.get(code)?.[field.characterSet === 63 ? 1 : 0] ?? typeNames[code]?.toLowerCase();
-  const type = metadata?.type ?? field.extendedTypeName ?? resultType ?? 'unknown';
+  const resultType =
+    code === undefined
+      ? undefined
+      : (resultTypes.get(code) ??
+        stringTypes.get(code)?.[field.characterSet === 63 ? 1 : 0] ??
+        typeNames[code]?.toLowerCase());
+  const type =
+    metadata?.type ?? field.extendedTypeName ?? resultType ?? "unknown";
   const baseType = type.split(/[ (]/, 1)[0].toLowerCase();
+
   return {
     name: field.name,
     type,
     primary: Boolean(metadata?.primaryPosition),
-    editable: canEdit && Boolean(metadata) && !/\b(?:VIRTUAL|STORED) GENERATED\b/.test(metadata?.extra ?? '') && !binaryTypes.has(baseType),
-    nullable: metadata?.nullable === 'YES',
+    editable:
+      canEdit &&
+      Boolean(metadata) &&
+      !/\b(?:VIRTUAL|STORED) GENERATED\b/.test(metadata?.extra ?? "") &&
+      !binaryTypes.has(baseType),
+    nullable: metadata?.nullable === "YES",
   };
 }
 
-function displayRecord(row: MySqlValue[], columns: RecordColumn[], fields: FieldPacket[]): TablePreview['rows'][number] {
-  const cells = row.map(value => {
+function displayRecord(
+  row: MySqlValue[],
+  columns: RecordColumn[],
+  fields: FieldPacket[],
+): TablePreview["rows"][number] {
+  const cells = row.map((value) => {
     if (value === null) return null;
     if (Buffer.isBuffer(value)) return `Binary · ${value.length} B`;
-    return typeof value === 'object' ? JSON.stringify(value) : String(value);
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
   });
+
   const properties = row.map((value, index) => {
     // Conserver les nombres d'un JSON MySQL sans repasser par JSON.parse/Number.
     let json: string;
-    if (typeof value === 'string' && fields[index].columnType === Types.JSON) json = value;
-    else if (Buffer.isBuffer(value)) json = JSON.stringify({ base64: value.toString('base64') });
-    else json = JSON.stringify(typeof value === 'bigint' ? String(value) : value);
+    if (typeof value === "string" && fields[index].columnType === Types.JSON)
+      json = value;
+    else if (Buffer.isBuffer(value))
+      json = JSON.stringify({ base64: value.toString("base64") });
+    else
+      json = JSON.stringify(typeof value === "bigint" ? String(value) : value);
     return `  ${JSON.stringify(columns[index].name)}: ${json}`;
   });
-  return { cells, json: `{\n${properties.join(',\n')}\n}` };
+
+  return { cells, json: `{\n${properties.join(",\n")}\n}` };
 }
 
-async function saveRecord(connection: Connection, page: EditablePage, { row, changes }: EditRecordRequest): Promise<void> {
+async function saveRecord(
+  connection: Connection,
+  page: EditablePage,
+  { row, changes }: EditRecordRequest,
+): Promise<void> {
   const record = page.rows[row];
-  if (!record) throw new Error('This record is no longer available.');
-  if (new Set(changes.map(change => change.column)).size !== changes.length) throw new Error('Each column can only be edited once.');
+  if (!record) throw new Error("This record is no longer available.");
+  if (new Set(changes.map((change) => change.column)).size !== changes.length)
+    throw new Error("Each column can only be edited once.");
 
   const assignments: string[] = [];
   const values: (string | null)[] = [];
+
   for (const { column, value } of changes) {
     const definition = page.columns[column];
     if (!definition?.editable || (value === null && !definition.nullable)) {
-      throw new Error('One of these values cannot be edited.');
+      throw new Error("One of these values cannot be edited.");
     }
     if (value === page.displayedRows[row].cells[column]) continue;
 
     assignments.push(`${escapeId(definition.name, true)} = ?`);
     values.push(value);
   }
+
   if (!assignments.length) return;
 
-  const keys = page.primaryKey.map(key => record[key.index] as string | number | Buffer);
-  const where = page.primaryKey.map(({ name }, index) =>
-    `${escapeId(name, true)} = ${Buffer.isBuffer(keys[index]) ? 'CAST(? AS BINARY)' : '?'}`,
-  ).join(' AND ');
+  const keys = page.primaryKey.map(
+    (key) => record[key.index] as string | number | Buffer,
+  );
+  const where = page.primaryKey
+    .map(
+      ({ name }, index) =>
+        `${escapeId(name, true)} = ${Buffer.isBuffer(keys[index]) ? "CAST(? AS BINARY)" : "?"}`,
+    )
+    .join(" AND ");
 
   await connection.beginTransaction();
   try {
@@ -212,15 +362,24 @@ async function saveRecord(connection: Connection, page: EditablePage, { row, cha
       values: keys,
     });
     // La ligne doit encore correspondre à ce qui a été chargé avant l'ouverture de l'éditeur.
-    if (current.length !== 1 || JSON.stringify(current[0]) !== JSON.stringify(record)) {
-      throw new Error('This record changed in MySQL. Reload the results before editing it again.');
+    if (
+      current.length !== 1 ||
+      JSON.stringify(current[0]) !== JSON.stringify(record)
+    ) {
+      throw new Error(
+        "This record changed in MySQL. Reload the results before editing it again.",
+      );
     }
 
     const [result] = await connection.execute<ResultSetHeader>(
-      `UPDATE ${page.tableName} SET ${assignments.join(', ')} WHERE ${where} LIMIT 1`,
+      `UPDATE ${page.tableName} SET ${assignments.join(", ")} WHERE ${where} LIMIT 1`,
       [...values, ...keys],
     );
-    if (result.warningStatus) throw new Error('MySQL could not save the provided values without a warning.');
+
+    if (result.warningStatus)
+      throw new Error(
+        "MySQL could not save the provided values without a warning.",
+      );
     await connection.commit();
   } catch (error) {
     await connection.rollback();

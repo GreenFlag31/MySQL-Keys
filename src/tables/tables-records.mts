@@ -4,6 +4,14 @@ import type { PreviewRequest, TablePreview, TablesReply, TablesRequest } from '.
 import { updateStatus } from './tables-feedback.mjs';
 import { initializeRecordDialogs } from './tables-record-dialogs.mjs';
 
+const numberFormat = new Intl.NumberFormat();
+const millisecondsFormat = new Intl.NumberFormat(undefined, {
+  style: 'unit', unit: 'millisecond', unitDisplay: 'short', maximumFractionDigits: 1,
+});
+const secondsFormat = new Intl.NumberFormat(undefined, {
+  style: 'unit', unit: 'second', unitDisplay: 'short', maximumFractionDigits: 2,
+});
+
 export function initializeRecords(send: (request: TablesRequest) => void, nextRequestId: () => number, copy: (text: string) => void) {
   const screen = document.getElementById('tables-preview')!;
   const title = document.getElementById('tables-preview-title')!;
@@ -13,6 +21,10 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const run = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const reset = document.querySelector<HTMLButtonElement>('#records-reset-sql')!;
   const status = document.getElementById('tables-preview-status')!;
+  const summary = document.getElementById('records-summary')!;
+  const recordCount = document.getElementById('records-count')!;
+  const refreshed = document.querySelector<HTMLTimeElement>('#records-refreshed')!;
+  const duration = document.getElementById('records-duration')!;
   const grid = document.getElementById('tables-preview-grid')!;
   const columns = document.getElementById('tables-preview-columns')!;
   const rows = document.getElementById('tables-preview-rows')!;
@@ -42,6 +54,8 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     rows.replaceChildren();
     columns.replaceChildren();
     grid.hidden = true;
+    summary.hidden = true;
+    updateStatus(status, '');
     dialogs.reset();
     updateControls();
   }
@@ -139,8 +153,18 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     grid.hidden = !reply.columns.length;
     grid.scrollTop = 0;
     pageNumber.textContent = `Page ${reply.page + 1}`;
-    const count = reply.rows.length;
-    updateStatus(status, count ? `${count} ${count === 1 ? 'record' : 'records'}` : 'No records on this page.');
+    recordCount.textContent = formatRecordCount(reply.rows.length, reply.totalRows);
+
+    const refreshedAt = new Date(reply.refreshedAt);
+    refreshed.dateTime = refreshedAt.toISOString();
+    refreshed.title = refreshedAt.toLocaleString();
+    refreshed.textContent = `Updated ${refreshedAt.toLocaleTimeString()}`;
+    duration.textContent = reply.queryDurationMs < 1_000
+      ? millisecondsFormat.format(reply.queryDurationMs)
+      : secondsFormat.format(reply.queryDurationMs / 1_000);
+
+    summary.hidden = false;
+    updateStatus(status, '');
   }
 
   form.addEventListener('submit', event => {
@@ -189,4 +213,16 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     closeOpenMenu: dialogs.closeOpenMenu,
     copied: dialogs.copied,
   };
+}
+
+function formatRecordCount(visibleRows: number, totalRows: string | null): string {
+  const visible = numberFormat.format(visibleRows);
+  if (totalRows === null) {
+    return `${visible} ${visibleRows === 1 ? 'record' : 'records'} on this page · Total unavailable`;
+  }
+
+  const total = BigInt(totalRows);
+  const formattedTotal = numberFormat.format(total);
+  const count = total === BigInt(visibleRows) ? formattedTotal : `${visible} of ${formattedTotal}`;
+  return `${count} ${total === 1n ? 'record' : 'records'}`;
 }

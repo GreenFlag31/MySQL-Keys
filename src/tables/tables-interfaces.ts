@@ -1,20 +1,54 @@
 import type { RowDataPacket } from 'mysql2/promise';
 import type { output } from 'zod';
-import type { tableSummarySchema, tablesReplySchemas, tablesRequestSchemas } from './tables-validation';
+import type { tablesRequestSchemas } from './tables-validation';
 
 type RequestSchemas = typeof tablesRequestSchemas;
-type ReplySchemas = typeof tablesReplySchemas;
 
 export type TablesRequest = output<RequestSchemas[keyof RequestSchemas]>;
-export type TablesReply = output<ReplySchemas[keyof ReplySchemas]>;
-export type TableSummary = output<typeof tableSummarySchema>;
-export type TablePreview = output<ReplySchemas['table-preview']>;
-export type RecordColumn = TablePreview['columns'][number];
 export type PreviewRequest = output<RequestSchemas['preview-table']>;
 export type EditRecordRequest = output<RequestSchemas['edit-record']>;
 
+export type TablesReply =
+  | TablePreview
+  | { type: 'databases-loaded'; requestId: number; databases: string[] }
+  | { type: 'tables-loaded'; requestId: number; tables: TableSummary[] }
+  | { type: 'record-saved'; requestId: number }
+  | { type: 'tables-error'; requestId: number; text: string };
+
+export interface TableSummary {
+  name: string;
+  kind: 'table' | 'view';
+  rowCount: number | null;
+  sizeBytes: number | null;
+}
+
+export interface RecordColumn {
+  name: string;
+  type: string;
+  primary: boolean;
+  editable: boolean;
+  nullable: boolean;
+}
+
+export interface TablePreview {
+  type: 'table-preview';
+  requestId: number;
+  page: number;
+  hasNext: boolean;
+  totalRows: string | null;
+  refreshedAt: number;
+  queryDurationMs: number;
+  editRestriction: string;
+  columns: RecordColumn[];
+  rows: { cells: (string | null)[]; json: string }[];
+}
+
 export interface DatabaseRow extends RowDataPacket {
   name: string;
+}
+
+export interface RecordCountRow extends RowDataPacket {
+  totalRows: string | number;
 }
 
 export interface TableRow extends RowDataPacket {

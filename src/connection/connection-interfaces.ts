@@ -1,24 +1,28 @@
 import type { Connection } from 'mysql2/promise';
 import type { input, output } from 'zod';
 import type { TablesReply, TablesRequest } from '../tables/tables-interfaces';
-import type {
-  connectionReplySchemas,
-  connectionRequestSchemas,
-  savedConnectionSchema,
-  storedConnectionSchema,
-} from './connection-validation';
+import type { connectionRequestSchemas, storedConnectionSchema } from './connection-validation';
 
 type RequestSchemas = typeof connectionRequestSchemas;
-type ReplySchemas = typeof connectionReplySchemas;
 
 export type SaveAndConnectRequest = output<RequestSchemas['save-and-connect']>;
 export type StartConnectionRequest = SaveAndConnectRequest | output<RequestSchemas['connect-saved']>;
 export type ConnectionRequest = input<RequestSchemas[keyof RequestSchemas]> | TablesRequest;
-export type ConnectionReply = output<ReplySchemas[keyof ReplySchemas]> | TablesReply;
 export type StoredConnection = output<typeof storedConnectionSchema>;
-export type SavedConnection = output<typeof savedConnectionSchema>;
+export type SavedConnection = Omit<StoredConnection, 'password'>;
 export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'user' | 'database' | 'password'>;
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'disconnecting' | 'error';
+
+export type ConnectionReply =
+  | TablesReply
+  | { type: 'saved-connections'; connections: SavedConnection[] }
+  | { type: 'connection-saved'; connection: SavedConnection }
+  | { type: 'connected'; id: string; label: string; database: string }
+  | { type: 'saved-connections-error' }
+  | { type: 'disconnected' }
+  | { type: 'connection-lost' }
+  | { type: 'json-copied'; success: boolean }
+  | { type: 'connect-error'; text: string };
 
 export interface ActiveConnection {
   mysql: Connection;

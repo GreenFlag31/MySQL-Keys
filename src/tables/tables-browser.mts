@@ -33,12 +33,10 @@ export function initializeTables(
 
   const databasePicker = initializeDatabasePicker(selected => {
     if (selected !== database) loadTables(selected);
-    search.focus();
   });
   const records = initializeRecords(send, () => ++requestId, copy);
 
   function navigate(next: Screen): void {
-    const from = active;
     active = next;
     setConnectionsVisible(next === 'connections');
     screen.hidden = next === 'connections';
@@ -51,14 +49,9 @@ export function initializeTables(
       return;
     }
 
-    if (from === 'records' && !search.disabled) {
-      search.focus();
-    } else {
-      databasePicker.focus();
-      if (!catalog.contains(document.activeElement)) {
-        if (search.disabled) screen.querySelector<HTMLButtonElement>('#tables-connections')?.focus();
-        else search.focus();
-      }
+    databasePicker.focus();
+    if (!catalog.contains(document.activeElement)) {
+      screen.querySelector<HTMLButtonElement>('#tables-connections')?.focus();
     }
   }
 
@@ -70,6 +63,7 @@ export function initializeTables(
     results.hidden = true;
     search.value = '';
     search.disabled = true;
+    search.readOnly = true;
     databasePicker.setDatabases([]);
     databasePicker.setSelection('');
     navigate('catalog');
@@ -94,7 +88,7 @@ export function initializeTables(
     tables = undefined;
     results.hidden = true;
     search.value = '';
-    search.disabled = false;
+    search.readOnly = false;
     list.replaceChildren();
     records.clear();
     updateStatus(status, 'Loading tables…');
@@ -109,6 +103,7 @@ export function initializeTables(
 
       if (reply.type === 'databases-loaded') {
         databasePicker.setDatabases(reply.databases);
+        search.disabled = reply.databases.length === 0;
         const preferred = reply.databases.includes(initialDatabase) ? initialDatabase
           : reply.databases.length === 1 ? reply.databases[0] : undefined;
         if (preferred) {

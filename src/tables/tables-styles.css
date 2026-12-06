@@ -159,6 +159,20 @@ body:has(.tables-screen:not([hidden])) {
   margin-block: 0.375rem;
 }
 
+.records-summary:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--table-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#records-count {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
 .records-pagination {
   flex: none;
   color: var(--table-muted);

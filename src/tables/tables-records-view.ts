@@ -19,7 +19,14 @@ export function recordsView(navigationHint: string): string {
   </form>
 
   <div class="records-toolbar">
-    <p id="tables-preview-status" class="feedback"></p>
+    <div>
+      <div id="records-summary" class="records-summary" hidden>
+        <span id="records-count"></span>
+        <span>◷ <time id="records-refreshed"></time></span>
+        <span title="MySQL round trip for the page query">⏱ Query <span id="records-duration"></span></span>
+      </div>
+      <p id="tables-preview-status" class="feedback" hidden></p>
+    </div>
     <div id="records-pagination" class="records-pagination" hidden>
       <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-previous" title="Previous page">‹ Previous</button>
       <span id="records-page"></span>
