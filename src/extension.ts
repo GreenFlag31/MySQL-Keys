@@ -10,7 +10,7 @@ export function activate(context: vscode.ExtensionContext): void {
       return;
     }
 
-    connectionPanel = openConnectionPanel(context.extensionUri);
+    connectionPanel = openConnectionPanel(context);
     connectionPanel.onDidDispose(() => {
       connectionPanel = undefined;
     });

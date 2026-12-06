@@ -9,4 +9,9 @@
 - Toutes les bonnes pratiques du code doivent être suivies mais sans dogmatisme.
 - Eviter les abstractions inutiles.
 - Ranger correctement les fichiers en fonction de la business logic par composant.
-- N'hésite pas à écrire plus de code afin de respecter la séparation de responsabilités.
+- N'hésite pas à écrire plus de code afin de respecter la séparation de responsabilités
+- Ne pas faire de code pour l'accessibilité ni de responsive, c'est une extension vs code.
+- Le code doit être un peu aéré pour faciliter la lecture.
+- visuel: rajouter des petites icônes ici et là pour améliorer la compréhension de l'utilisateur.
+- les fichiers doivent être rangés correctement: tables-interfaces doit contenir les interfaces, tables validation la validation ZOD, etc.
+- Rajoute un commentaire (un exemple est encore mieux) si quelque est non trivial.

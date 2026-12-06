@@ -1,7 +1,9 @@
 import { Uri, type Webview } from 'vscode';
+import { tablesView } from '../tables/tables-view';
 
-export function connectionView(webview: Webview, styles: Uri, scripts: Uri): string {
+export function connectionView(webview: Webview, styles: Uri, scripts: Uri, tableStyles: Uri): string {
   const stylesheet = webview.asWebviewUri(Uri.joinPath(styles, 'connection-styles.css'));
+  const tableStylesheet = webview.asWebviewUri(Uri.joinPath(tableStyles, 'tables-styles.css'));
   const script = webview.asWebviewUri(Uri.joinPath(scripts, 'connection-form.mjs'));
 
   return /* html */ `<!DOCTYPE html>
@@ -11,13 +13,29 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri): str
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; style-src ${webview.cspSource}; script-src ${webview.cspSource};">
   <link rel="stylesheet" href="${stylesheet}">
+  <link rel="stylesheet" href="${tableStylesheet}">
   <title>MySQL Connection</title>
 </head>
 <body>
-  <main aria-labelledby="connection-title">
-    <h1 id="connection-title">Connect to MySQL</h1>
+<div id="connection-screen" class="connection-screen">
+  <main>
+    <h1>Connect to MySQL</h1>
     <form id="connection-form" autocomplete="off">
-      <fieldset aria-label="Connection settings">
+      <fieldset>
+        <div class="profile-fields">
+          <label for="label">
+            Connection name
+            <input id="label" name="label" type="text" placeholder="e.g. Inventory" spellcheck="false" required>
+          </label>
+          <label for="environment">
+            Environment
+            <select id="environment" name="environment">
+              <option value="DEV">DEV</option>
+              <option value="ACC">ACC</option>
+              <option value="PROD">PROD</option>
+            </select>
+          </label>
+        </div>
         <div class="server-fields">
           <label for="host">
             Host
@@ -45,16 +63,28 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri): str
       </fieldset>
 
       <div class="actions">
-        <button type="submit" disabled>Connect</button>
-        <p id="connection-feedback" class="feedback" role="status" aria-atomic="true" data-state="disconnected">Not connected</p>
+        <button type="submit" disabled>Save &amp; Connect</button>
+        <p id="connection-feedback" class="feedback" data-state="disconnected">Not connected</p>
       </div>
     </form>
+
+    <section class="saved-connections">
+      <h2>Saved connections</h2>
+      <p id="saved-connections-status" class="feedback">Loading saved connections…</p>
+      <fieldset id="saved-connections-controls">
+        <ul id="saved-connections-list" class="saved-connections-list"></ul>
+      </fieldset>
+    </section>
   </main>
-  <div class="connection-illustration" aria-hidden="true">
-    <span class="schema-table"></span>
-    <span class="schema-table"></span>
+  <div class="connection-illustration">
+    <div class="database-cylinder">
+      <span></span>
+      <span></span>
+    </div>
   </div>
-  <script type="module" src="${script}"></script>
+</div>
+${tablesView()}
+<script type="module" src="${script}"></script>
 </body>
 </html>`;
 }

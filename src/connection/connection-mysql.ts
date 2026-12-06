@@ -1,7 +1,7 @@
 import { createConnection } from 'mysql2/promise';
-import type { ConnectRequest } from './connection-interfaces';
+import type { ConnectionCredentials } from './connection-interfaces';
 
-export function connectToMysql({ host, user, password, database, port }: ConnectRequest) {
+export function connectToMysql({ host, user, password, database, port }: ConnectionCredentials) {
   const local = ['localhost', '127.0.0.1', '::1'].includes(host.toLowerCase());
 
   return createConnection({
@@ -11,6 +11,9 @@ export function connectToMysql({ host, user, password, database, port }: Connect
     database: database || undefined,
     port,
     connectTimeout: 8_000,
+    supportBigNumbers: true,
+    bigNumberStrings: true,
+    dateStrings: true,
     // Sans TLS, seul un serveur sur la boucle locale peut fournir sa clé d’authentification.
     allowPublicKeyRetrieval: local,
     ssl: local ? undefined : { rejectUnauthorized: true, verifyIdentity: true },
