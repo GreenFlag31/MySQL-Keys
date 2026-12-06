@@ -25,6 +25,7 @@
     "compile": "tsc -p ."
   },
   "dependencies": {
+    "basecoat-css": "1.3.0",
     "mysql2": "^3.24.4",
     "zod": "^4.6.7"
   },

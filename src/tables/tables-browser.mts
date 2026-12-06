@@ -1,119 +1,140 @@
 /// <reference lib="dom" />
 
 import type { TableSummary, TablesReply, TablesRequest } from './tables-interfaces.js';
+import { initializeDatabasePicker } from './tables-databases.mjs';
+import { updateStatus } from './tables-feedback.mjs';
+import { initializeRecords } from './tables-records.mjs';
 
 const numberFormat = new Intl.NumberFormat();
 const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const sizeUnits = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
 
-export function initializeTables(send: (request: TablesRequest) => void, showConnections: () => void) {
+type Screen = 'connections' | 'catalog' | 'records';
+
+export function initializeTables(
+  send: (request: TablesRequest) => void,
+  setConnectionsVisible: (visible: boolean) => void,
+  copy: (text: string) => void,
+) {
   const screen = document.getElementById('tables-screen')!;
   const catalog = document.getElementById('tables-catalog')!;
-  const databaseName = document.getElementById('tables-database-name')!;
-  const databasePicker = document.getElementById('tables-database-picker')!;
-  const databaseSelect = screen.querySelector<HTMLSelectElement>('#tables-database')!;
   const search = screen.querySelector<HTMLInputElement>('#tables-search')!;
   const status = document.getElementById('tables-status')!;
   const results = document.getElementById('tables-results')!;
   const list = document.getElementById('tables-list')!;
-  const preview = document.getElementById('tables-preview')!;
-  const previewBack = screen.querySelector<HTMLButtonElement>('#tables-back')!;
-  const previewTitle = document.getElementById('tables-preview-title')!;
-  const previewDatabase = document.getElementById('tables-preview-database')!;
-  const previewStatus = document.getElementById('tables-preview-status')!;
-  const previewGrid = document.getElementById('tables-preview-grid')!;
-  const previewColumns = document.getElementById('tables-preview-columns')!;
-  const previewRows = document.getElementById('tables-preview-rows')!;
 
+  let active: Screen = 'connections';
   let requestId = 0;
-  let database = '';
+  let databaseRequest: { id: number; initialDatabase: string } | undefined;
+  let tableRequest: number | undefined;
+  let connected = false;
+  let database: string | undefined;
   let tables: TableSummary[] | undefined;
 
-  function start(initialDatabase: string): void {
-    screen.hidden = false;
-    catalog.hidden = false;
-    preview.hidden = true;
-    databasePicker.hidden = Boolean(initialDatabase);
-    databaseSelect.disabled = true;
-    databaseSelect.replaceChildren();
+  const databasePicker = initializeDatabasePicker(selected => {
+    if (selected !== database) loadTables(selected);
+    search.focus();
+  });
+  const records = initializeRecords(send, () => ++requestId, copy);
 
-    loadTables(initialDatabase);
-    if (initialDatabase) return;
+  function navigate(next: Screen): void {
+    const from = active;
+    active = next;
+    setConnectionsVisible(next === 'connections');
+    screen.hidden = next === 'connections';
+    screen.dataset.screen = next;
+    catalog.hidden = next !== 'catalog';
+    records.setVisible(next === 'records');
 
-    updateStatus(status, 'Loading databases…');
-    send({ type: 'list-databases', requestId: ++requestId });
-  }
+    if (next !== 'catalog') {
+      databasePicker.close();
+      return;
+    }
 
-  function show(): void {
-    screen.hidden = false;
-    if (!preview.hidden) {
-      previewBack.focus();
-    } else if (search.disabled) {
-      databaseSelect.focus();
-    } else {
+    if (from === 'records' && !search.disabled) {
       search.focus();
+    } else {
+      databasePicker.focus();
+      if (!catalog.contains(document.activeElement)) {
+        if (search.disabled) screen.querySelector<HTMLButtonElement>('#tables-connections')?.focus();
+        else search.focus();
+      }
     }
   }
 
-  function reset(): void {
-    requestId++;
-    screen.hidden = true;
+  function start(initialDatabase: string): void {
+    connected = true;
+    database = undefined;
     tables = undefined;
     list.replaceChildren();
-    previewColumns.replaceChildren();
-    previewRows.replaceChildren();
+    results.hidden = true;
+    search.value = '';
+    search.disabled = true;
+    databasePicker.setDatabases([]);
+    databasePicker.setSelection('');
+    navigate('catalog');
+    updateStatus(status, 'Loading databases…');
+    databaseRequest = { id: ++requestId, initialDatabase };
+    send({ type: 'list-databases', requestId: databaseRequest.id });
+  }
+
+  function reset(): void {
+    connected = false;
+    database = undefined;
+    tables = undefined;
+    databaseRequest = undefined;
+    tableRequest = undefined;
+    list.replaceChildren();
+    records.clear();
+    navigate('connections');
   }
 
   function loadTables(nextDatabase: string): void {
     database = nextDatabase;
-    databaseName.textContent = database;
     tables = undefined;
     results.hidden = true;
-    list.replaceChildren();
     search.value = '';
-    search.disabled = !database;
-    const id = ++requestId;
-
-    if (!database) {
-      updateStatus(status, 'Select a database to view its tables.');
-      return;
-    }
-
+    search.disabled = false;
+    list.replaceChildren();
+    records.clear();
     updateStatus(status, 'Loading tables…');
-    search.focus();
-    send({ type: 'list-tables', requestId: id, database });
+    tableRequest = ++requestId;
+    send({ type: 'list-tables', requestId: tableRequest, database });
   }
 
   function receive(reply: TablesReply): void {
-    if (reply.requestId !== requestId) return;
+    if (reply.requestId === databaseRequest?.id) {
+      const { initialDatabase } = databaseRequest;
+      databaseRequest = undefined;
 
-    switch (reply.type) {
-      case 'databases-loaded': {
-        const options = reply.databases.map(name => new Option(name, name));
-        databaseSelect.replaceChildren(new Option('Select a database', ''), ...options);
-        databaseSelect.disabled = options.length === 0;
-        if (options.length === 1) {
-          databaseSelect.value = reply.databases[0];
-          loadTables(databaseSelect.value);
-          return;
+      if (reply.type === 'databases-loaded') {
+        databasePicker.setDatabases(reply.databases);
+        const preferred = reply.databases.includes(initialDatabase) ? initialDatabase
+          : reply.databases.length === 1 ? reply.databases[0] : undefined;
+        if (preferred) {
+          databasePicker.setSelection(preferred);
+          loadTables(preferred);
+        } else {
+          updateStatus(status, reply.databases.length ? 'Select a database to view its tables.' : 'No databases available.');
         }
-
-        updateStatus(status, options.length ? 'Select a database to view its tables.' : 'No databases available.');
-        if (!screen.hidden) databaseSelect.focus();
-        break;
+        if (active === 'catalog' && document.activeElement !== search && !list.contains(document.activeElement)) {
+          databasePicker.focus();
+        }
+      } else if (reply.type === 'tables-error') {
+        updateStatus(status, reply.text, true);
       }
-
-      case 'tables-loaded':
+      return;
+    }
+    if (reply.requestId === tableRequest) {
+      if (reply.type === 'tables-loaded') {
         tables = reply.tables;
         renderTableList();
-        break;
-      case 'table-preview':
-        renderPreview(reply.columns, reply.rows);
-        break;
-      case 'tables-error':
-        updateStatus(preview.hidden ? status : previewStatus, reply.text, true);
-        break;
+      } else if (reply.type === 'tables-error') {
+        updateStatus(status, reply.text, true);
+      }
+      return;
     }
+    records.receive(reply);
   }
 
   function renderTableList(): void {
@@ -126,7 +147,8 @@ export function initializeTables(send: (request: TablesRequest) => void, showCon
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'tables-row';
+      button.className = 'btn tables-row';
+      button.dataset.variant = 'ghost';
 
       const name = document.createElement('span');
       name.className = 'tables-name';
@@ -136,24 +158,28 @@ export function initializeTables(send: (request: TablesRequest) => void, showCon
 
       if (table.kind === 'view') {
         const kind = document.createElement('span');
-        kind.className = 'tables-view-label';
+        kind.className = 'badge';
+        kind.dataset.variant = 'secondary';
         kind.textContent = 'View';
         name.append(kind);
       }
 
-      const records = document.createElement('span');
-      records.className = 'tables-count';
-      records.textContent = table.rowCount === null ? '—' : numberFormat.format(table.rowCount);
+      const count = document.createElement('span');
+      count.className = 'tables-count';
+      count.textContent = table.rowCount === null ? '—' : numberFormat.format(table.rowCount);
 
       const size = document.createElement('span');
       size.className = 'tables-count';
       size.textContent = formatSize(table.sizeBytes);
 
-      button.append(name, records, size);
+      button.append(name, count, size);
       button.addEventListener('focus', () => selectRow(button));
       button.addEventListener('click', () => {
+        if (!database) return;
+
         selectRow(button);
-        openPreview(table.name);
+        records.open(database, table.name);
+        navigate('records');
       });
 
       item.append(button);
@@ -170,64 +196,31 @@ export function initializeTables(send: (request: TablesRequest) => void, showCon
     button?.setAttribute('data-current', '');
   }
 
-  function openPreview(table: string): void {
-    catalog.hidden = true;
-    preview.hidden = false;
-    previewTitle.textContent = table;
-    previewDatabase.textContent = database;
-    previewGrid.hidden = true;
-    previewColumns.replaceChildren();
-    previewRows.replaceChildren();
-    updateStatus(previewStatus, 'Loading rows…');
-    previewBack.focus();
+  screen.querySelector('#tables-connections')?.addEventListener('click', () => navigate('connections'));
+  screen.querySelector('#tables-back')?.addEventListener('click', () => navigate('catalog'));
+  document.addEventListener('keydown', event => {
+    if (!connected || records.modalOpen() || event.isComposing) return;
 
-    send({ type: 'preview-table', requestId: ++requestId, database, table });
-  }
-
-  function renderPreview(columns: string[], rows: (string | null)[][]): void {
-    const header = document.createElement('tr');
-    for (const column of columns) {
-      const cell = document.createElement('th');
-      cell.textContent = column;
-      header.append(cell);
+    if (active === 'records' && event.key === 'Escape') {
+      event.preventDefault();
+      if (!records.closeOpenMenu()) navigate('catalog');
+      return;
     }
-    previewColumns.replaceChildren(header);
+    if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
 
-    previewRows.replaceChildren(...rows.map(values => {
-      const row = document.createElement('tr');
-      for (const value of values) {
-        const cell = document.createElement('td');
-        cell.textContent = value ?? 'NULL';
-        if (value === null) cell.setAttribute('data-null', '');
-        row.append(cell);
-      }
-      return row;
-    }));
-
-    previewGrid.hidden = columns.length === 0;
-    const text = rows.length ? `First ${rows.length} ${rows.length === 1 ? 'row' : 'rows'}` : 'No rows in this table.';
-    updateStatus(previewStatus, text);
-  }
-
-  function backToTables(): void {
-    requestId++;
-    preview.hidden = true;
-    catalog.hidden = false;
-    list.querySelector<HTMLButtonElement>('[data-current]')?.focus();
-    if (!list.contains(document.activeElement)) search.focus();
-  }
-
-  screen.querySelector('#tables-connections')?.addEventListener('click', () => {
-    screen.hidden = true;
-    showConnections();
+    event.preventDefault();
+    if (event.repeat) return;
+    if (event.key === 'ArrowLeft') {
+      if (active === 'records') navigate('catalog');
+      else if (active === 'catalog') navigate('connections');
+    } else if (active === 'connections') navigate('catalog');
+    else if (active === 'catalog' && records.hasTable()) navigate('records');
   });
-  previewBack.addEventListener('click', backToTables);
-  preview.addEventListener('keydown', event => {
-    if (event.key === 'Escape') backToTables();
-  });
-  databaseSelect.addEventListener('change', () => loadTables(databaseSelect.value));
   search.addEventListener('input', renderTableList);
   search.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+
     if (event.key === 'Enter') {
       event.preventDefault();
       list.querySelector<HTMLButtonElement>('[data-current]')?.click();
@@ -248,13 +241,7 @@ export function initializeTables(send: (request: TablesRequest) => void, showCon
     else rows[next]?.focus();
   });
 
-  return { start, show, reset, receive };
-}
-
-function updateStatus(element: HTMLElement, text: string, error = false): void {
-  element.textContent = text;
-  element.hidden = !text;
-  element.dataset.state = error ? 'error' : '';
+  return { start, show: () => navigate('catalog'), reset, receive, copied: records.copied };
 }
 
 function formatSize(bytes: number | null): string {

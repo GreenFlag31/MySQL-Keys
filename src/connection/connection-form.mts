@@ -16,6 +16,7 @@ function initializeConnectionForm(): void {
   const savedControls = document.querySelector<HTMLFieldSetElement>('#saved-connections-controls');
   const savedList = document.querySelector('#saved-connections-list');
   const savedStatus = document.querySelector<HTMLElement>('#saved-connections-status');
+  const navigation = document.getElementById('connection-navigation');
 
   if (!screen || !form || !fields || !submitButton || !feedback || !password || !savedControls || !savedList || !savedStatus) {
     return;
@@ -26,15 +27,20 @@ function initializeConnectionForm(): void {
   let state: ConnectionState = 'disconnected';
   let activeProfileId: string | undefined;
 
-  const tables = initializeTables(message => vscode.postMessage(message), () => {
-    screen.hidden = false;
-    savedList.querySelector<HTMLButtonElement>('[data-active="true"]')?.focus();
-  });
+  const tables = initializeTables(
+    message => vscode.postMessage(message),
+    visible => {
+      screen.hidden = !visible;
+      if (visible) savedList.querySelector<HTMLButtonElement>('[data-active="true"]')?.focus();
+    },
+    text => vscode.postMessage({ type: 'copy-json', text }),
+  );
 
   const updateFeedback = (nextState: ConnectionState, text: string) => {
     state = nextState;
     const pending = state === 'connecting' || state === 'disconnecting';
     const connected = state === 'connected';
+    if (navigation) navigation.hidden = !connected;
 
     fields.disabled = pending || connected;
     savedControls.disabled = pending;
@@ -46,7 +52,6 @@ function initializeConnectionForm(): void {
 
   const openSaved = (profile: SavedConnection) => {
     if (profile.id === activeProfileId) {
-      screen.hidden = true;
       tables.show();
       return;
     }
@@ -117,7 +122,6 @@ function initializeConnectionForm(): void {
         activeProfileId = data.id;
         updateFeedback('connected', `Connected to ${data.label}`);
         renderSavedConnections();
-        screen.hidden = true;
         tables.start(data.database);
         break;
       case 'disconnected':
@@ -130,6 +134,9 @@ function initializeConnectionForm(): void {
       case 'connection-lost':
         clearActiveConnection();
         updateFeedback('error', 'The connection to the server was lost.');
+        break;
+      case 'json-copied':
+        tables.copied(data.success);
         break;
       default:
         tables.receive(data);

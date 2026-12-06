@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const requestId = z.number().int().positive();
 const identifier = z.string().min(1).refine(name => !name.includes('\0'));
+const page = z.number().int().nonnegative().max(100_000_000);
+const cellValue = z.string().nullable();
 
 export const tableSummarySchema = z.strictObject({
   name: identifier,
@@ -25,6 +27,18 @@ export const tablesRequestSchemas = {
     requestId,
     database: identifier,
     table: identifier,
+    page,
+    sql: z.string().trim().max(100_000).refine(sql => !sql.includes('\0')),
+  }),
+  'edit-record': z.strictObject({
+    type: z.literal('edit-record'),
+    requestId,
+    previewId: requestId,
+    row: z.number().int().nonnegative(),
+    changes: z.array(z.strictObject({
+      column: z.number().int().nonnegative(),
+      value: cellValue,
+    })).min(1),
   }),
 };
 
@@ -42,8 +56,21 @@ export const tablesReplySchemas = {
   'table-preview': z.strictObject({
     type: z.literal('table-preview'),
     requestId,
-    columns: z.array(z.string()),
-    rows: z.array(z.array(z.string().nullable())),
+    page,
+    hasNext: z.boolean(),
+    editRestriction: z.string(),
+    columns: z.array(z.strictObject({
+      name: z.string(),
+      type: z.string(),
+      primary: z.boolean(),
+      editable: z.boolean(),
+      nullable: z.boolean(),
+    })),
+    rows: z.array(z.strictObject({ cells: z.array(cellValue), json: z.string() })),
+  }),
+  'record-saved': z.strictObject({
+    type: z.literal('record-saved'),
+    requestId,
   }),
   'tables-error': z.strictObject({
     type: z.literal('tables-error'),

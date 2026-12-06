@@ -11,7 +11,7 @@ export function createConnectionCard(
   const item = document.createElement('li');
   const card = document.createElement('button');
   card.type = 'button';
-  card.className = 'saved-connection';
+  card.className = 'card saved-connection';
   card.dataset.active = String(active);
   card.disabled = Boolean(activeProfileId && !active);
 
@@ -23,7 +23,7 @@ export function createConnectionCard(
   name.textContent = profile.label;
 
   const environment = document.createElement('span');
-  environment.className = 'saved-connection-environment';
+  environment.className = 'badge saved-connection-environment';
   environment.dataset.environment = profile.environment;
   environment.textContent = profile.environment;
   heading.append(name, environment);

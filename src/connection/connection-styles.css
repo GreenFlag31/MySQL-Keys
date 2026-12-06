@@ -1,5 +1,23 @@
 :root {
   color-scheme: light;
+  --background: var(--vscode-editor-background, Canvas);
+  --foreground: var(--vscode-editor-foreground, CanvasText);
+  --card: var(--vscode-editorWidget-background, var(--background));
+  --card-foreground: var(--foreground);
+  --popover: var(--vscode-menu-background, var(--card));
+  --popover-foreground: var(--vscode-menu-foreground, var(--foreground));
+  --primary: var(--vscode-button-background, ButtonFace);
+  --primary-foreground: var(--vscode-button-foreground, ButtonText);
+  --secondary: var(--vscode-badge-background, color-mix(in srgb, currentColor 12%, transparent));
+  --secondary-foreground: var(--vscode-badge-foreground, var(--foreground));
+  --muted: var(--card);
+  --muted-foreground: var(--vscode-descriptionForeground, GrayText);
+  --accent: var(--vscode-list-hoverBackground, color-mix(in srgb, currentColor 8%, transparent));
+  --accent-foreground: var(--vscode-list-hoverForeground, var(--foreground));
+  --destructive: var(--vscode-errorForeground, CanvasText);
+  --border: var(--vscode-contrastBorder, color-mix(in srgb, currentColor 15%, transparent));
+  --input: var(--vscode-input-border, var(--border));
+  --ring: var(--vscode-focusBorder, Highlight);
 }
 
 :root:has(body:is(.vscode-dark, .vscode-high-contrast)) {
@@ -9,9 +27,36 @@
 body {
   margin: 0;
   padding: clamp(2rem, 7vh, 4.5rem) clamp(1.25rem, 5vw, 4.5rem) 2rem;
-  background: var(--vscode-editor-background, Canvas);
-  color: var(--vscode-editor-foreground, CanvasText);
+  background: var(--background);
+  color: var(--foreground);
   font: var(--vscode-font-size, 13px)/1.5 var(--vscode-font-family, "Segoe UI", sans-serif);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.input:not([type="checkbox"]),
+.textarea,
+select.select {
+  background-color: var(--vscode-input-background, Field);
+  color: var(--vscode-input-foreground, FieldText);
+}
+
+:is(.input, .textarea)::placeholder {
+  color: var(--vscode-input-placeholderForeground, GrayText);
+}
+
+.btn {
+  cursor: pointer;
+}
+
+.btn:disabled {
+  cursor: default;
+}
+
+.btn:not([data-variant]):not(:disabled):hover {
+  background-color: var(--vscode-button-hoverBackground, var(--primary));
 }
 
 body:has(.connection-screen:not([hidden])) {
@@ -26,6 +71,10 @@ body:has(.connection-screen:not([hidden])) {
 
 .connection-screen main {
   max-inline-size: 34rem;
+}
+
+#connection-navigation {
+  margin-block-end: 1rem;
 }
 
 h1 {
@@ -64,7 +113,7 @@ fieldset {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-label {
+#connection-form label {
   display: grid;
   gap: 0.375rem;
   min-inline-size: 0;
@@ -77,62 +126,12 @@ label {
   font-weight: 400;
 }
 
-input,
-select,
-button {
-  box-sizing: border-box;
-  min-block-size: 2.25rem;
-  padding: 0.375rem 0.625rem;
-  border-radius: 0.25rem;
-  font: inherit;
-}
-
-input,
-select {
-  inline-size: 100%;
-  border: 1px solid var(--vscode-input-border, var(--vscode-contrastBorder, color-mix(in srgb, currentColor 28%, transparent)));
-  background: var(--vscode-input-background, Field);
-  color: var(--vscode-input-foreground, FieldText);
-  font-weight: 400;
-}
-
-input::placeholder {
-  color: var(--vscode-input-placeholderForeground, GrayText);
-}
-
-:is(input, select):disabled {
-  color: var(--vscode-disabledForeground, GrayText);
-}
-
-:is(input, select, button):focus-visible {
-  outline: 2px solid var(--vscode-focusBorder, Highlight);
-  outline-offset: 2px;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   margin-block-start: 1.25rem;
-}
-
-button {
-  padding-inline: 1rem;
-  border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, transparent));
-  background: var(--vscode-button-background, ButtonFace);
-  color: var(--vscode-button-foreground, ButtonText);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-button:not(:disabled):hover {
-  background: var(--vscode-button-hoverBackground, var(--vscode-button-background, ButtonFace));
-}
-
-button:disabled {
-  opacity: 0.65;
-  cursor: default;
 }
 
 .feedback {
@@ -172,25 +171,25 @@ button:disabled {
 }
 
 .saved-connection {
-  --card-border: color-mix(in srgb, var(--vscode-editor-foreground, CanvasText) 16%, transparent);
-  --card-background: var(--vscode-editorWidget-background, color-mix(in srgb, CanvasText 4%, Canvas));
-
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: 0.875rem;
   inline-size: 100%;
   block-size: 100%;
   padding: 0.875rem;
-  border-color: var(--vscode-contrastBorder, var(--card-border));
-  border-radius: 0.5rem;
-  background: var(--card-background);
-  color: var(--vscode-editor-foreground, CanvasText);
+  border: 1px solid var(--border);
+  cursor: pointer;
   text-align: start;
 }
 
+.saved-connection:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
 .saved-connection:not(:disabled):hover {
-  border-color: var(--vscode-focusBorder, Highlight);
-  background: color-mix(in srgb, var(--vscode-focusBorder, Highlight) 5%, var(--card-background));
+  border-color: var(--ring);
+  background: color-mix(in srgb, var(--ring) 5%, var(--card));
 }
 
 .saved-connection-heading {
@@ -214,11 +213,6 @@ button:disabled {
 .saved-connection-environment {
   --environment-color: var(--vscode-textLink-foreground, LinkText);
 
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.15rem 0.45rem;
-  border-radius: 1rem;
   background: color-mix(in srgb, var(--environment-color) 12%, transparent);
   color: var(--environment-color);
   font-size: 0.6875rem;
@@ -269,7 +263,7 @@ button:disabled {
   justify-content: space-between;
   gap: 0.5rem;
   padding-block-start: 0.625rem;
-  border-block-start: 1px solid var(--card-border);
+  border-block-start: 1px solid var(--border);
 }
 
 .saved-connection-status {

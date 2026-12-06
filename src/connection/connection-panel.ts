@@ -1,8 +1,7 @@
-import type { Connection } from 'mysql2/promise';
-import { Uri, ViewColumn, window, type ExtensionContext, type WebviewPanel } from 'vscode';
+import { env, Uri, ViewColumn, window, type ExtensionContext, type WebviewPanel } from 'vscode';
 import type { TablesRequest } from '../tables/tables-interfaces';
-import { runTablesRequest } from '../tables/tables-service';
-import type { ConnectionReply, StartConnectionRequest, StoredConnection } from './connection-interfaces';
+import { createTablesSession } from '../tables/tables-service';
+import type { ActiveConnection, ConnectionReply, StartConnectionRequest, StoredConnection } from './connection-interfaces';
 import { connectionError, connectToMysql } from './connection-mysql';
 import { listSavedConnections, loadConnection, storeConnection } from './connection-service';
 import { parseConnectionReply, parseConnectionRequest } from './connection-validation';
@@ -13,55 +12,14 @@ export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext)
   const scripts = Uri.joinPath(extensionUri, 'out', 'connection');
   const tableStyles = Uri.joinPath(extensionUri, 'src', 'tables');
   const tableScripts = Uri.joinPath(extensionUri, 'out', 'tables');
+  const basecoat = Uri.joinPath(extensionUri, 'node_modules', 'basecoat-css', 'dist');
   const panel = window.createWebviewPanel('mysqlConnection', 'MySQL Connection', ViewColumn.Active, {
     enableScripts: true,
-    localResourceRoots: [styles, scripts, tableStyles, tableScripts],
+    localResourceRoots: [styles, scripts, tableStyles, tableScripts, basecoat],
     retainContextWhenHidden: true,
   });
 
-  let connection: Connection | undefined;
-  let connecting = false;
-  let closed = false;
-
-  const messages = panel.webview.onDidReceiveMessage((message: unknown) => {
-    if (connecting) return;
-
-    const request = parseConnectionRequest(message);
-    if (!request) return;
-
-    if (!request.valid) {
-      if (request.type === 'save-and-connect' || request.type === 'connect-saved') {
-        postReply({ type: 'connect-error', text: 'Check the connection settings.' });
-      }
-
-      return;
-    }
-
-    switch (request.data.type) {
-      case 'list-saved':
-        return showSavedConnections();
-      case 'save-and-connect':
-      case 'connect-saved':
-        return onConnect(request.data);
-      case 'disconnect':
-        closeConnection();
-        postReply({ type: 'disconnected' });
-        break;
-      case 'list-databases':
-      case 'list-tables':
-      case 'preview-table':
-        return showTableData(request.data);
-    }
-  });
-
-  panel.onDidDispose(() => {
-    closed = true;
-    messages.dispose();
-    closeConnection();
-  });
-
-  panel.webview.html = connectionView(panel.webview, styles, scripts, tableStyles);
-  return panel;
+  let session: ActiveConnection | 'connecting' | 'closed' | undefined;
 
   async function showSavedConnections(): Promise<void> {
     try {
@@ -94,37 +52,36 @@ export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext)
   }
 
   async function onConnect(request: StartConnectionRequest): Promise<void> {
-    if (connection) return;
-
-    connecting = true;
+    if (session) return;
+    session = 'connecting';
 
     try {
       const profile = await resolveConnection(request);
-      if (!profile || closed) return;
+      if (!profile || session !== 'connecting') return;
 
-      const session = await connectToMysql(profile);
-      if (closed) {
+      const mysql = await connectToMysql(profile);
+      if (session !== 'connecting') {
         // La connexion peut aboutir après la fermeture manuelle de l’onglet.
-        session.destroy();
+        mysql.destroy();
         return;
       }
 
-      connection = session;
-      session.on('error', onConnectionLost);
+      session = { mysql, tables: createTablesSession(mysql) };
+      mysql.on('error', onConnectionLost);
       postReply({ type: 'connected', id: profile.id, label: profile.label, database: profile.database });
     } catch (error) {
       postReply({ type: 'connect-error', text: connectionError(error) });
     } finally {
-      connecting = false;
+      if (session === 'connecting') session = undefined;
     }
   }
 
   async function showTableData(request: TablesRequest): Promise<void> {
-    const session = connection;
-    if (!session) return;
+    const active = session;
+    if (typeof active !== 'object') return;
 
-    const reply = await runTablesRequest(session, request);
-    if (connection === session) postReply(reply);
+    const reply = await active.tables(request);
+    if (session === active) postReply(reply);
   }
 
   function onConnectionLost(): void {
@@ -133,14 +90,61 @@ export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext)
   }
 
   function closeConnection(): void {
-    const session = connection;
-    connection = undefined;
-    session?.off('error', onConnectionLost).destroy();
+    if (typeof session !== 'object') return;
+
+    const { mysql } = session;
+    session = undefined;
+    mysql.off('error', onConnectionLost).destroy();
   }
 
   function postReply(reply: ConnectionReply): void {
-    if (!closed) {
+    if (session !== 'closed') {
       void panel.webview.postMessage(parseConnectionReply(reply));
     }
   }
+
+  const messages = panel.webview.onDidReceiveMessage((message: unknown) => {
+    const request = parseConnectionRequest(message);
+    if (!request) return;
+
+    if (!request.valid) {
+      if (request.type === 'save-and-connect' || request.type === 'connect-saved') {
+        postReply({ type: 'connect-error', text: 'Check the connection settings.' });
+      }
+
+      return;
+    }
+
+    switch (request.data.type) {
+      case 'list-saved':
+        return showSavedConnections();
+      case 'save-and-connect':
+      case 'connect-saved':
+        return onConnect(request.data);
+      case 'disconnect':
+        if (typeof session !== 'object') return;
+        closeConnection();
+        postReply({ type: 'disconnected' });
+        break;
+      case 'list-databases':
+      case 'list-tables':
+      case 'preview-table':
+      case 'edit-record':
+        return showTableData(request.data);
+      case 'copy-json':
+        return env.clipboard.writeText(request.data.text).then(
+          () => postReply({ type: 'json-copied', success: true }),
+          () => postReply({ type: 'json-copied', success: false }),
+        );
+    }
+  });
+
+  panel.onDidDispose(() => {
+    messages.dispose();
+    closeConnection();
+    session = 'closed';
+  });
+
+  panel.webview.html = connectionView(panel.webview, styles, scripts, tableStyles, basecoat);
+  return panel;
 }

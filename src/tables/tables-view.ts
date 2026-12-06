@@ -1,20 +1,28 @@
+import { recordsView } from './tables-records-view';
+
 export function tablesView(): string {
   return /* html */ `<main id="tables-screen" class="tables-screen" hidden>
-  <button type="button" class="tables-back" id="tables-connections">← Connections</button>
-
-  <section id="tables-catalog">
-    <header class="tables-heading">
-      <h1>Tables</h1>
-      <code id="tables-database-name"></code>
+  <section id="tables-catalog" class="tables-catalog">
+    <header class="tables-navigation">
+      <button type="button" class="btn" data-variant="ghost" data-size="sm" id="tables-connections">← Connections</button>
+      ${navigationHint()}
     </header>
+    <h1>Tables</h1>
 
-    <label id="tables-database-picker" class="tables-database-picker" hidden>
-      Database
-      <select id="tables-database" disabled></select>
-    </label>
+    <div class="tables-database-picker">
+      <label class="label" for="tables-database">Database</label>
+      <div id="tables-database-picker" class="combobox" data-auto-highlight="true">
+        <input id="tables-database" class="input" type="search" role="combobox" aria-controls="tables-database-options"
+          placeholder="Search databases…" autocomplete="off" spellcheck="false" disabled>
+        <input type="hidden">
+        <div data-popover aria-hidden="true">
+          <div id="tables-database-options" role="listbox" data-empty="No matching databases."></div>
+        </div>
+      </div>
+    </div>
 
     <div class="tables-search">
-      <input id="tables-search" type="search" placeholder="Search tables…" spellcheck="false" disabled>
+      <input id="tables-search" class="input" type="search" placeholder="Search tables…" spellcheck="false" disabled>
     </div>
 
     <p id="tables-status" class="feedback" hidden></p>
@@ -28,19 +36,13 @@ export function tablesView(): string {
     </div>
   </section>
 
-  <section id="tables-preview" hidden>
-    <button type="button" class="tables-back" id="tables-back">← Tables</button>
-    <header class="tables-heading">
-      <h1 id="tables-preview-title"></h1>
-      <code id="tables-preview-database"></code>
-    </header>
-    <p id="tables-preview-status" class="feedback"></p>
-    <div id="tables-preview-grid" class="tables-preview-grid" hidden>
-      <table>
-        <thead id="tables-preview-columns"></thead>
-        <tbody id="tables-preview-rows"></tbody>
-      </table>
-    </div>
-  </section>
+  ${recordsView(navigationHint())}
 </main>`;
+}
+
+export function navigationHint(): string {
+  return /* html */ `<div class="navigation-hint">
+    <span><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">←</kbd> Back</span>
+    <span><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">→</kbd> Forward</span>
+  </div>`;
 }

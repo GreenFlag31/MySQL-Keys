@@ -34,6 +34,7 @@ export const connectionRequestSchemas = {
   }),
   'list-saved': z.strictObject({ type: z.literal('list-saved') }),
   disconnect: z.strictObject({ type: z.literal('disconnect') }),
+  'copy-json': z.strictObject({ type: z.literal('copy-json'), text: z.string() }),
 };
 
 export const connectionReplySchemas = {
@@ -54,6 +55,7 @@ export const connectionReplySchemas = {
   'saved-connections-error': z.strictObject({ type: z.literal('saved-connections-error') }),
   disconnected: z.strictObject({ type: z.literal('disconnected') }),
   'connection-lost': z.strictObject({ type: z.literal('connection-lost') }),
+  'json-copied': z.strictObject({ type: z.literal('json-copied'), success: z.boolean() }),
   'connect-error': z.strictObject({
     type: z.literal('connect-error'),
     text: z.string(),
