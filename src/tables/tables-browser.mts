@@ -212,7 +212,7 @@ export function initializeTables(
     (event.target === databaseInput ? search : databaseInput).focus();
   });
   document.addEventListener('keydown', event => {
-    if (!connected || records.modalOpen() || event.isComposing) return;
+    if (!connected || document.querySelector('dialog:modal') || event.isComposing) return;
 
     if (active === 'records' && event.key === 'Escape' && records.closeOpenMenu()) {
       event.preventDefault();
@@ -252,7 +252,14 @@ export function initializeTables(
     (rows[next] ?? search).focus();
   });
 
-  return { start, show: () => navigate('catalog'), reset, receive, copied: records.copied };
+  return {
+    start,
+    show: () => navigate('catalog'),
+    reset,
+    receive,
+    copied: records.copied,
+    setReadOnly: records.setReadOnly,
+  };
 }
 
 function formatSize(bytes: number | null): string {

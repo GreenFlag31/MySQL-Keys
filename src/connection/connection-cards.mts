@@ -1,9 +1,11 @@
 /// <reference lib="dom" />
 
 import type { SavedConnection } from './connection-interfaces.js';
+import type { Environment } from '../environments/environment-interfaces.js';
 
 export function createConnectionCard(
   profile: SavedConnection,
+  environment: Environment,
   activeProfileId: string | undefined,
   open: (profile: SavedConnection) => void,
 ): HTMLLIElement {
@@ -22,11 +24,15 @@ export function createConnectionCard(
   name.className = 'saved-connection-name';
   name.textContent = profile.label;
 
-  const environment = document.createElement('span');
-  environment.className = 'badge saved-connection-environment';
-  environment.dataset.environment = profile.environment;
-  environment.textContent = profile.environment;
-  heading.append(name, environment);
+  const badge = document.createElement('span');
+  badge.className = 'badge saved-connection-environment';
+  badge.dataset.environmentColor = environment.color;
+  badge.textContent = environment.name;
+  if (environment.readOnly) {
+    badge.append(' 🔒');
+    badge.title = 'Read-only environment';
+  }
+  heading.append(name, badge);
 
   const details = document.createElement('span');
   details.className = 'saved-connection-details';

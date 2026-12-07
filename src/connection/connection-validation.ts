@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { environmentIdSchema, environmentSchema } from '../environments/environment-validation';
 import { tablesRequestSchemas } from '../tables/tables-validation';
 
 const profileIdSchema = z.string().regex(/^[a-f0-9]{64}$/);
@@ -7,7 +8,7 @@ const usernameSchema = z.string().refine(user => user.trim().length > 0);
 export const storedConnectionSchema = z.strictObject({
   id: profileIdSchema,
   label: z.string().trim().min(1),
-  environment: z.enum(['DEV', 'ACC', 'PROD']),
+  environment: environmentIdSchema,
   host: z.string().trim().min(1),
   port: z.number().int().min(1).max(65_535),
   user: usernameSchema,
@@ -24,6 +25,11 @@ export const connectionRequestSchemas = {
     id: profileIdSchema,
   }),
   'list-saved': z.object({ type: z.literal('list-saved') }),
+  'list-environments': z.object({ type: z.literal('list-environments') }),
+  'save-environment': z.strictObject({
+    type: z.literal('save-environment'),
+    environment: environmentSchema,
+  }),
   disconnect: z.object({ type: z.literal('disconnect') }),
   'copy-json': z.strictObject({ type: z.literal('copy-json'), text: z.string() }),
 };

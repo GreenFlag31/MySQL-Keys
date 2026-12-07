@@ -1,8 +1,10 @@
+import { environmentBanner } from '../environments/environment-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { recordsView } from './tables-records-view';
 
 export function tablesView(): string {
   return /* html */ `<main id="tables-screen" class="tables-screen" hidden>
+  ${environmentBanner()}
   <section id="tables-catalog" class="tables-catalog">
     <header class="tables-navigation">
       <button type="button" class="btn" data-variant="ghost" data-size="sm" id="tables-connections">← Connections ${shortcutKeys('Ctrl', '←')}</button>

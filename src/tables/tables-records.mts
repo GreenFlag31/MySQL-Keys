@@ -292,7 +292,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
       if (visible) query.focus({ preventScroll: true });
       else dialogs.closeMenu();
     },
-    modalOpen: dialogs.modalOpen,
+    setReadOnly: dialogs.setReadOnly,
     closeOpenMenu: dialogs.closeOpenMenu,
     copied: dialogs.copied,
   };

@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import { createConnectionCard } from './connection-cards.mjs';
+import { initializeEnvironments } from '../environments/environment-editor.mjs';
 import { initializeTables } from '../tables/tables-browser.mjs';
 import type { ConnectionReply, ConnectionState, ConnectionWebviewApi, SavedConnection } from './connection-interfaces.js';
 
@@ -9,7 +10,7 @@ declare function acquireVsCodeApi(): ConnectionWebviewApi;
 function initializeConnectionForm(): void {
   const screen = document.getElementById('connection-screen');
   const form = document.querySelector<HTMLFormElement>('#connection-form');
-  const fields = form?.querySelector('fieldset');
+  const fields = form?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select');
   const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
   const feedback = form?.querySelector('#connection-feedback');
   const password = form?.querySelector<HTMLInputElement>('#password');
@@ -23,9 +24,10 @@ function initializeConnectionForm(): void {
   }
 
   const vscode = acquireVsCodeApi();
+  const environments = initializeEnvironments(environment => vscode.postMessage({ type: 'save-environment', environment }));
   const savedConnections = new Map<string, SavedConnection>();
   let state: ConnectionState = 'disconnected';
-  let activeProfileId: string | undefined;
+  let activeProfile: Pick<SavedConnection, 'id' | 'environment'> | undefined;
 
   const tables = initializeTables(
     message => vscode.postMessage(message),
@@ -42,7 +44,8 @@ function initializeConnectionForm(): void {
     const connected = state === 'connected';
     if (navigation) navigation.hidden = !connected;
 
-    fields.disabled = pending || connected;
+    for (const field of fields) field.disabled = pending || connected;
+    environments.setBusy(pending);
     savedControls.disabled = pending;
     submitButton.disabled = pending;
     submitButton.textContent = connected || state === 'disconnecting' ? 'Disconnect' : 'Save & Connect';
@@ -51,7 +54,7 @@ function initializeConnectionForm(): void {
   };
 
   const openSaved = (profile: SavedConnection) => {
-    if (profile.id === activeProfileId) {
+    if (profile.id === activeProfile?.id) {
       tables.show();
       return;
     }
@@ -62,13 +65,18 @@ function initializeConnectionForm(): void {
 
   const renderSavedConnections = () => {
     const sortedProfiles = [...savedConnections.values()].sort((first, second) => first.label.localeCompare(second.label));
-    savedList.replaceChildren(...sortedProfiles.map(profile => createConnectionCard(profile, activeProfileId, openSaved)));
+    savedList.replaceChildren(...sortedProfiles.flatMap(profile => {
+      const environment = environments.get(profile.environment);
+      return environment ? [createConnectionCard(profile, environment, activeProfile?.id, openSaved)] : [];
+    }));
     savedStatus.textContent = 'No saved connections yet.';
     savedStatus.hidden = sortedProfiles.length > 0;
   };
 
   const clearActiveConnection = () => {
-    activeProfileId = undefined;
+    activeProfile = undefined;
+    environments.setActive();
+    tables.setReadOnly(false);
     tables.reset();
     screen.hidden = false;
     renderSavedConnections();
@@ -105,6 +113,19 @@ function initializeConnectionForm(): void {
     if (!data) return;
 
     switch (data.type) {
+      case 'environments-loaded':
+        environments.load(data.environments);
+        renderSavedConnections();
+        submitButton.disabled = false;
+        break;
+      case 'environment-saved':
+        environments.saved(data.environment);
+        renderSavedConnections();
+        if (data.environment.id === activeProfile?.environment) tables.setReadOnly(data.environment.readOnly);
+        break;
+      case 'environment-save-error':
+        environments.saveError(data.text);
+        break;
       case 'saved-connections':
         for (const profile of data.connections) savedConnections.set(profile.id, profile);
         renderSavedConnections();
@@ -119,7 +140,9 @@ function initializeConnectionForm(): void {
         break;
       case 'connected':
         password.value = '';
-        activeProfileId = data.id;
+        activeProfile = data;
+        environments.setActive(data.environment);
+        tables.setReadOnly(environments.get(data.environment)?.readOnly ?? false);
         updateFeedback('connected', `Connected to ${data.label}`);
         renderSavedConnections();
         tables.start(data.database);
@@ -143,7 +166,7 @@ function initializeConnectionForm(): void {
     }
   });
 
-  submitButton.disabled = false;
+  vscode.postMessage({ type: 'list-environments' });
   vscode.postMessage({ type: 'list-saved' });
 }
 

@@ -60,7 +60,7 @@ const stringTypes = new Map<number, [text: string, binary: string]>([
   [Types.LONG_BLOB, ["longtext", "longblob"]],
 ]);
 
-export function createTablesSession(connection: Connection) {
+export function createTablesSession(connection: Connection, isReadOnly: () => boolean) {
   let queue: Promise<unknown> = Promise.resolve();
   let editablePage: EditablePage | undefined;
 
@@ -90,11 +90,14 @@ export function createTablesSession(connection: Connection) {
             tables: await listTables(connection, request.database),
           };
         case "preview-table": {
-          const { reply, editable } = await loadPreview(connection, request);
+          const { reply, editable } = isReadOnly()
+            ? await loadReadOnlyPreview(connection, request)
+            : await loadPreview(connection, request);
           editablePage = editable;
           return reply;
         }
         case "edit-record":
+          if (isReadOnly()) throw new Error("This environment is read-only.");
           if (editablePage?.requestId !== request.previewId) {
             throw new Error("Reload the page before editing this record.");
           }
@@ -114,6 +117,24 @@ export function createTablesSession(connection: Connection) {
     queue = reply;
     return reply;
   };
+}
+
+async function loadReadOnlyPreview(connection: Connection, request: PreviewRequest) {
+  // Un SELECT peut appeler une fonction MySQL qui tente de modifier une table.
+  try {
+    await connection.query("START TRANSACTION READ ONLY");
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ER_PARSE_ERROR") {
+      throw new Error("This MySQL server does not support read-only transactions.");
+    }
+    throw error;
+  }
+
+  try {
+    return await loadPreview(connection, request);
+  } finally {
+    await connection.rollback();
+  }
 }
 
 async function listTables(connection: Connection, database: string): Promise<TableSummary[]> {

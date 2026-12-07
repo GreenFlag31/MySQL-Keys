@@ -1,5 +1,6 @@
 import type { Connection } from 'mysql2/promise';
 import type { input, output } from 'zod';
+import type { Environment, EnvironmentId } from '../environments/environment-interfaces';
 import type { TablesReply, TablesRequest } from '../tables/tables-interfaces';
 import type { connectionRequestSchemas, storedConnectionSchema } from './connection-validation';
 
@@ -17,7 +18,10 @@ export type ConnectionReply =
   | TablesReply
   | { type: 'saved-connections'; connections: SavedConnection[] }
   | { type: 'connection-saved'; connection: SavedConnection }
-  | { type: 'connected'; id: string; label: string; database: string }
+  | { type: 'environments-loaded'; environments: Environment[] }
+  | { type: 'environment-saved'; environment: Environment }
+  | { type: 'environment-save-error'; text: string }
+  | { type: 'connected'; id: string; label: string; database: string; environment: EnvironmentId }
   | { type: 'saved-connections-error' }
   | { type: 'disconnected' }
   | { type: 'connection-lost' }

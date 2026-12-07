@@ -20,6 +20,7 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
   const editStatus = document.getElementById('record-edit-status')!;
   const saveButton = document.querySelector<HTMLButtonElement>('#record-save')!;
   const cancel = document.querySelector<HTMLButtonElement>('#record-edit-cancel')!;
+  let readOnly = false;
   let menuSelection: {
     result: TablePreview;
     row: number;
@@ -57,8 +58,9 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
       scrollTop: grid.scrollTop,
       scrollLeft: grid.scrollLeft,
     };
-    edit.disabled = busy || !result.columns.some(column => column.editable);
-    edit.title = result.editRestriction || (edit.disabled ? 'Edits are unavailable right now.' : '');
+    edit.disabled = readOnly || busy || !result.columns.some(column => column.editable);
+    edit.title = readOnly ? 'This environment is read-only.'
+      : result.editRestriction || (edit.disabled ? 'Edits are unavailable right now.' : '');
     if (!menu.matches(':popover-open')) menu.showPopover();
 
     // Au clavier, le menu part du bord visible de la grille, même après un défilement horizontal.
@@ -119,7 +121,7 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
     if (menuSelection) viewJson(menuSelection.result.rows[menuSelection.row]);
   });
   edit.addEventListener('click', () => {
-    if (!menuSelection) return;
+    if (readOnly || !menuSelection) return;
 
     const { result, row } = menuSelection;
     closeMenu();
@@ -152,7 +154,7 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (saveButton.disabled) return;
+    if (readOnly || saveButton.disabled) return;
 
     const changes = readChanges.flatMap(readChange => readChange() ?? []);
     if (!changes.length) {
@@ -169,6 +171,12 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
     viewJson,
     openMenu,
     closeMenu,
+    setReadOnly(value: boolean) {
+      if (value === readOnly) return;
+
+      readOnly = value;
+      closeMenu();
+    },
     modalOpen: () => jsonDialog.open || editor.open,
     closeOpenMenu() {
       if (!menuSelection) return false;

@@ -1,4 +1,6 @@
 import { env, Uri, ViewColumn, window, type ExtensionContext, type WebviewPanel } from "vscode";
+import type { Environment } from "../environments/environment-interfaces";
+import { createEnvironmentSettings } from "../environments/environment-settings";
 import type { TablesRequest } from "../tables/tables-interfaces";
 import { createTablesSession } from "../tables/tables-service";
 import type {
@@ -12,9 +14,11 @@ import { listSavedConnections, loadConnection, storeConnection } from "./connect
 import { parseConnectionRequest } from "./connection-validation";
 import { connectionView } from "./connection-view";
 
-export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext): WebviewPanel {
+export function openConnectionPanel({ extensionUri, secrets, globalState }: ExtensionContext): WebviewPanel {
   const styles = Uri.joinPath(extensionUri, "src", "connection");
   const scripts = Uri.joinPath(extensionUri, "out", "connection");
+  const environmentStyles = Uri.joinPath(extensionUri, "src", "environments");
+  const environmentScripts = Uri.joinPath(extensionUri, "out", "environments");
   const tableStyles = Uri.joinPath(extensionUri, "src", "tables");
   const tableScripts = Uri.joinPath(extensionUri, "out", "tables");
   const basecoat = Uri.joinPath(extensionUri, "node_modules", "basecoat-css", "dist");
@@ -24,12 +28,22 @@ export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext)
     ViewColumn.Active,
     {
       enableScripts: true,
-      localResourceRoots: [styles, scripts, tableStyles, tableScripts, basecoat],
+      localResourceRoots: [styles, scripts, environmentStyles, environmentScripts, tableStyles, tableScripts, basecoat],
       retainContextWhenHidden: true,
     },
   );
 
   let session: ActiveConnection | "connecting" | "closed" | undefined;
+  const environments = createEnvironmentSettings(globalState);
+
+  async function saveEnvironment(environment: Environment): Promise<void> {
+    try {
+      await environments.save(environment);
+      postReply({ type: "environment-saved", environment });
+    } catch {
+      postReply({ type: "environment-save-error", text: "Could not save this environment." });
+    }
+  }
 
   async function showSavedConnections(): Promise<void> {
     try {
@@ -79,13 +93,14 @@ export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext)
         return;
       }
 
-      session = { mysql, tables: createTablesSession(mysql) };
+      session = { mysql, tables: createTablesSession(mysql, () => environments.get(profile.environment).readOnly) };
       mysql.on("error", onConnectionLost);
       postReply({
         type: "connected",
         id: profile.id,
         label: profile.label,
         database: profile.database,
+        environment: profile.environment,
       });
     } catch (error) {
       postReply({ type: "connect-error", text: connectionError(error) });
@@ -130,6 +145,9 @@ export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext)
       if (request.type === "save-and-connect" || request.type === "connect-saved") {
         postReply({ type: "connect-error", text: "Check the connection settings." });
       }
+      if (request.type === "save-environment") {
+        postReply({ type: "environment-save-error", text: "Choose a color and enter a name of 1 to 32 characters." });
+      }
 
       return;
     }
@@ -137,6 +155,11 @@ export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext)
     switch (request.data.type) {
       case "list-saved":
         return showSavedConnections();
+      case "list-environments":
+        postReply({ type: "environments-loaded", environments: environments.list() });
+        break;
+      case "save-environment":
+        return saveEnvironment(request.data.environment);
       case "save-and-connect":
       case "connect-saved":
         return onConnect(request.data);
@@ -164,6 +187,6 @@ export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext)
     session = "closed";
   });
 
-  panel.webview.html = connectionView(panel.webview, styles, scripts, tableStyles, basecoat);
+  panel.webview.html = connectionView(panel.webview, styles, scripts, environmentStyles, tableStyles, basecoat);
   return panel;
 }

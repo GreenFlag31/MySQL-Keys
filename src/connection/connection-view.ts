@@ -1,12 +1,14 @@
 import { Uri, type Webview } from 'vscode';
+import { environmentBanner, environmentDialog } from '../environments/environment-view';
 import { shortcut } from '../shortcuts-view';
 import { tablesView } from '../tables/tables-view';
 
-export function connectionView(webview: Webview, styles: Uri, scripts: Uri, tableStyles: Uri, basecoat: Uri): string {
+export function connectionView(webview: Webview, styles: Uri, scripts: Uri, environmentStyles: Uri, tableStyles: Uri, basecoat: Uri): string {
   const basecoatStylesheet = webview.asWebviewUri(Uri.joinPath(basecoat, 'basecoat.cdn.min.css'));
   const basecoatRuntime = webview.asWebviewUri(Uri.joinPath(basecoat, 'js', 'basecoat.min.js'));
   const comboboxScript = webview.asWebviewUri(Uri.joinPath(basecoat, 'js', 'combobox.min.js'));
   const stylesheet = webview.asWebviewUri(Uri.joinPath(styles, 'connection-styles.css'));
+  const environmentStylesheet = webview.asWebviewUri(Uri.joinPath(environmentStyles, 'environment-styles.css'));
   const tableStylesheet = webview.asWebviewUri(Uri.joinPath(tableStyles, 'tables-styles.css'));
   const script = webview.asWebviewUri(Uri.joinPath(scripts, 'connection-form.mjs'));
 
@@ -18,12 +20,14 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, tabl
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; style-src ${webview.cspSource}; script-src ${webview.cspSource};">
   <link rel="stylesheet" href="${basecoatStylesheet}">
   <link rel="stylesheet" href="${stylesheet}">
+  <link rel="stylesheet" href="${environmentStylesheet}">
   <link rel="stylesheet" href="${tableStylesheet}">
   <title>MySQL Connection</title>
 </head>
 <body>
 <div id="connection-screen" class="connection-screen">
   <main>
+    ${environmentBanner()}
     <h1>Connect to MySQL</h1>
     <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
     <form id="connection-form" autocomplete="off">
@@ -33,14 +37,13 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, tabl
             Connection name
             <input id="label" name="label" class="input" type="text" placeholder="e.g. Inventory" spellcheck="false" required>
           </label>
-          <label for="environment">
-            Environment
-            <select id="environment" name="environment" class="select">
-              <option value="DEV">DEV</option>
-              <option value="ACC">ACC</option>
-              <option value="PROD">PROD</option>
-            </select>
-          </label>
+          <div class="environment-field">
+            <label for="environment">Environment</label>
+            <div class="environment-controls">
+              <select id="environment" name="environment" class="select" required></select>
+              <button id="edit-environment" type="button" class="btn" data-variant="outline" data-size="icon" title="Edit selected environment" disabled>⚙</button>
+            </div>
+          </div>
         </div>
         <div class="server-fields">
           <label for="host">
@@ -81,6 +84,7 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, tabl
         <ul id="saved-connections-list" class="saved-connections-list"></ul>
       </fieldset>
     </section>
+    ${environmentDialog()}
   </main>
   <div class="connection-illustration">
     <div class="database-cylinder">
