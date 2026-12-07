@@ -11,6 +11,7 @@ export function createConnectionCard(
     open: (profile: SavedConnection) => void;
     edit: (profile: SavedConnection) => void;
     disconnect: () => void;
+    remove: (profile: SavedConnection) => void;
   },
 ): HTMLLIElement {
   const card = document.createElement('li');
@@ -54,7 +55,7 @@ export function createConnectionCard(
   menu.popover = 'auto';
   menuToggle.popoverTargetElement = menu;
 
-  function addMenuAction(text: string, icon: 'edit' | 'disconnect', run: () => void): void {
+  function addMenuAction(text: string, icon: 'edit' | 'disconnect' | 'delete', run: () => void): void {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn';
@@ -65,6 +66,7 @@ export function createConnectionCard(
     symbol.className = 'saved-connection-menu-icon';
     symbol.dataset.icon = icon;
     if (icon === 'edit') symbol.textContent = '✎';
+    if (icon === 'delete') symbol.textContent = '🗑︎';
     button.append(symbol, text);
 
     button.addEventListener('click', () => {
@@ -76,6 +78,7 @@ export function createConnectionCard(
 
   addMenuAction('Edit', 'edit', () => actions.edit(profile));
   if (active) addMenuAction('Disconnect', 'disconnect', actions.disconnect);
+  addMenuAction('Delete', 'delete', () => actions.remove(profile));
   heading.append(identity, status, menuToggle, menu);
 
   const details = document.createElement('span');

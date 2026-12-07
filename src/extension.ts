@@ -1,5 +1,5 @@
-import * as vscode from 'vscode';
-import { openConnectionPanel } from './connection/connection-panel';
+import * as vscode from "vscode";
+import { openConnectionPanel } from "./connection/connection-panel";
 
 export function activate(context: vscode.ExtensionContext): void {
   let connectionPanel: vscode.WebviewPanel | undefined;
@@ -11,13 +11,11 @@ export function activate(context: vscode.ExtensionContext): void {
     }
 
     connectionPanel = openConnectionPanel(context);
-    connectionPanel.onDidDispose(() => {
-      connectionPanel = undefined;
-    });
+    connectionPanel.onDidDispose(() => (connectionPanel = undefined));
   };
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('mysqlConnection.open', showConnection),
+    vscode.commands.registerCommand("mysqlConnection.open", showConnection),
     { dispose: () => connectionPanel?.dispose() },
   );
 

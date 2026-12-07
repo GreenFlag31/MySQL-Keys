@@ -21,6 +21,8 @@ export type ConnectionReply =
   | { type: 'connection-saved'; connection: SavedConnection }
   | { type: 'connection-updated'; connection: SavedConnection }
   | { type: 'connection-update-error'; text: string }
+  | { type: 'connection-deleted'; id: string }
+  | { type: 'connection-delete-error'; text: string }
   | { type: 'environments-loaded'; environments: Environment[] }
   | { type: 'environment-saved'; environment: Environment }
   | { type: 'environment-save-error'; text: string }

@@ -6,16 +6,28 @@ import { createTablesSession } from "../tables/tables-service";
 import type {
   ActiveConnection,
   ConnectionReply,
+  SaveAndConnectRequest,
+  SavedConnection,
   StartConnectionRequest,
   StoredConnection,
   UpdateConnectionRequest,
 } from "./connection-interfaces";
 import { connectionError, connectToMysql } from "./connection-mysql";
-import { listSavedConnections, loadConnection, storeConnection, updateConnection } from "./connection-service";
+import {
+  deleteConnection,
+  listSavedConnections,
+  loadConnection,
+  storeConnection,
+  updateConnection,
+} from "./connection-service";
 import { parseConnectionRequest } from "./connection-validation";
 import { connectionView } from "./connection-view";
 
-export function openConnectionPanel({ extensionUri, secrets, globalState }: ExtensionContext): WebviewPanel {
+export function openConnectionPanel({
+  extensionUri,
+  secrets,
+  globalState,
+}: ExtensionContext): WebviewPanel {
   const styles = Uri.joinPath(extensionUri, "src", "connection");
   const scripts = Uri.joinPath(extensionUri, "out", "connection");
   const environmentStyles = Uri.joinPath(extensionUri, "src", "environments");
@@ -29,7 +41,15 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
     ViewColumn.Active,
     {
       enableScripts: true,
-      localResourceRoots: [styles, scripts, environmentStyles, environmentScripts, tableStyles, tableScripts, basecoat],
+      localResourceRoots: [
+        styles,
+        scripts,
+        environmentStyles,
+        environmentScripts,
+        tableStyles,
+        tableScripts,
+        basecoat,
+      ],
       retainContextWhenHidden: true,
     },
   );
@@ -55,27 +75,27 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
     }
   }
 
-  async function resolveConnection(
-    request: StartConnectionRequest,
-  ): Promise<StoredConnection | undefined> {
+  async function readSavedConnection(id: string): Promise<StoredConnection | undefined> {
     try {
-      if (request.type === "save-and-connect") {
-        const profile = await storeConnection(secrets, request);
-        postReply({ type: "connection-saved", connection: profile });
-        return { ...profile, password: request.password };
-      }
-
-      const profile = await loadConnection(secrets, request.id);
+      const profile = await loadConnection(secrets, id);
       if (!profile) {
         postReply({ type: "connect-error", text: "This saved connection could not be found." });
       }
       return profile;
     } catch {
-      const text =
-        request.type === "save-and-connect"
-          ? "Could not save this connection."
-          : "Could not read the saved connection.";
-      postReply({ type: "connect-error", text });
+      postReply({ type: "connect-error", text: "Could not read the saved connection." });
+    }
+  }
+
+  async function saveNewConnection(
+    request: SaveAndConnectRequest,
+  ): Promise<SavedConnection | undefined> {
+    try {
+      const profile = await storeConnection(secrets, request);
+      postReply({ type: "connection-saved", connection: profile });
+      return profile;
+    } catch {
+      postReply({ type: "connect-error", text: "Could not save this connection." });
     }
   }
 
@@ -84,33 +104,41 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
 
     disconnect();
     session = "connecting";
+    let mysql: ActiveConnection["mysql"] | undefined;
 
     try {
-      const profile = await resolveConnection(request);
-      if (!profile || session !== "connecting") return;
+      let profile: SavedConnection | undefined;
 
-      const mysql = await connectToMysql(profile);
-      if (session !== "connecting") {
-        // La connexion peut aboutir après la fermeture manuelle de l’onglet.
-        mysql.destroy();
-        return;
+      if (request.type === "save-and-connect") {
+        mysql = await connectToMysql(request);
+        if (session !== "connecting") return;
+
+        // MySQL doit accepter les identifiants et la base avant l’enregistrement du profil.
+        profile = await saveNewConnection(request);
+      } else {
+        const saved = await readSavedConnection(request.id);
+        if (!saved || session !== "connecting") return;
+
+        mysql = await connectToMysql(saved);
+        profile = saved;
       }
 
+      if (!profile || session !== "connecting") return;
+
+      const { id, database, environment } = profile;
       session = {
-        id: profile.id,
+        id,
         mysql,
-        tables: createTablesSession(mysql, () => environments.get(profile.environment).readOnly),
+        tables: createTablesSession(mysql, () => environments.get(environment).readOnly),
       };
       mysql.on("error", onConnectionLost);
-      postReply({
-        type: "connected",
-        id: profile.id,
-        database: profile.database,
-        environment: profile.environment,
-      });
+      mysql = undefined;
+      postReply({ type: "connected", id, database, environment });
     } catch (error) {
       postReply({ type: "connect-error", text: connectionError(error) });
     } finally {
+      // Ferme la connexion si le profil n’a pas pu être enregistré ou si l’onglet a été fermé.
+      mysql?.destroy();
       if (session === "connecting") session = undefined;
     }
   }
@@ -119,7 +147,10 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
     try {
       const profile = await updateConnection(secrets, request);
       if (!profile) {
-        postReply({ type: "connection-update-error", text: "This saved connection could not be found." });
+        postReply({
+          type: "connection-update-error",
+          text: "This saved connection could not be found.",
+        });
         return;
       }
 
@@ -130,6 +161,16 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
       postReply({ type: "connection-updated", connection: profile });
     } catch {
       postReply({ type: "connection-update-error", text: "Could not update this connection." });
+    }
+  }
+
+  async function deleteSavedConnection(id: string): Promise<void> {
+    try {
+      await deleteConnection(secrets, id);
+      if (typeof session === "object" && session.id === id) closeConnection();
+      postReply({ type: "connection-deleted", id });
+    } catch {
+      postReply({ type: "connection-delete-error", text: "Could not delete this connection." });
     }
   }
 
@@ -177,10 +218,19 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
         postReply({ type: "connect-error", text: "Check the connection settings." });
       }
       if (request.type === "save-environment") {
-        postReply({ type: "environment-save-error", text: "Choose a color and enter a name of 1 to 32 characters." });
+        postReply({
+          type: "environment-save-error",
+          text: "Choose a color and enter a name of 1 to 32 characters.",
+        });
       }
       if (request.type === "update-connection") {
         postReply({ type: "connection-update-error", text: "Check the connection settings." });
+      }
+      if (request.type === "delete-connection") {
+        postReply({
+          type: "connection-delete-error",
+          text: "This saved connection could not be found.",
+        });
       }
 
       return;
@@ -199,6 +249,8 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
         return onConnect(request.data);
       case "update-connection":
         return saveProfileChanges(request.data);
+      case "delete-connection":
+        return deleteSavedConnection(request.data.id);
       case "disconnect":
         return disconnect();
       case "list-databases":
@@ -220,6 +272,13 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
     session = "closed";
   });
 
-  panel.webview.html = connectionView(panel.webview, styles, scripts, environmentStyles, tableStyles, basecoat);
+  panel.webview.html = connectionView(
+    panel.webview,
+    styles,
+    scripts,
+    environmentStyles,
+    tableStyles,
+    basecoat,
+  );
   return panel;
 }

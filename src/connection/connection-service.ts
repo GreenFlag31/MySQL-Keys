@@ -35,6 +35,10 @@ export async function updateConnection(
   return profile;
 }
 
+export async function deleteConnection(secrets: SecretStorage, id: string): Promise<void> {
+  await secrets.delete(profileKeyPrefix + id);
+}
+
 export async function loadConnection(
   secrets: SecretStorage,
   id: string,

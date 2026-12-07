@@ -26,7 +26,7 @@ function initializeConnectionForm(): void {
   const environments = initializeEnvironments(environment => vscode.postMessage({ type: 'save-environment', environment }));
   const editor = initializeConnectionEditor(request => vscode.postMessage(request));
   const savedConnections = new Map<string, SavedConnection>();
-  let pending: 'add' | 'connect' | 'disconnect' | undefined;
+  let pending: 'add' | 'connect' | 'disconnect' | 'delete' | undefined;
   let activeProfile: Pick<SavedConnection, 'id' | 'environment'> | undefined;
 
   const tables = initializeTables(
@@ -53,6 +53,7 @@ function initializeConnectionForm(): void {
         open: openSaved,
         edit: editor.open,
         disconnect,
+        remove: deleteSaved,
       })];
     });
     savedList.replaceChildren(...cards);
@@ -89,6 +90,14 @@ function initializeConnectionForm(): void {
     vscode.postMessage({ type: 'disconnect' });
   }
 
+  function deleteSaved(profile: SavedConnection): void {
+    if (pending) return;
+
+    setPending('delete');
+    updateStatus(savedFeedback, '');
+    vscode.postMessage({ type: 'delete-connection', id: profile.id });
+  }
+
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (pending) return;
@@ -96,7 +105,7 @@ function initializeConnectionForm(): void {
     const values = new FormData(form);
     setPending('add');
     updateStatus(savedFeedback, '');
-    updateStatus(addFeedback, 'Saving and connecting…');
+    updateStatus(addFeedback, 'Connecting…');
     vscode.postMessage({
       type: 'save-and-connect',
       ...readConnectionDetails(values),
@@ -141,6 +150,17 @@ function initializeConnectionForm(): void {
         break;
       case 'connection-update-error':
         editor.saveError(data.text);
+        break;
+      case 'connection-deleted':
+        savedConnections.delete(data.id);
+        if (!savedConnections.size) updateStatus(savedStatus, 'No saved connections yet.');
+        if (data.id === activeProfile?.id) clearActiveConnection();
+        else renderSavedConnections();
+        setPending();
+        break;
+      case 'connection-delete-error':
+        updateStatus(savedFeedback, data.text, true);
+        setPending();
         break;
       case 'connected':
         activeProfile = data;

@@ -33,6 +33,10 @@ export const connectionRequestSchemas = {
     type: z.literal('connect-saved'),
     id: profileIdSchema,
   }),
+  'delete-connection': z.strictObject({
+    type: z.literal('delete-connection'),
+    id: profileIdSchema,
+  }),
   'list-saved': z.object({ type: z.literal('list-saved') }),
   'list-environments': z.object({ type: z.literal('list-environments') }),
   'save-environment': z.strictObject({
