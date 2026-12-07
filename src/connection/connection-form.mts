@@ -1,111 +1,106 @@
 /// <reference lib="dom" />
 
-import { createConnectionCard } from './connection-cards.mjs';
 import { initializeEnvironments } from '../environments/environment-editor.mjs';
 import { initializeTables } from '../tables/tables-browser.mjs';
-import type { ConnectionReply, ConnectionState, ConnectionWebviewApi, SavedConnection } from './connection-interfaces.js';
+import { updateStatus } from '../tables/tables-feedback.mjs';
+import { createConnectionCard } from './connection-cards.mjs';
+import { initializeConnectionEditor } from './connection-editor.mjs';
+import { readConnectionDetails } from './connection-fields.mjs';
+import type { ConnectionReply, ConnectionWebviewApi, SavedConnection } from './connection-interfaces.js';
 
 declare function acquireVsCodeApi(): ConnectionWebviewApi;
 
 function initializeConnectionForm(): void {
-  const screen = document.getElementById('connection-screen');
-  const form = document.querySelector<HTMLFormElement>('#connection-form');
-  const fields = form?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select');
-  const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
-  const feedback = form?.querySelector('#connection-feedback');
-  const password = form?.querySelector<HTMLInputElement>('#password');
-  const savedControls = document.querySelector<HTMLFieldSetElement>('#saved-connections-controls');
-  const savedList = document.querySelector('#saved-connections-list');
-  const savedStatus = document.querySelector<HTMLElement>('#saved-connections-status');
-  const navigation = document.getElementById('connection-navigation');
-
-  if (!screen || !form || !fields || !submitButton || !feedback || !password || !savedControls || !savedList || !savedStatus) {
-    return;
-  }
+  const screen = document.getElementById('connection-screen')!;
+  const form = document.querySelector<HTMLFormElement>('#connection-form')!;
+  const fields = form.querySelector('fieldset')!;
+  const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const addFeedback = document.getElementById('connection-feedback')!;
+  const savedControls = document.querySelector<HTMLFieldSetElement>('#saved-connections-controls')!;
+  const savedList = document.getElementById('saved-connections-list')!;
+  const savedStatus = document.getElementById('saved-connections-status')!;
+  const savedFeedback = document.getElementById('saved-connections-feedback')!;
+  const navigation = document.getElementById('connection-navigation')!;
 
   const vscode = acquireVsCodeApi();
   const environments = initializeEnvironments(environment => vscode.postMessage({ type: 'save-environment', environment }));
+  const editor = initializeConnectionEditor(request => vscode.postMessage(request));
   const savedConnections = new Map<string, SavedConnection>();
-  let state: ConnectionState = 'disconnected';
+  let pending: 'add' | 'connect' | 'disconnect' | undefined;
   let activeProfile: Pick<SavedConnection, 'id' | 'environment'> | undefined;
 
   const tables = initializeTables(
     message => vscode.postMessage(message),
     visible => {
       screen.hidden = !visible;
-      if (visible) savedList.querySelector<HTMLButtonElement>('[data-active="true"]')?.focus();
+      if (visible) savedList.querySelector<HTMLButtonElement>('[data-active="true"] .saved-connection-action')?.focus();
     },
     text => vscode.postMessage({ type: 'copy-json', text }),
   );
 
-  const updateFeedback = (nextState: ConnectionState, text: string) => {
-    state = nextState;
-    const pending = state === 'connecting' || state === 'disconnecting';
-    const connected = state === 'connected';
-    if (navigation) navigation.hidden = !connected;
+  function setPending(operation?: typeof pending): void {
+    pending = operation;
+    fields.disabled = savedControls.disabled = submitButton.disabled = Boolean(operation);
+  }
 
-    for (const field of fields) field.disabled = pending || connected;
-    environments.setBusy(pending);
-    savedControls.disabled = pending;
-    submitButton.disabled = pending;
-    submitButton.textContent = connected || state === 'disconnecting' ? 'Disconnect' : 'Save & Connect';
-    feedback.setAttribute('data-state', state);
-    feedback.textContent = text;
-  };
+  function renderSavedConnections(): void {
+    const sortedProfiles = [...savedConnections.values()].sort((first, second) => first.label.localeCompare(second.label));
+    const cards = sortedProfiles.flatMap(profile => {
+      const environment = environments.get(profile.environment);
+      if (!environment) return [];
 
-  const openSaved = (profile: SavedConnection) => {
+      return [createConnectionCard(profile, environment, profile.id === activeProfile?.id, {
+        open: openSaved,
+        edit: editor.open,
+        disconnect,
+      })];
+    });
+    savedList.replaceChildren(...cards);
+    if (cards.length) savedStatus.hidden = true;
+  }
+
+  function clearActiveConnection(): void {
+    activeProfile = undefined;
+    navigation.hidden = true;
+    environments.setActive();
+    tables.setReadOnly(false);
+    tables.reset();
+    renderSavedConnections();
+  }
+
+  function openSaved(profile: SavedConnection): void {
+    if (pending) return;
     if (profile.id === activeProfile?.id) {
       tables.show();
       return;
     }
 
-    updateFeedback('connecting', `Connecting to ${profile.label}…`);
+    setPending('connect');
+    updateStatus(addFeedback, '');
+    updateStatus(savedFeedback, `Connecting to ${profile.label}…`);
     vscode.postMessage({ type: 'connect-saved', id: profile.id });
-  };
+  }
 
-  const renderSavedConnections = () => {
-    const sortedProfiles = [...savedConnections.values()].sort((first, second) => first.label.localeCompare(second.label));
-    savedList.replaceChildren(...sortedProfiles.flatMap(profile => {
-      const environment = environments.get(profile.environment);
-      return environment ? [createConnectionCard(profile, environment, activeProfile?.id, openSaved)] : [];
-    }));
-    savedStatus.textContent = 'No saved connections yet.';
-    savedStatus.hidden = sortedProfiles.length > 0;
-  };
+  function disconnect(): void {
+    if (pending || !activeProfile) return;
 
-  const clearActiveConnection = () => {
-    activeProfile = undefined;
-    environments.setActive();
-    tables.setReadOnly(false);
-    tables.reset();
-    screen.hidden = false;
-    renderSavedConnections();
-  };
+    setPending('disconnect');
+    updateStatus(savedFeedback, 'Disconnecting…');
+    vscode.postMessage({ type: 'disconnect' });
+  }
 
   form.addEventListener('submit', event => {
     event.preventDefault();
-
-    if (state === 'connected') {
-      updateFeedback('disconnecting', 'Disconnecting…');
-      vscode.postMessage({ type: 'disconnect' });
-      return;
-    }
-
-    if (state === 'connecting' || state === 'disconnecting') {
-      return;
-    }
+    if (pending) return;
 
     const values = new FormData(form);
-    updateFeedback('connecting', 'Saving and connecting…');
+    setPending('add');
+    updateStatus(savedFeedback, '');
+    updateStatus(addFeedback, 'Saving and connecting…');
     vscode.postMessage({
       type: 'save-and-connect',
-      label: String(values.get('label') ?? ''),
-      environment: values.get('environment') as SavedConnection['environment'],
-      host: String(values.get('host') ?? ''),
-      port: Number(values.get('port')),
-      user: String(values.get('user') ?? ''),
+      ...readConnectionDetails(values),
       password: String(values.get('password') ?? ''),
-      database: String(values.get('database') ?? ''),
     });
   });
 
@@ -128,35 +123,51 @@ function initializeConnectionForm(): void {
         break;
       case 'saved-connections':
         for (const profile of data.connections) savedConnections.set(profile.id, profile);
+        updateStatus(savedStatus, savedConnections.size ? '' : 'No saved connections yet.');
         renderSavedConnections();
         break;
       case 'saved-connections-error':
-        savedStatus.textContent = 'Could not load saved connections.';
-        savedStatus.hidden = false;
+        updateStatus(savedStatus, 'Could not load saved connections.', true);
         break;
       case 'connection-saved':
+        form.reset();
         savedConnections.set(data.connection.id, data.connection);
         renderSavedConnections();
         break;
+      case 'connection-updated':
+        savedConnections.set(data.connection.id, data.connection);
+        renderSavedConnections();
+        editor.saved();
+        break;
+      case 'connection-update-error':
+        editor.saveError(data.text);
+        break;
       case 'connected':
-        password.value = '';
         activeProfile = data;
+        navigation.hidden = false;
         environments.setActive(data.environment);
         tables.setReadOnly(environments.get(data.environment)?.readOnly ?? false);
-        updateFeedback('connected', `Connected to ${data.label}`);
+        setPending();
+        updateStatus(addFeedback, '');
+        updateStatus(savedFeedback, '');
         renderSavedConnections();
         tables.start(data.database);
         break;
       case 'disconnected':
         clearActiveConnection();
-        updateFeedback('disconnected', 'Not connected');
+        if (pending === 'connect' || pending === 'add') break;
+
+        setPending();
+        updateStatus(savedFeedback, '');
         break;
       case 'connect-error':
-        if (state === 'connecting') updateFeedback('error', data.text);
+        updateStatus(pending === 'add' ? addFeedback : savedFeedback, data.text, true);
+        setPending();
         break;
       case 'connection-lost':
         clearActiveConnection();
-        updateFeedback('error', 'The connection to the server was lost.');
+        setPending();
+        updateStatus(savedFeedback, 'The connection to the server was lost.', true);
         break;
       case 'json-copied':
         tables.copied(data.success);

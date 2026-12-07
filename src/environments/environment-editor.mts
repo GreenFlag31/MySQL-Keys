@@ -3,8 +3,10 @@
 import type { Environment, EnvironmentId } from './environment-interfaces.js';
 
 export function initializeEnvironments(save: (environment: Environment) => void) {
-  const select = document.querySelector<HTMLSelectElement>('#environment')!;
-  const editButton = document.querySelector<HTMLButtonElement>('#edit-environment')!;
+  const selectors = Array.from(document.querySelectorAll<HTMLElement>('.environment-controls'), controls => ({
+    select: controls.querySelector<HTMLSelectElement>('select')!,
+    editButton: controls.querySelector<HTMLButtonElement>('[data-edit-environment]')!,
+  }));
   const dialog = document.querySelector<HTMLDialogElement>('#environment-dialog')!;
   const form = document.querySelector<HTMLFormElement>('#environment-form')!;
   const fields = document.querySelector<HTMLFieldSetElement>('#environment-fields')!;
@@ -13,47 +15,43 @@ export function initializeEnvironments(save: (environment: Environment) => void)
   const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const cancel = document.querySelector<HTMLButtonElement>('#environment-cancel')!;
   const feedback = document.getElementById('environment-feedback')!;
-  const banners = Array.from(document.querySelectorAll<HTMLElement>('[data-environment-banner]'), banner => ({
-    banner,
-    name: banner.querySelector<HTMLElement>('[data-environment-name]')!,
-    lock: banner.querySelector<HTMLElement>('[data-environment-lock]')!,
-  }));
+  const banner = document.querySelector<HTMLElement>('[data-environment-banner]')!;
+  const bannerName = banner.querySelector<HTMLElement>('[data-environment-name]')!;
+  const bannerLock = banner.querySelector<HTMLElement>('[data-environment-lock]')!;
   const environments = new Map<string, Environment>();
   let activeId: EnvironmentId | undefined;
-  let draftId = '';
   let editingId: EnvironmentId | undefined;
 
-  function render(): void {
-    const environment = environments.get(activeId ?? select.value);
-    for (const { banner, name, lock } of banners) {
-      banner.hidden = !environment;
-      if (!environment) continue;
+  function renderBanner(): void {
+    const environment = activeId && environments.get(activeId);
+    banner.hidden = !environment;
+    if (!environment) return;
 
-      banner.dataset.environmentColor = environment.color;
-      name.textContent = environment.name;
-      lock.hidden = !environment.readOnly;
-    }
+    banner.dataset.environmentColor = environment.color;
+    bannerName.textContent = environment.name;
+    bannerLock.hidden = !environment.readOnly;
   }
 
   function setSaving(saving: boolean): void {
     fields.disabled = submit.disabled = cancel.disabled = saving;
   }
 
-  select.addEventListener('change', render);
-  editButton.addEventListener('click', () => {
-    const current = environments.get(select.value);
-    if (!current) return;
+  for (const { select, editButton } of selectors) {
+    editButton.addEventListener('click', () => {
+      const current = environments.get(select.value);
+      if (!current) return;
 
-    editingId = current.id;
-    name.value = current.name;
-    name.setCustomValidity('');
-    readOnly.checked = current.readOnly;
-    form.querySelector<HTMLInputElement>(`[name="color"][value="${current.color}"]`)!.checked = true;
-    setSaving(false);
-    feedback.hidden = true;
-    dialog.showModal();
-    name.select();
-  });
+      editingId = current.id;
+      name.value = current.name;
+      name.setCustomValidity('');
+      readOnly.checked = current.readOnly;
+      form.querySelector<HTMLInputElement>(`[name="color"][value="${current.color}"]`)!.checked = true;
+      setSaving(false);
+      feedback.hidden = true;
+      dialog.showModal();
+      name.select();
+    });
+  }
 
   cancel.addEventListener('click', () => dialog.close());
   dialog.addEventListener('cancel', event => {
@@ -81,18 +79,20 @@ export function initializeEnvironments(save: (environment: Environment) => void)
   return {
     get: (id: EnvironmentId) => environments.get(id),
     load(list: Environment[]) {
-      const selected = select.value;
       for (const environment of list) environments.set(environment.id, environment);
-      select.replaceChildren(...list.map(({ id, name }) => new Option(name, id)));
-      if (environments.has(selected)) select.value = selected;
-      editButton.disabled = list.length === 0;
-      render();
+      for (const { select, editButton } of selectors) {
+        select.replaceChildren(...list.map(({ id, name }) => new Option(name, id)));
+        editButton.disabled = list.length === 0;
+      }
+      renderBanner();
     },
     saved(environment: Environment) {
       environments.set(environment.id, environment);
-      const option = Array.from(select.options).find(option => option.value === environment.id);
-      if (option) option.text = environment.name;
-      render();
+      for (const { select } of selectors) {
+        const option = Array.from(select.options).find(option => option.value === environment.id);
+        if (option) option.text = environment.name;
+      }
+      renderBanner();
       if (editingId === environment.id) dialog.close();
     },
     saveError(text: string) {
@@ -101,14 +101,8 @@ export function initializeEnvironments(save: (environment: Environment) => void)
       feedback.hidden = false;
     },
     setActive(id?: EnvironmentId) {
-      // Une connexion enregistrée peut utiliser un autre environnement que le formulaire en cours.
-      if (id && !activeId) draftId = select.value;
-      if (id || activeId) select.value = id ?? draftId;
       activeId = id;
-      render();
-    },
-    setBusy(busy: boolean) {
-      editButton.disabled = busy;
+      renderBanner();
     },
   };
 }

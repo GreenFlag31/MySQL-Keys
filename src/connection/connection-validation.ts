@@ -5,20 +5,29 @@ import { tablesRequestSchemas } from '../tables/tables-validation';
 const profileIdSchema = z.string().regex(/^[a-f0-9]{64}$/);
 const usernameSchema = z.string().refine(user => user.trim().length > 0);
 
-export const storedConnectionSchema = z.strictObject({
-  id: profileIdSchema,
+const connectionDetailsSchema = z.strictObject({
   label: z.string().trim().min(1),
   environment: environmentIdSchema,
   host: z.string().trim().min(1),
   port: z.number().int().min(1).max(65_535),
   user: usernameSchema,
   database: z.string(),
+});
+
+export const storedConnectionSchema = connectionDetailsSchema.extend({
+  id: profileIdSchema,
   password: z.string(),
 });
 
 export const connectionRequestSchemas = {
-  'save-and-connect': storedConnectionSchema.omit({ id: true }).extend({
+  'save-and-connect': connectionDetailsSchema.extend({
     type: z.literal('save-and-connect'),
+    password: z.string(),
+  }),
+  'update-connection': connectionDetailsSchema.extend({
+    type: z.literal('update-connection'),
+    id: profileIdSchema,
+    password: z.string().optional(),
   }),
   'connect-saved': z.strictObject({
     type: z.literal('connect-saved'),

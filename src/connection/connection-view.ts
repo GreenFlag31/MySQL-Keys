@@ -1,7 +1,8 @@
 import { Uri, type Webview } from 'vscode';
-import { environmentBanner, environmentDialog } from '../environments/environment-view';
+import { environmentDialog } from '../environments/environment-view';
 import { shortcut } from '../shortcuts-view';
 import { tablesView } from '../tables/tables-view';
+import { connectionFields } from './connection-fields-view';
 
 export function connectionView(webview: Webview, styles: Uri, scripts: Uri, environmentStyles: Uri, tableStyles: Uri, basecoat: Uri): string {
   const basecoatStylesheet = webview.asWebviewUri(Uri.joinPath(basecoat, 'basecoat.cdn.min.css'));
@@ -27,63 +28,38 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
 <body>
 <div id="connection-screen" class="connection-screen">
   <main>
-    ${environmentBanner()}
-    <h1>Connect to MySQL</h1>
-    <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
+    <h1>New connection</h1>
     <form id="connection-form" autocomplete="off">
-      <fieldset>
-        <div class="profile-fields">
-          <label for="label">
-            Connection name
-            <input id="label" name="label" class="input" type="text" placeholder="e.g. Inventory" spellcheck="false" required>
-          </label>
-          <div class="environment-field">
-            <label for="environment">Environment</label>
-            <div class="environment-controls">
-              <select id="environment" name="environment" class="select" required></select>
-              <button id="edit-environment" type="button" class="btn" data-variant="outline" data-size="icon" title="Edit selected environment" disabled>⚙</button>
-            </div>
-          </div>
-        </div>
-        <div class="server-fields">
-          <label for="host">
-            Host
-            <input id="host" name="host" class="input" type="text" placeholder="127.0.0.1" spellcheck="false" required>
-          </label>
-          <label for="port">
-            Port
-            <input id="port" name="port" class="input" type="number" min="1" max="65535" step="1" value="3306" required>
-          </label>
-        </div>
-        <div class="account-fields">
-          <label for="user">
-            Username
-            <input id="user" name="user" class="input" type="text" spellcheck="false" required>
-          </label>
-          <label for="password">
-            Password
-            <input id="password" name="password" class="input" type="password">
-          </label>
-        </div>
-        <label for="database">
-          <span>Database <span class="optional">Optional</span></span>
-          <input id="database" name="database" class="input" type="text" spellcheck="false">
-        </label>
-      </fieldset>
+      ${connectionFields('new')}
 
       <div class="actions">
-        <button type="submit" class="btn" disabled>Save &amp; Connect</button>
-        <p id="connection-feedback" class="feedback" data-state="disconnected">Not connected</p>
+        <button type="submit" class="btn" disabled>Add &amp; Connect</button>
+        <p id="connection-feedback" class="feedback" hidden></p>
       </div>
     </form>
 
     <section class="saved-connections">
-      <h2>Saved connections</h2>
+      <div class="saved-connections-heading">
+        <h2>Saved connections</h2>
+        <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
+      </div>
       <p id="saved-connections-status" class="feedback">Loading saved connections…</p>
+      <p id="saved-connections-feedback" class="feedback" hidden></p>
       <fieldset id="saved-connections-controls">
         <ul id="saved-connections-list" class="saved-connections-list"></ul>
       </fieldset>
     </section>
+    <dialog id="connection-editor" class="dialog connection-editor">
+      <form id="connection-edit-form" autocomplete="off">
+        <header><h2>Edit connection</h2></header>
+        <section>${connectionFields('edit')}</section>
+        <footer>
+          <p id="connection-edit-feedback" class="feedback" hidden></p>
+          <button type="button" id="connection-edit-cancel" class="btn" data-variant="outline">Cancel</button>
+          <button type="submit" class="btn">Save changes</button>
+        </footer>
+      </form>
+    </dialog>
     ${environmentDialog()}
   </main>
   <div class="connection-illustration">

@@ -1,9 +1,10 @@
-import { createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { SecretStorage } from "vscode";
 import type {
   SaveAndConnectRequest,
   SavedConnection,
   StoredConnection,
+  UpdateConnectionRequest,
 } from "./connection-interfaces";
 import { storedConnectionSchema } from "./connection-validation";
 
@@ -13,15 +14,24 @@ export async function storeConnection(
   secrets: SecretStorage,
   { type: _type, password, ...details }: SaveAndConnectRequest,
 ): Promise<SavedConnection> {
-  const { label, environment, host, port, user, database } = details;
-
-  // Le même profil garde son identifiant lorsque seul le mot de passe change.
-  const id = createHash("sha256")
-    .update(JSON.stringify([label, environment, host, port, user, database]))
-    .digest("hex");
+  const id = randomBytes(32).toString("hex");
   const profile = { id, ...details };
 
   await secrets.store(profileKeyPrefix + id, JSON.stringify({ ...profile, password }));
+  return profile;
+}
+
+export async function updateConnection(
+  secrets: SecretStorage,
+  { type: _type, id, password, ...details }: UpdateConnectionRequest,
+): Promise<SavedConnection | undefined> {
+  const current = await loadConnection(secrets, id);
+  if (!current) return;
+
+  const profile = { id, ...details };
+  const nextPassword = password ?? current.password;
+  await secrets.store(profileKeyPrefix + id, JSON.stringify({ ...profile, password: nextPassword }));
+
   return profile;
 }
 

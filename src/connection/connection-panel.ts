@@ -8,9 +8,10 @@ import type {
   ConnectionReply,
   StartConnectionRequest,
   StoredConnection,
+  UpdateConnectionRequest,
 } from "./connection-interfaces";
 import { connectionError, connectToMysql } from "./connection-mysql";
-import { listSavedConnections, loadConnection, storeConnection } from "./connection-service";
+import { listSavedConnections, loadConnection, storeConnection, updateConnection } from "./connection-service";
 import { parseConnectionRequest } from "./connection-validation";
 import { connectionView } from "./connection-view";
 
@@ -79,7 +80,9 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
   }
 
   async function onConnect(request: StartConnectionRequest): Promise<void> {
-    if (session) return;
+    if (session === "connecting" || session === "closed") return;
+
+    disconnect();
     session = "connecting";
 
     try {
@@ -93,12 +96,15 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
         return;
       }
 
-      session = { mysql, tables: createTablesSession(mysql, () => environments.get(profile.environment).readOnly) };
+      session = {
+        id: profile.id,
+        mysql,
+        tables: createTablesSession(mysql, () => environments.get(profile.environment).readOnly),
+      };
       mysql.on("error", onConnectionLost);
       postReply({
         type: "connected",
         id: profile.id,
-        label: profile.label,
         database: profile.database,
         environment: profile.environment,
       });
@@ -106,6 +112,24 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
       postReply({ type: "connect-error", text: connectionError(error) });
     } finally {
       if (session === "connecting") session = undefined;
+    }
+  }
+
+  async function saveProfileChanges(request: UpdateConnectionRequest): Promise<void> {
+    try {
+      const profile = await updateConnection(secrets, request);
+      if (!profile) {
+        postReply({ type: "connection-update-error", text: "This saved connection could not be found." });
+        return;
+      }
+
+      if (typeof session === "object" && session.id === profile.id) {
+        disconnect();
+      }
+
+      postReply({ type: "connection-updated", connection: profile });
+    } catch {
+      postReply({ type: "connection-update-error", text: "Could not update this connection." });
     }
   }
 
@@ -131,6 +155,13 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
     mysql.off("error", onConnectionLost).destroy();
   }
 
+  function disconnect(): void {
+    if (typeof session !== "object") return;
+
+    closeConnection();
+    postReply({ type: "disconnected" });
+  }
+
   function postReply(reply: ConnectionReply): void {
     if (session !== "closed") {
       void panel.webview.postMessage(reply);
@@ -148,6 +179,9 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
       if (request.type === "save-environment") {
         postReply({ type: "environment-save-error", text: "Choose a color and enter a name of 1 to 32 characters." });
       }
+      if (request.type === "update-connection") {
+        postReply({ type: "connection-update-error", text: "Check the connection settings." });
+      }
 
       return;
     }
@@ -163,11 +197,10 @@ export function openConnectionPanel({ extensionUri, secrets, globalState }: Exte
       case "save-and-connect":
       case "connect-saved":
         return onConnect(request.data);
+      case "update-connection":
+        return saveProfileChanges(request.data);
       case "disconnect":
-        if (typeof session !== "object") return;
-        closeConnection();
-        postReply({ type: "disconnected" });
-        break;
+        return disconnect();
       case "list-databases":
       case "list-tables":
       case "preview-table":

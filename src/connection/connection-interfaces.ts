@@ -7,21 +7,24 @@ import type { connectionRequestSchemas, storedConnectionSchema } from './connect
 type RequestSchemas = typeof connectionRequestSchemas;
 
 export type SaveAndConnectRequest = output<RequestSchemas['save-and-connect']>;
+export type UpdateConnectionRequest = output<RequestSchemas['update-connection']>;
 export type StartConnectionRequest = SaveAndConnectRequest | output<RequestSchemas['connect-saved']>;
 export type ConnectionRequest = input<RequestSchemas[keyof RequestSchemas]> | TablesRequest;
 export type StoredConnection = output<typeof storedConnectionSchema>;
 export type SavedConnection = Omit<StoredConnection, 'password'>;
+export type ConnectionDetails = Omit<SavedConnection, 'id'>;
 export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'user' | 'database' | 'password'>;
-export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'disconnecting' | 'error';
 
 export type ConnectionReply =
   | TablesReply
   | { type: 'saved-connections'; connections: SavedConnection[] }
   | { type: 'connection-saved'; connection: SavedConnection }
+  | { type: 'connection-updated'; connection: SavedConnection }
+  | { type: 'connection-update-error'; text: string }
   | { type: 'environments-loaded'; environments: Environment[] }
   | { type: 'environment-saved'; environment: Environment }
   | { type: 'environment-save-error'; text: string }
-  | { type: 'connected'; id: string; label: string; database: string; environment: EnvironmentId }
+  | { type: 'connected'; id: string; database: string; environment: EnvironmentId }
   | { type: 'saved-connections-error' }
   | { type: 'disconnected' }
   | { type: 'connection-lost' }
@@ -29,6 +32,7 @@ export type ConnectionReply =
   | { type: 'connect-error'; text: string };
 
 export interface ActiveConnection {
+  id: string;
   mysql: Connection;
   tables: (request: TablesRequest) => Promise<TablesReply>;
 }
