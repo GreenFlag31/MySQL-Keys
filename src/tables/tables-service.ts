@@ -1,5 +1,11 @@
 import { escapeId, Types } from "mysql2";
-import type { Connection, FieldPacket, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type {
+  Connection,
+  FieldPacket,
+  PreparedStatementInfo,
+  ResultSetHeader,
+  RowDataPacket,
+} from "mysql2/promise";
 import type {
   ColumnRow,
   DatabaseRow,
@@ -89,8 +95,9 @@ export function createTablesSession(connection: Connection) {
           return reply;
         }
         case "edit-record":
-          if (editablePage?.requestId !== request.previewId)
+          if (editablePage?.requestId !== request.previewId) {
             throw new Error("Reload the page before editing this record.");
+          }
           await saveRecord(connection, editablePage, request);
           editablePage = undefined;
           return { type: "record-saved", requestId };
@@ -143,18 +150,21 @@ async function loadPreview(
 ) {
   // `sales.eu`.`orders` cible bien une base nommée « sales.eu ».
   const tableName = `${escapeId(database, true)}.${escapeId(table, true)}`;
-  const metadata = sql ? [] : await listColumns(connection, database, table);
+  // La webview envoie une chaîne vide pour ouvrir les résultats par défaut de la table.
+  const isDefaultQuery = sql === "";
+  const customSql = sql.replace(/;$/, "");
+  const metadata = await listColumns(connection, database, table);
+  if (!isDefaultQuery) await connection.query(`USE ${escapeId(database, true)}`);
+  const source = isDefaultQuery ? tableName : `(\n${customSql}\n) AS records`;
 
   const columnsByName = new Map(metadata.map((column) => [column.name, column]));
   const keyColumns = metadata
     .filter((column) => column.primaryPosition !== null)
     .sort((first, second) => Number(first.primaryPosition) - Number(second.primaryPosition));
-  const order = keyColumns.length
+  const order = isDefaultQuery && keyColumns.length
     ? ` ORDER BY ${keyColumns.map((column) => escapeId(column.name, true)).join(", ")}`
     : "";
 
-  if (sql) await connection.query(`USE ${escapeId(database, true)}`);
-  const source = sql ? `(\n${sql.replace(/;$/, "")}\n) AS records` : tableName;
   const page = requestedPage === "last" ? await findLastPage(connection, source) : requestedPage;
   const offset = page * pageSize;
 
@@ -175,18 +185,22 @@ async function loadPreview(
       ? String(offset + records.length)
       : await countRecords(connection, source);
 
+  const selectsTableRows =
+    isDefaultQuery || await usesOpenTable(connection, customSql, source, database, table, fields);
+
   const primaryKey = keyColumns.map(({ name }) => ({
     name,
     index: fields.findIndex((field) => field.name === name),
   }));
   let editRestriction = "";
-  if (sql) editRestriction = "Open the default table results to edit records.";
+  if (!selectsTableRows)
+    editRestriction = "Editing requires columns from a single row of the open table.";
   else if (!primaryKey.length || primaryKey.some((key) => key.index < 0))
     editRestriction = "Editing requires a visible primary key.";
   else if (metadata[0]?.engine !== "InnoDB") editRestriction = "Editing requires an InnoDB table.";
 
   const columns = fields.map((field) =>
-    describeColumn(field, columnsByName.get(field.name), !editRestriction),
+    describeColumn(field, selectsTableRows ? columnsByName.get(field.name) : undefined, !editRestriction),
   );
   const rows = records.slice(0, pageSize) as MySqlValue[][];
   const displayedRows = rows.map((row) => displayRecord(row, columns, fields));
@@ -213,6 +227,43 @@ async function loadPreview(
         displayedRows,
       };
   return { reply, editable };
+}
+
+async function describeQuery(connection: Connection, sql: string): Promise<FieldPacket[]> {
+  try {
+    const prepared = await connection.prepare(sql) as PreparedStatementInfo & {
+      statement?: { columns: FieldPacket[] };
+    };
+    const columns = prepared.statement?.columns ?? [];
+    await prepared.close();
+    return columns;
+  } catch {
+    return [];
+  }
+}
+
+async function usesOpenTable(
+  connection: Connection,
+  sql: string,
+  source: string,
+  database: string,
+  table: string,
+  fields: FieldPacket[],
+): Promise<boolean> {
+  // Le SELECT d'origine distingue les alias d'une auto-jointure.
+  const originalFields = await describeQuery(connection, sql);
+  if (originalFields.length !== fields.length) return false;
+  if (!originalFields.every((field, index) =>
+    field.schema === database &&
+    field.orgTable === table &&
+    field.table === originalFields[0].table &&
+    field.orgName === fields[index].name,
+  )) return false;
+
+  // La requête est seulement préparée pour vérifier le nom réel de la table derrière un alias.
+  const baseFields = await describeQuery(connection, `SELECT /*+ NO_MERGE(records) */ * FROM ${source}`);
+  return baseFields.length === fields.length &&
+    baseFields.every((field) => field.schema === database && field.orgTable === table);
 }
 
 async function findLastPage(connection: Connection, source: string): Promise<number> {
@@ -270,7 +321,8 @@ function describeColumn(
   canEdit: boolean,
 ): RecordColumn {
   const code = field.columnType ?? field.type;
-  // Le protocole renvoie un code de type pour les expressions sans colonne d'origine.
+  // Sans métadonnées de la table, on lit le type dans le résultat MySQL.
+  // Par exemple, `price * quantity AS total` produit une colonne calculée.
   const typeNames = Types as typeof Types & Partial<Record<number, string>>;
   const resultType =
     code === undefined
@@ -324,8 +376,6 @@ async function saveRecord(
 ): Promise<void> {
   const record = page.rows[row];
   if (!record) throw new Error("This record is no longer available.");
-  if (new Set(changes.map((change) => change.column)).size !== changes.length)
-    throw new Error("Each column can only be edited once.");
 
   const assignments: string[] = [];
   const values: (string | null)[] = [];
@@ -353,8 +403,10 @@ async function saveRecord(
 
   await connection.beginTransaction();
   try {
+    // Relire les colonnes affichées dans le même ordre, y compris si le SELECT n'en montre qu'une partie.
+    const selectedColumns = page.columns.map(({ name }) => escapeId(name, true)).join(", ");
     const [current] = await connection.execute<RowDataPacket[][]>({
-      sql: `SELECT * FROM ${page.tableName} WHERE ${where} LIMIT 2 FOR UPDATE`,
+      sql: `SELECT ${selectedColumns} FROM ${page.tableName} WHERE ${where} LIMIT 2 FOR UPDATE`,
       rowsAsArray: true,
       jsonStrings: true,
       values: keys,

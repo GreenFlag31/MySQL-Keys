@@ -99,6 +99,7 @@ export function openConnectionPanel({ extensionUri, secrets }: ExtensionContext)
     if (typeof active !== "object") return;
 
     const reply = await active.tables(request);
+    // La connexion peut être coupée puis rouverte pendant la requête.
     if (session === active) postReply(reply);
   }
 
