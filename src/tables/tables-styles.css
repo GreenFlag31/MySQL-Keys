@@ -320,6 +320,12 @@ body:has(.tables-screen:not([hidden])) {
   cursor: pointer;
 }
 
+.tables-preview-grid tbody tr:focus-visible {
+  background: var(--accent);
+  outline: 1px solid var(--vscode-focusBorder, var(--table-accent));
+  outline-offset: -1px;
+}
+
 .record-menu {
   position: fixed;
   inset: auto;

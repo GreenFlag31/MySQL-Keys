@@ -11,6 +11,7 @@ const millisecondsFormat = new Intl.NumberFormat(undefined, {
 const secondsFormat = new Intl.NumberFormat(undefined, {
   style: 'unit', unit: 'second', unitDisplay: 'short', maximumFractionDigits: 2,
 });
+const relativeTimeLimitMinutes = 60;
 
 export function initializeRecords(send: (request: TablesRequest) => void, nextRequestId: () => number, copy: (text: string) => void) {
   const screen = document.getElementById('tables-preview')!;
@@ -27,7 +28,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const duration = document.getElementById('records-duration')!;
   const grid = document.getElementById('tables-preview-grid')!;
   const columns = document.getElementById('tables-preview-columns')!;
-  const rows = document.getElementById('tables-preview-rows')!;
+  const rows = document.querySelector<HTMLTableSectionElement>('#tables-preview-rows')!;
   const pagination = document.getElementById('records-pagination')!;
   const first = document.querySelector<HTMLButtonElement>('#records-first')!;
   const previous = document.querySelector<HTMLButtonElement>('#records-previous')!;
@@ -40,6 +41,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   let defaultSql = '';
   let activeSql = '';
   let pending: { id: number; sql?: string } | undefined;
+  let refreshedTimer: number | undefined;
 
   const dialogs = initializeRecordDialogs(copy, (row, changes) => {
     if (!result || pending) return;
@@ -50,6 +52,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   });
 
   function clear(): void {
+    window.clearInterval(refreshedTimer);
     pending = undefined;
     result = undefined;
     target = undefined;
@@ -123,6 +126,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   }
 
   function render(reply: TablePreview): void {
+    dialogs.closeMenu();
     const header = document.createElement('tr');
     for (const column of reply.columns) {
       const cell = document.createElement('th');
@@ -143,8 +147,10 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     }
     columns.replaceChildren(header);
 
+    const wasFocusedOnRow = rows.contains(document.activeElement);
     rows.replaceChildren(...reply.rows.map(record => {
       const row = document.createElement('tr');
+      row.tabIndex = -1;
       for (const value of record.cells) {
         const cell = document.createElement('td');
         const content = document.createElement('span');
@@ -155,22 +161,54 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
       }
       return row;
     }));
+    if (wasFocusedOnRow) query.focus({ preventScroll: true });
 
     grid.hidden = !reply.columns.length;
     grid.scrollTop = 0;
     pageNumber.textContent = `Page ${reply.page + 1}`;
-    recordCount.textContent = formatRecordCount(reply.rows.length, reply.totalRows);
+    recordCount.textContent = reply.tableTotalRows === null
+      ? 'Total unavailable'
+      : `Total ${numberFormat.format(BigInt(reply.tableTotalRows))}`;
 
     const refreshedAt = new Date(reply.refreshedAt);
     refreshed.dateTime = refreshedAt.toISOString();
     refreshed.title = refreshedAt.toLocaleString();
-    refreshed.textContent = `Updated ${refreshedAt.toLocaleTimeString()}`;
+    startRefreshedTimer();
     duration.textContent = reply.queryDurationMs < 1_000
       ? millisecondsFormat.format(reply.queryDurationMs)
       : secondsFormat.format(reply.queryDurationMs / 1_000);
 
     summary.hidden = false;
     updateStatus(status, '');
+  }
+
+  function startRefreshedTimer(): void {
+    window.clearInterval(refreshedTimer);
+    if (!result || screen.hidden) return;
+
+    const { refreshedAt } = result;
+    function update(): void {
+      const age = Math.floor((Date.now() - refreshedAt) / 60_000);
+      const absolute = age >= relativeTimeLimitMinutes;
+      const label = absolute ? refreshed.title : formatRelativeAge(age);
+      const text = `Updated ${label}`;
+      if (refreshed.textContent !== text) refreshed.textContent = text;
+      if (absolute) window.clearInterval(refreshedTimer);
+    }
+
+    refreshedTimer = window.setInterval(update, 1_000);
+    update();
+  }
+
+  function focusRecord(row: HTMLTableRowElement): void {
+    row.focus({ preventScroll: true });
+
+    // L’en-tête fixe masque le haut de la grille quand on remonte dans les lignes.
+    const { top, bottom } = row.getBoundingClientRect();
+    const gridTop = grid.getBoundingClientRect().top + grid.clientTop;
+    const visibleTop = gridTop + columns.offsetHeight;
+    const visibleBottom = gridTop + grid.clientHeight;
+    grid.scrollTop += top < visibleTop ? top - visibleTop : Math.max(0, bottom - visibleBottom);
   }
 
   form.addEventListener('submit', event => {
@@ -186,6 +224,35 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
 
     event.preventDefault();
     if (!event.repeat && !run.disabled) form.requestSubmit();
+  });
+  screen.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || dialogs.modalOpen()) return;
+    if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+
+    if (event.key === 'Tab' && event.target === query) {
+      const firstRow = rows.rows.item(0);
+      if (!firstRow) return;
+
+      event.preventDefault();
+      focusRecord(firstRow);
+      return;
+    }
+
+    const row = event.target;
+    if (!(row instanceof HTMLTableRowElement) || row.parentElement !== rows) return;
+
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      query.focus({ preventScroll: true });
+    } else if (event.key === 'ArrowRight' && result) {
+      event.preventDefault();
+      if (!event.repeat) dialogs.openMenu(result, row, Boolean(pending));
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const step = event.key === 'ArrowUp' ? -1 : 1;
+      const nextRow = rows.rows.item(row.sectionRowIndex + step);
+      if (nextRow) focusRecord(nextRow);
+    }
   });
   reset.addEventListener('click', () => {
     query.value = defaultSql;
@@ -207,7 +274,11 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   });
   rows.addEventListener('contextmenu', event => {
     const row = (event.target as Element).closest('tr');
-    if (row && result) dialogs.openMenu(event, result, row.sectionRowIndex, Boolean(pending));
+    if (!row || !result) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    dialogs.openMenu(result, row, Boolean(pending), { x: event.clientX, y: event.clientY });
   });
 
   return {
@@ -217,6 +288,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     hasTable: () => Boolean(target),
     setVisible(visible: boolean) {
       screen.hidden = !visible;
+      startRefreshedTimer();
       if (visible) query.focus({ preventScroll: true });
       else dialogs.closeMenu();
     },
@@ -226,14 +298,8 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   };
 }
 
-function formatRecordCount(visibleRows: number, totalRows: string | null): string {
-  const visible = numberFormat.format(visibleRows);
-  if (totalRows === null) {
-    return `${visible} ${visibleRows === 1 ? 'record' : 'records'} on this page · Total unavailable`;
-  }
+function formatRelativeAge(minutes: number): string {
+  if (minutes <= 0) return 'right now';
 
-  const total = BigInt(totalRows);
-  const formattedTotal = numberFormat.format(total);
-  const count = total === BigInt(visibleRows) ? formattedTotal : `${visible} of ${formattedTotal}`;
-  return `${count} ${total === 1n ? 'record' : 'records'}`;
+  return `${minutes} ${minutes === 1 ? 'min' : 'mins'} ago`;
 }

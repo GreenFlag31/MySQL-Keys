@@ -179,11 +179,12 @@ async function loadPreview(
   const refreshedAt = Date.now();
   const hasNext = records.length > pageSize;
 
-  // Une dernière page non vide donne le total. Une page vide après la première peut dépasser la fin.
-  const totalRows =
-    !hasNext && (offset === 0 || records.length > 0)
+  // Seule la dernière page du SELECT par défaut permet de déduire le total de la table.
+  // Une page vide après la première peut dépasser la fin.
+  const tableTotalRows =
+    isDefaultQuery && !hasNext && (offset === 0 || records.length > 0)
       ? String(offset + records.length)
-      : await countRecords(connection, source);
+      : await countRecords(connection, tableName);
 
   const selectsTableRows =
     isDefaultQuery || await usesOpenTable(connection, customSql, source, database, table, fields);
@@ -212,7 +213,7 @@ async function loadPreview(
     rows: displayedRows,
     editRestriction,
     hasNext,
-    totalRows,
+    tableTotalRows,
     refreshedAt,
     queryDurationMs,
   };

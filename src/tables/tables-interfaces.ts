@@ -35,7 +35,7 @@ export interface TablePreview {
   requestId: number;
   page: number;
   hasNext: boolean;
-  totalRows: string | null;
+  tableTotalRows: string | null;
   refreshedAt: number;
   queryDurationMs: number;
   editRestriction: string;

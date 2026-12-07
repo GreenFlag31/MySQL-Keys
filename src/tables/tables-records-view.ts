@@ -21,6 +21,9 @@ export function recordsView(): string {
   <div class="shortcut-hints records-query-hints">
     ${shortcut('Run query', 'Ctrl', 'Enter')}
     ${shortcut('New line', 'Shift', 'Enter')}
+    ${shortcut('Switch between query and records', 'Tab')}
+    ${shortcut('Browse records', '↑', '↓')}
+    ${shortcut('Record actions', '→')}
   </div>
 
   <div class="records-toolbar">

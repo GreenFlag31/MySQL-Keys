@@ -7,9 +7,6 @@
 
 # Prochainement
 
-- Sur la vue des records, l'updated At doit montrer "right now" ou "5 mins ago" comme indication. A partir d'un certain temps raisonnable, on montre la date réelle. On peut donc avec un setInterval montrer ensuite "1 min ago",etc. Toujours sur la même vue, un tab va faire passer le focus sur le premier record, avec flèche haut et bas pour navigation dans les records. un TAB fait repasser dans l'input des query.
-- Toujours sur la même vue, toujours afficher le total des records (car si je fais un "where id=1;" je perds cette info). Donc plus 50 / 200 mais un Total 200.
-
 Règles immuables:
 
 - Simple, élégant, lisible

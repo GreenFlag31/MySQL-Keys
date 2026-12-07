@@ -6,7 +6,9 @@ import { updateStatus } from './tables-feedback.mjs';
 type Changes = EditRecordRequest['changes'];
 
 export function initializeRecordDialogs(copy: (text: string) => void, save: (row: number, changes: Changes) => void) {
+  const grid = document.getElementById('tables-preview-grid')!;
   const menu = document.getElementById('record-menu')!;
+  const menuActions = Array.from(menu.querySelectorAll('button'));
   const edit = document.querySelector<HTMLButtonElement>('#record-edit')!;
   const jsonDialog = document.querySelector<HTMLDialogElement>('#record-json')!;
   const json = document.getElementById('record-json-content')!;
@@ -18,13 +20,21 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
   const editStatus = document.getElementById('record-edit-status')!;
   const saveButton = document.querySelector<HTMLButtonElement>('#record-save')!;
   const cancel = document.querySelector<HTMLButtonElement>('#record-edit-cancel')!;
-  let menuSelection: { result: TablePreview; row: number } | undefined;
+  let menuSelection: {
+    result: TablePreview;
+    row: number;
+    returnFocus?: HTMLTableRowElement;
+    scrollTop: number;
+    scrollLeft: number;
+  } | undefined;
   let editedRow = 0;
   let readChanges: (() => Changes[number] | undefined)[] = [];
 
   function closeMenu(): void {
+    const returnFocus = menu.contains(document.activeElement) ? menuSelection?.returnFocus : undefined;
     if (menu.matches(':popover-open')) menu.hidePopover();
     menuSelection = undefined;
+    returnFocus?.focus({ preventScroll: true });
   }
 
   function viewJson(record: TablePreview['rows'][number]): void {
@@ -34,16 +44,30 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
     jsonDialog.showModal();
   }
 
-  function openMenu(event: MouseEvent, result: TablePreview, row: number, busy: boolean): void {
-    event.preventDefault();
-    event.stopPropagation();
-    menuSelection = { result, row };
+  function openMenu(
+    result: TablePreview,
+    row: HTMLTableRowElement,
+    busy: boolean,
+    pointer?: { x: number; y: number },
+  ): void {
+    menuSelection = {
+      result,
+      row: row.sectionRowIndex,
+      returnFocus: pointer ? undefined : row,
+      scrollTop: grid.scrollTop,
+      scrollLeft: grid.scrollLeft,
+    };
     edit.disabled = busy || !result.columns.some(column => column.editable);
     edit.title = result.editRestriction || (edit.disabled ? 'Edits are unavailable right now.' : '');
     if (!menu.matches(':popover-open')) menu.showPopover();
 
-    menu.style.left = `${Math.max(4, Math.min(event.clientX, window.innerWidth - menu.offsetWidth - 4))}px`;
-    menu.style.top = `${Math.max(4, Math.min(event.clientY, window.innerHeight - menu.offsetHeight - 4))}px`;
+    // Au clavier, le menu part du bord visible de la grille, même après un défilement horizontal.
+    const x = pointer?.x ?? grid.getBoundingClientRect().left;
+    const y = pointer?.y ?? row.getBoundingClientRect().bottom;
+    menu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - menu.offsetWidth - 4))}px`;
+    menu.style.top = `${Math.max(4, Math.min(y, window.innerHeight - menu.offsetHeight - 4))}px`;
+
+    if (!pointer) menuActions.find(button => !button.disabled)?.focus({ preventScroll: true });
   }
 
   function openEditor(result: TablePreview, row: number): void {
@@ -72,8 +96,25 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
   document.addEventListener('pointerdown', event => {
     if (menuSelection && !menu.contains(event.target as Node)) closeMenu();
   });
-  document.getElementById('tables-preview-grid')!.addEventListener('scroll', closeMenu);
+  grid.addEventListener('scroll', () => {
+    if (!menuSelection) return;
+
+    // Un défilement déclenché par les flèches peut être signalé après l’ouverture du menu.
+    if (grid.scrollTop !== menuSelection.scrollTop || grid.scrollLeft !== menuSelection.scrollLeft) closeMenu();
+  });
   window.addEventListener('resize', closeMenu);
+  menu.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+    const actions = menuActions.filter(button => !button.disabled);
+    const current = actions.findIndex(button => button === event.target);
+    if (current < 0) return;
+
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    actions[(current + step + actions.length) % actions.length].focus({ preventScroll: true });
+  });
   menu.querySelector('#record-view-json')!.addEventListener('click', () => {
     if (menuSelection) viewJson(menuSelection.result.rows[menuSelection.row]);
   });
