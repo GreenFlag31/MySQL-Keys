@@ -37,19 +37,24 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const pageNumber = document.getElementById('records-page')!;
 
   let target: Pick<PreviewRequest, 'database' | 'table'> | undefined;
+  let connectionTitle = '';
   let result: TablePreview | undefined;
   let defaultSql = '';
   let activeSql = '';
   let pending: { id: number; sql?: string } | undefined;
   let refreshedTimer: number | undefined;
 
-  const dialogs = initializeRecordDialogs(copy, (row, changes) => {
-    if (!result || pending) return;
+  const dialogs = initializeRecordDialogs(
+    copy,
+    (row, changes) => {
+      if (!result || pending) return;
 
-    pending = { id: nextRequestId() };
-    updateControls();
-    send({ type: 'edit-record', requestId: pending.id, previewId: result.requestId, row, changes });
-  });
+      pending = { id: nextRequestId() };
+      updateControls();
+      send({ type: 'edit-record', requestId: pending.id, previewId: result.requestId, row, changes });
+    },
+    () => [connectionTitle, target?.table].filter(Boolean).join(' / '),
+  );
 
   function clear(): void {
     window.clearInterval(refreshedTimer);
@@ -291,6 +296,9 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
       startRefreshedTimer();
       if (visible) query.focus({ preventScroll: true });
       else dialogs.closeMenu();
+    },
+    setConnectionTitle(title: string) {
+      connectionTitle = title;
     },
     setReadOnly: dialogs.setReadOnly,
     closeOpenMenu: dialogs.closeOpenMenu,

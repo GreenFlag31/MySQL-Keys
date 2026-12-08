@@ -76,7 +76,10 @@ export function recordsView(): string {
 
   <dialog id="record-editor" class="dialog record-dialog">
     <form id="record-edit-form">
-      <header><h2>Edit record</h2></header>
+      <header>
+        <h2>Edit record</h2>
+        <p id="record-edit-target"></p>
+      </header>
       <section id="record-edit-fields" class="scrollbar scrollbar-thin"></section>
       <footer>
         <p id="record-edit-status" class="feedback" hidden></p>

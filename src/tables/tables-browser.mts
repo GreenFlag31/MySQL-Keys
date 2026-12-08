@@ -86,6 +86,7 @@ export function initializeTables(
     databaseRequest = undefined;
     tableRequest = undefined;
     list.replaceChildren();
+    records.setConnectionTitle('');
     records.clear();
     navigate('connections');
   }
@@ -259,6 +260,7 @@ export function initializeTables(
     reset,
     receive,
     copied: records.copied,
+    setConnectionTitle: records.setConnectionTitle,
     setReadOnly: records.setReadOnly,
   };
 }

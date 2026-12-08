@@ -5,7 +5,11 @@ import { updateStatus } from './tables-feedback.mjs';
 
 type Changes = EditRecordRequest['changes'];
 
-export function initializeRecordDialogs(copy: (text: string) => void, save: (row: number, changes: Changes) => void) {
+export function initializeRecordDialogs(
+  copy: (text: string) => void,
+  save: (row: number, changes: Changes) => void,
+  getEditTarget: () => string,
+) {
   const grid = document.getElementById('tables-preview-grid')!;
   const menu = document.getElementById('record-menu')!;
   const menuActions = Array.from(menu.querySelectorAll('button'));
@@ -16,6 +20,7 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
   const copyButton = document.querySelector<HTMLButtonElement>('#record-copy')!;
   const editor = document.querySelector<HTMLDialogElement>('#record-editor')!;
   const form = document.querySelector<HTMLFormElement>('#record-edit-form')!;
+  const editTarget = document.getElementById('record-edit-target')!;
   const fields = document.getElementById('record-edit-fields')!;
   const editStatus = document.getElementById('record-edit-status')!;
   const saveButton = document.querySelector<HTMLButtonElement>('#record-save')!;
@@ -75,6 +80,7 @@ export function initializeRecordDialogs(copy: (text: string) => void, save: (row
   function openEditor(result: TablePreview, row: number): void {
     editedRow = row;
     readChanges = [];
+    editTarget.textContent = getEditTarget();
     fields.replaceChildren();
 
     result.columns.forEach((column, index) => {

@@ -5,7 +5,7 @@ import { environmentSchema } from './environment-validation';
 const defaults: Environment[] = [
   { id: 'DEV', name: 'DEV', color: 'green', readOnly: false },
   { id: 'ACC', name: 'ACC', color: 'yellow', readOnly: false },
-  { id: 'PROD', name: 'PROD', color: 'red', readOnly: false },
+  { id: 'PROD', name: 'PROD', color: 'red', readOnly: true },
 ];
 
 const keyPrefix = 'mysqlConnection.environment.';

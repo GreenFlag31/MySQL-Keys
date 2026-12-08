@@ -23,6 +23,8 @@ import {
 import { parseConnectionRequest } from "./connection-validation";
 import { connectionView } from "./connection-view";
 
+const defaultPanelTitle = "MySQL Connection";
+
 export function openConnectionPanel(
   { extensionUri, secrets, globalState }: ExtensionContext,
   openNewTab: () => void,
@@ -36,7 +38,7 @@ export function openConnectionPanel(
   const basecoat = Uri.joinPath(extensionUri, "node_modules", "basecoat-css", "dist");
   const panel = window.createWebviewPanel(
     "mysqlConnection",
-    "MySQL Connection",
+    defaultPanelTitle,
     ViewColumn.Active,
     {
       enableScripts: true,
@@ -56,9 +58,21 @@ export function openConnectionPanel(
   let session: ActiveConnection | "connecting" | "closed" | undefined;
   const environments = createEnvironmentSettings(globalState);
 
+  function updateConnectionTitle(): void {
+    if (typeof session !== "object") return;
+
+    const { label, environment, database } = session;
+    const title = [label, environments.get(environment).name, database].filter(Boolean).join(" · ");
+    if (panel.title === title) return;
+
+    panel.title = title;
+    postReply({ type: "connection-target-changed", title });
+  }
+
   async function saveEnvironment(environment: Environment): Promise<void> {
     try {
       await environments.save(environment);
+      updateConnectionTitle();
       postReply({ type: "environment-saved", environment });
     } catch {
       postReply({ type: "environment-save-error", text: "Could not save this environment." });
@@ -79,10 +93,13 @@ export function openConnectionPanel(
     // Si le profil actif a été supprimé, sa carte ne permettra plus de se déconnecter.
     if (activeProfileRemoved) closeConnection();
 
+    const environmentSettings = environments.reload();
+    updateConnectionTitle();
+
     postReply({
       type: "connection-settings-loaded",
       connections,
-      environments: environments.reload(),
+      environments: environmentSettings,
       activeProfileRemoved,
     });
   }
@@ -139,14 +156,18 @@ export function openConnectionPanel(
 
       if (!profile || session !== "connecting") return;
 
-      const { id, database, environment } = profile;
+      const { id, label, database, environment } = profile;
       session = {
         id,
+        label,
+        database,
+        environment,
         mysql,
         tables: createTablesSession(mysql, () => environments.get(environment).readOnly),
       };
       mysql.on("error", onConnectionLost);
       mysql = undefined;
+      updateConnectionTitle();
       postReply({ type: "connected", id, database, environment });
     } catch (error) {
       postReply({ type: "connect-error", text: connectionError(error) });
@@ -196,6 +217,12 @@ export function openConnectionPanel(
     const active = session;
     if (typeof active !== "object") return;
 
+    if (request.type === "list-tables" && request.database !== active.database) {
+      // Le titre suit la base choisie dans le catalogue, même si ses tables ne sont pas encore chargées.
+      active.database = request.database;
+      updateConnectionTitle();
+    }
+
     const reply = await active.tables(request);
     // La connexion peut être coupée puis rouverte pendant la requête.
     if (session === active) postReply(reply);
@@ -206,12 +233,13 @@ export function openConnectionPanel(
     postReply({ type: "connection-lost" });
   }
 
-  function closeConnection(): void {
-    if (typeof session !== "object") return;
+  function closeConnection(nextSession: "closed" | undefined = undefined): void {
+    const active = session;
+    session = nextSession;
+    if (typeof active !== "object") return;
 
-    const { mysql } = session;
-    session = undefined;
-    mysql.off("error", onConnectionLost).destroy();
+    active.mysql.off("error", onConnectionLost).destroy();
+    if (nextSession !== "closed") panel.title = defaultPanelTitle;
   }
 
   function disconnect(): void {
@@ -285,8 +313,7 @@ export function openConnectionPanel(
 
   panel.onDidDispose(() => {
     messages.dispose();
-    closeConnection();
-    session = "closed";
+    closeConnection("closed");
   });
 
   panel.webview.html = connectionView(

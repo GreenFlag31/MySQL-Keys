@@ -31,13 +31,13 @@ export type ConnectionReply =
   | { type: 'environment-saved'; environment: Environment }
   | { type: 'environment-save-error'; text: string }
   | { type: 'connected'; id: string; database: string; environment: EnvironmentId }
+  | { type: 'connection-target-changed'; title: string }
   | { type: 'disconnected' }
   | { type: 'connection-lost' }
   | { type: 'json-copied'; success: boolean }
   | { type: 'connect-error'; text: string };
 
-export interface ActiveConnection {
-  id: string;
+export interface ActiveConnection extends Pick<SavedConnection, 'id' | 'label' | 'environment' | 'database'> {
   mysql: Connection;
   tables: (request: TablesRequest) => Promise<TablesReply>;
 }

@@ -214,6 +214,9 @@ function initializeConnectionForm(): void {
         renderSavedConnections();
         tables.start(data.database);
         break;
+      case 'connection-target-changed':
+        tables.setConnectionTitle(data.title);
+        break;
       case 'disconnected':
         clearActiveConnection();
         if (pending === 'connect' || pending === 'add') break;
