@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 
-import { acceptCompletion, autocompletion, closeCompletion, currentCompletions, ifNotIn } from '@codemirror/autocomplete';
+import { acceptCompletion, autocompletion, closeCompletion, completionKeymap, currentCompletions, ifNotIn } from '@codemirror/autocomplete';
 import { history, historyKeymap, insertNewlineAndIndent, selectAll } from '@codemirror/commands';
 import { MySQL, schemaCompletionSource, sql } from '@codemirror/lang-sql';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
@@ -39,14 +39,13 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
     sql({ dialect: MySQL, upperCaseKeywords: true }),
     syntaxHighlighting(highlighting),
     placeholder(input.placeholder),
-    autocompletion(),
+    autocompletion({ defaultKeymap: false }),
     history(),
     keymap.of([
-      // Quand la liste vient de s'ouvrir, CodeMirror protège brièvement la sélection.
-      // Pendant ce délai, on empêche Entrée de lancer la requête et Tab de déplacer le focus.
-      { key: 'Enter', run: view => currentCompletions(view.state).length > 0 },
+      ...completionKeymap.filter(binding => binding.key !== 'Enter'),
+      { key: 'Enter', run: insertNewlineAndIndent, preventDefault: true },
+      // Si la liste vient de s'ouvrir, Tab laisse le focus dans l'éditeur.
       { key: 'Tab', run: view => acceptCompletion(view) || currentCompletions(view.state).length > 0 },
-      { key: 'Shift-Enter', run: insertNewlineAndIndent },
       { key: 'Mod-a', run: selectAll },
       ...historyKeymap,
     ]),

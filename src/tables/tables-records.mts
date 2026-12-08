@@ -273,9 +273,8 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     load(0, isDefault ? '' : sql);
   });
   screen.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || dialogs.modalOpen()) return;
+    if (event.key !== 'Enter' || !event.ctrlKey || event.defaultPrevented || event.isComposing || dialogs.modalOpen()) return;
     if (event.shiftKey || event.altKey || event.metaKey) return;
-    if (!event.ctrlKey && !queryField.contains(event.target as Node)) return;
 
     event.preventDefault();
     if (!event.repeat && !run.disabled) form.requestSubmit();

@@ -14,7 +14,7 @@ export function recordsView(): string {
   </div>
 
   <form id="records-query" class="records-query">
-    <div id="records-sql" title="Enter or Ctrl+Enter to run · Shift+Enter for a new line">
+    <div id="records-sql">
       <textarea class="textarea" rows="1" wrap="off" spellcheck="false" autocomplete="off" maxlength="${maxQueryLength}"
         placeholder="SELECT …"></textarea>
     </div>
@@ -23,7 +23,6 @@ export function recordsView(): string {
   </form>
   <div class="shortcut-hints records-query-hints">
     ${shortcut('Run query', 'Ctrl', 'Enter')}
-    ${shortcut('New line', 'Shift', 'Enter')}
     ${shortcut('SQL suggestions', 'Ctrl', 'Space')}
     ${shortcut('Accept suggestion', 'Tab')}
     ${shortcut('Query / records', 'Ctrl', '↑ / ↓')}
