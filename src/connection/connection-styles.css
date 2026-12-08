@@ -165,7 +165,6 @@ fieldset {
 
 .connection-tabs {
   display: flex;
-  gap: 0.25rem;
   border-block-end: 1px solid var(--border);
 }
 
@@ -219,6 +218,11 @@ fieldset {
 /* La hauteur des deux onglets réserve la même place au bouton de connexion. */
 .connection-tab-panel[data-active="false"] {
   visibility: hidden;
+}
+
+/* Les transitions Basecoat des boutons et interrupteurs incluent la visibilité héritée du panneau. */
+.connection-tab-panel :is(.btn, input[type="checkbox"][role="switch"]) {
+  transition-property: background-color, border-color, box-shadow, color, opacity;
 }
 
 .connection-fields .ssh-toggle {

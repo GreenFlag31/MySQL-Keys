@@ -1,6 +1,5 @@
 # Suite
 
-- Ajouter des composants baseCoat (breadCrumb)
-- Data Table pour les records ?
+- Data Table pour les records ? Gérer le delete
 
 # Prochainement
