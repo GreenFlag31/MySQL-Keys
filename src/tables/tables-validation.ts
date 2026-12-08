@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { maxQueryLength } from './tables-limits.js';
 
 export const maxPreviewPage = 100_000_000;
+export const maxQueryLength = 100_000;
 
 const requestId = z.number().int().positive();
 const identifier = z.string().min(1).refine(name => !name.includes('\0'));

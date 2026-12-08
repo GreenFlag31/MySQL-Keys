@@ -80,6 +80,12 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     else fallbackQuery.focus({ preventScroll: true });
   }
 
+  function setFallbackQuery(value: string): void {
+    fallbackQuery.value = value;
+    const end = fallbackQuery.value.length;
+    fallbackQuery.setSelectionRange(end, end);
+  }
+
   function updateQuerySchema(): void {
     if (!editor || !target) return;
 
@@ -113,7 +119,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     defaultSql = 'SELECT * FROM `' + table.replaceAll('`', '``') + '`;';
     activeSql = '';
     if (editor) editor.open(defaultSql);
-    else fallbackQuery.value = defaultSql;
+    else setFallbackQuery(defaultSql);
     updateQuerySchema();
     load(0, activeSql);
   }
@@ -308,7 +314,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   });
   reset.addEventListener('click', () => {
     if (editor) editor.setValue(defaultSql);
-    else fallbackQuery.value = defaultSql;
+    else setFallbackQuery(defaultSql);
     load(0, '');
   });
   first.addEventListener('click', () => load(0, activeSql));

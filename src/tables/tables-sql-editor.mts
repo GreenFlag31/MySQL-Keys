@@ -7,7 +7,6 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
-import { maxQueryLength } from './tables-limits.js';
 
 const highlighting = HighlightStyle.define([
   { tag: [tags.keyword, tags.bool, tags.null], class: 'sql-keyword' },
@@ -20,6 +19,7 @@ const highlighting = HighlightStyle.define([
 export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) {
   const schema = new Compartment();
   const readOnly = new Compartment();
+  const maxQueryLength = input.maxLength;
   // La webview transmet le nonce sur son script pour autoriser les styles générés par CodeMirror.
   const styleNonce = document.querySelector<HTMLScriptElement>('script[type="module"][nonce]')?.nonce ?? '';
   const extensions = [
@@ -66,15 +66,22 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
       return view.state.doc.toString();
     },
     focus() {
-      view.contentDOM.focus({ preventScroll: true });
+      view.focus();
     },
     setValue(value: string) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
+      const doc = view.state.toText(value);
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: doc },
+        selection: { anchor: doc.length },
+        scrollIntoView: true,
+      });
     },
     open(value: string) {
       // Changer de table efface aussi l'historique de saisie de la table précédente.
+      const doc = view.state.toText(value);
       view.setState(EditorState.create({
-        doc: value,
+        doc,
+        selection: { anchor: doc.length },
         extensions: [extensions, schema.of([]), readOnly.of(EditorState.readOnly.of(false))],
       }));
     },

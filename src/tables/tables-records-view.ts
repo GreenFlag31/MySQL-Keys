@@ -1,5 +1,5 @@
 import { shortcut, shortcutKeys } from '../shortcuts-view';
-import { maxQueryLength } from './tables-limits';
+import { maxQueryLength } from './tables-validation';
 
 export function recordsView(): string {
   return /* html */ `<section id="tables-preview" class="records" hidden>
