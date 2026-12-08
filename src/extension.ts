@@ -2,21 +2,28 @@ import * as vscode from "vscode";
 import { openConnectionPanel } from "./connection/connection-panel";
 
 export function activate(context: vscode.ExtensionContext): void {
-  let connectionPanel: vscode.WebviewPanel | undefined;
+  const panels = new Set<vscode.WebviewPanel>();
 
-  const showConnection = () => {
-    if (connectionPanel) {
-      connectionPanel.reveal();
-      return;
-    }
+  function openNewTab(): void {
+    const panel = openConnectionPanel(context, openNewTab);
+    panels.add(panel);
+    panel.onDidDispose(() => { panels.delete(panel); });
+  }
 
-    connectionPanel = openConnectionPanel(context);
-    connectionPanel.onDidDispose(() => (connectionPanel = undefined));
-  };
+  function showConnection(): void {
+    const panel = [...panels].find(panel => panel.active) ?? panels.values().next().value;
+    if (panel) panel.reveal();
+    else openNewTab();
+  }
 
   context.subscriptions.push(
     vscode.commands.registerCommand("mysqlConnection.open", showConnection),
-    { dispose: () => connectionPanel?.dispose() },
+    vscode.commands.registerCommand("mysqlConnection.newTab", openNewTab),
+    {
+      dispose() {
+        for (const panel of panels) panel.dispose();
+      },
+    },
   );
 
   if (context.extensionMode === vscode.ExtensionMode.Development) {

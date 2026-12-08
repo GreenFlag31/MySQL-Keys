@@ -37,8 +37,8 @@ export const connectionRequestSchemas = {
     type: z.literal('delete-connection'),
     id: profileIdSchema,
   }),
-  'list-saved': z.object({ type: z.literal('list-saved') }),
-  'list-environments': z.object({ type: z.literal('list-environments') }),
+  'open-new-tab': z.strictObject({ type: z.literal('open-new-tab') }),
+  'load-connection-settings': z.strictObject({ type: z.literal('load-connection-settings') }),
   'save-environment': z.strictObject({
     type: z.literal('save-environment'),
     environment: environmentSchema,

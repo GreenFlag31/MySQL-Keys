@@ -11,15 +11,22 @@ const defaults: Environment[] = [
 const keyPrefix = 'mysqlConnection.environment.';
 
 export function createEnvironmentSettings(storage: Memento) {
-  const environments = new Map(defaults.map(environment => {
-    // L'identifiant reste stable après un renommage, par exemple ACC → Staging.
-    const stored = environmentSchema.safeParse(storage.get(keyPrefix + environment.id));
-    const current = stored.success && stored.data.id === environment.id ? stored.data : environment;
-    return [environment.id, current];
-  }));
+  const environments = new Map<EnvironmentId, Environment>();
+
+  function reload(): Environment[] {
+    for (const environment of defaults) {
+      // L'identifiant reste stable après un renommage, par exemple ACC → Staging.
+      const stored = environmentSchema.safeParse(storage.get(keyPrefix + environment.id));
+      const current = stored.success && stored.data.id === environment.id ? stored.data : environment;
+      environments.set(environment.id, current);
+    }
+    return [...environments.values()];
+  }
+
+  reload();
 
   return {
-    list: () => [...environments.values()],
+    reload,
     get: (id: EnvironmentId) => environments.get(id)!,
     async save(environment: Environment): Promise<void> {
       await storage.update(keyPrefix + environment.id, environment);

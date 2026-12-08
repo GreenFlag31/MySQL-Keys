@@ -21,12 +21,14 @@ function initializeConnectionForm(): void {
   const savedStatus = document.getElementById('saved-connections-status')!;
   const savedFeedback = document.getElementById('saved-connections-feedback')!;
   const navigation = document.getElementById('connection-navigation')!;
+  const newTab = document.querySelector<HTMLButtonElement>('#connection-new-tab')!;
+  const refresh = document.querySelector<HTMLButtonElement>('#connection-refresh')!;
 
   const vscode = acquireVsCodeApi();
   const environments = initializeEnvironments(environment => vscode.postMessage({ type: 'save-environment', environment }));
   const editor = initializeConnectionEditor(request => vscode.postMessage(request));
   const savedConnections = new Map<string, SavedConnection>();
-  let pending: 'add' | 'connect' | 'disconnect' | 'delete' | undefined;
+  let pending: 'add' | 'connect' | 'disconnect' | 'delete' | 'refresh' | undefined;
   let activeProfile: Pick<SavedConnection, 'id' | 'environment'> | undefined;
 
   const tables = initializeTables(
@@ -40,7 +42,16 @@ function initializeConnectionForm(): void {
 
   function setPending(operation?: typeof pending): void {
     pending = operation;
-    fields.disabled = savedControls.disabled = submitButton.disabled = Boolean(operation);
+    fields.disabled = savedControls.disabled = submitButton.disabled = refresh.disabled = Boolean(operation);
+  }
+
+  function refreshConnections(): void {
+    if (pending) return;
+
+    setPending('refresh');
+    updateStatus(savedStatus, 'Loading saved connections…');
+    updateStatus(savedFeedback, '');
+    vscode.postMessage({ type: 'load-connection-settings' });
   }
 
   function renderSavedConnections(): void {
@@ -98,6 +109,9 @@ function initializeConnectionForm(): void {
     vscode.postMessage({ type: 'delete-connection', id: profile.id });
   }
 
+  newTab.addEventListener('click', () => vscode.postMessage({ type: 'open-new-tab' }));
+  refresh.addEventListener('click', refreshConnections);
+
   document.addEventListener('keydown', event => {
     if (event.key !== 'Tab' || event.defaultPrevented || event.isComposing || screen.hidden || pending) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -112,7 +126,7 @@ function initializeConnectionForm(): void {
 
     const next = event.shiftKey
       ? actions[current === -1 ? actions.length - 1 : current - 1]
-      : actions[current + 1];
+      : actions[current + 1] ?? actions[0];
     if (!next) return;
 
     event.preventDefault();
@@ -138,10 +152,24 @@ function initializeConnectionForm(): void {
     if (!data) return;
 
     switch (data.type) {
-      case 'environments-loaded':
+      case 'connection-settings-loaded':
         environments.load(data.environments);
-        renderSavedConnections();
-        submitButton.disabled = false;
+        if (data.connections) {
+          savedConnections.clear();
+          for (const profile of data.connections) savedConnections.set(profile.id, profile);
+        }
+
+        if (data.activeProfileRemoved) {
+          clearActiveConnection();
+          updateStatus(savedFeedback, 'The active connection was disconnected because its saved profile was removed.');
+        } else {
+          if (activeProfile) tables.setReadOnly(environments.get(activeProfile.environment)?.readOnly ?? false);
+          renderSavedConnections();
+        }
+
+        setPending();
+        if (data.connections) updateStatus(savedStatus, savedConnections.size ? '' : 'No saved connections yet.');
+        else updateStatus(savedStatus, 'Could not load saved connections.', true);
         break;
       case 'environment-saved':
         environments.saved(data.environment);
@@ -150,14 +178,6 @@ function initializeConnectionForm(): void {
         break;
       case 'environment-save-error':
         environments.saveError(data.text);
-        break;
-      case 'saved-connections':
-        for (const profile of data.connections) savedConnections.set(profile.id, profile);
-        updateStatus(savedStatus, savedConnections.size ? '' : 'No saved connections yet.');
-        renderSavedConnections();
-        break;
-      case 'saved-connections-error':
-        updateStatus(savedStatus, 'Could not load saved connections.', true);
         break;
       case 'connection-saved':
         form.reset();
@@ -218,8 +238,12 @@ function initializeConnectionForm(): void {
     }
   });
 
-  vscode.postMessage({ type: 'list-environments' });
-  vscode.postMessage({ type: 'list-saved' });
+  window.addEventListener('load', () => {
+    // Le tabindex négatif permet de focaliser la page en gardant l’ordre de tabulation.
+    document.body.tabIndex = -1;
+    document.body.focus({ preventScroll: true });
+    refreshConnections();
+  }, { once: true });
 }
 
 initializeConnectionForm();

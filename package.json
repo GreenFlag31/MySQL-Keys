@@ -18,6 +18,18 @@
         "command": "mysqlConnection.open",
         "title": "Open Connection",
         "category": "MySQL"
+      },
+      {
+        "command": "mysqlConnection.newTab",
+        "title": "Open New Tab",
+        "category": "MySQL"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "mysqlConnection.newTab",
+        "key": "ctrl+alt+n",
+        "when": "activeWebviewPanelId == mysqlConnection"
       }
     ]
   },

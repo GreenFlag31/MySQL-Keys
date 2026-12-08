@@ -1,6 +1,6 @@
 import { Uri, type Webview } from 'vscode';
 import { environmentDialog } from '../environments/environment-view';
-import { shortcut } from '../shortcuts-view';
+import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { tablesView } from '../tables/tables-view';
 import { connectionFields } from './connection-fields-view';
 
@@ -18,7 +18,7 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; style-src ${webview.cspSource}; script-src ${webview.cspSource};">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; style-src ${webview.cspSource}; script-src ${webview.cspSource}; img-src ${webview.cspSource};">
   <link rel="stylesheet" href="${basecoatStylesheet}">
   <link rel="stylesheet" href="${stylesheet}">
   <link rel="stylesheet" href="${environmentStylesheet}">
@@ -27,8 +27,13 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
 </head>
 <body>
 <main id="connection-screen" class="connection-screen">
-  <section class="connection-setup">
+  <header class="connection-header">
     <h1>New connection</h1>
+    <button type="button" class="btn" data-variant="outline" data-size="sm" id="connection-new-tab">
+      <span class="connection-command-icon">⊞</span> New tab ${shortcutKeys('Ctrl', 'Alt', 'N')}
+    </button>
+  </header>
+  <section class="connection-setup">
     <form id="connection-form" autocomplete="off">
       ${connectionFields('new')}
 
@@ -39,16 +44,18 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
     </form>
   </section>
   <div class="connection-illustration">
-    <div class="database-cylinder">
-      <span></span>
-      <span></span>
-    </div>
+    <div class="connection-logo"></div>
   </div>
 
   <section class="saved-connections">
     <div class="saved-connections-heading">
       <h2>Saved connections</h2>
-      <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
+      <div class="saved-connections-actions">
+        <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
+        <button type="button" class="btn" data-variant="ghost" data-size="sm" id="connection-refresh" title="Reload saved connections and environments" disabled>
+          <span class="connection-command-icon">⟳</span> Refresh
+        </button>
+      </div>
     </div>
     <p id="saved-connections-status" class="feedback">Loading saved connections…</p>
     <p id="saved-connections-feedback" class="feedback" hidden></p>

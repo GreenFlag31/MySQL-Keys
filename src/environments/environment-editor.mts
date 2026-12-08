@@ -81,7 +81,9 @@ export function initializeEnvironments(save: (environment: Environment) => void)
     load(list: Environment[]) {
       for (const environment of list) environments.set(environment.id, environment);
       for (const { select, editButton } of selectors) {
+        const selected = select.value;
         select.replaceChildren(...list.map(({ id, name }) => new Option(name, id)));
+        if (list.some(environment => environment.id === selected)) select.value = selected;
         editButton.disabled = list.length === 0;
       }
       renderBanner();

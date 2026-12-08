@@ -23,11 +23,10 @@ import {
 import { parseConnectionRequest } from "./connection-validation";
 import { connectionView } from "./connection-view";
 
-export function openConnectionPanel({
-  extensionUri,
-  secrets,
-  globalState,
-}: ExtensionContext): WebviewPanel {
+export function openConnectionPanel(
+  { extensionUri, secrets, globalState }: ExtensionContext,
+  openNewTab: () => void,
+): WebviewPanel {
   const styles = Uri.joinPath(extensionUri, "src", "connection");
   const scripts = Uri.joinPath(extensionUri, "out", "connection");
   const environmentStyles = Uri.joinPath(extensionUri, "src", "environments");
@@ -66,13 +65,26 @@ export function openConnectionPanel({
     }
   }
 
-  async function showSavedConnections(): Promise<void> {
-    try {
-      const connections = await listSavedConnections(secrets);
-      postReply({ type: "saved-connections", connections });
-    } catch {
-      postReply({ type: "saved-connections-error" });
-    }
+  async function loadConnectionSettings(): Promise<void> {
+    // Au premier chargement, la webview est prête à reprendre le focus pour Ctrl+W.
+    if (panel.active) panel.reveal(panel.viewColumn);
+
+    const connections = await listSavedConnections(secrets).catch(() => undefined);
+    const active = session;
+    const activeProfileRemoved =
+      connections !== undefined &&
+      typeof active === "object" &&
+      !connections.some((profile) => profile.id === active.id);
+
+    // Si le profil actif a été supprimé, sa carte ne permettra plus de se déconnecter.
+    if (activeProfileRemoved) closeConnection();
+
+    postReply({
+      type: "connection-settings-loaded",
+      connections,
+      environments: environments.reload(),
+      activeProfileRemoved,
+    });
   }
 
   async function readSavedConnection(id: string): Promise<StoredConnection | undefined> {
@@ -243,11 +255,10 @@ export function openConnectionPanel({
     }
 
     switch (request.data.type) {
-      case "list-saved":
-        return showSavedConnections();
-      case "list-environments":
-        postReply({ type: "environments-loaded", environments: environments.list() });
-        break;
+      case "open-new-tab":
+        return openNewTab();
+      case "load-connection-settings":
+        return loadConnectionSettings();
       case "save-environment":
         return saveEnvironment(request.data.environment);
       case "save-and-connect":

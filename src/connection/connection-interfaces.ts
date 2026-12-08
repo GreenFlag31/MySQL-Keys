@@ -17,17 +17,20 @@ export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'us
 
 export type ConnectionReply =
   | TablesReply
-  | { type: 'saved-connections'; connections: SavedConnection[] }
+  | {
+    type: 'connection-settings-loaded';
+    environments: Environment[];
+    connections?: SavedConnection[];
+    activeProfileRemoved: boolean;
+  }
   | { type: 'connection-saved'; connection: SavedConnection }
   | { type: 'connection-updated'; connection: SavedConnection }
   | { type: 'connection-update-error'; text: string }
   | { type: 'connection-deleted'; id: string }
   | { type: 'connection-delete-error'; text: string }
-  | { type: 'environments-loaded'; environments: Environment[] }
   | { type: 'environment-saved'; environment: Environment }
   | { type: 'environment-save-error'; text: string }
   | { type: 'connected'; id: string; database: string; environment: EnvironmentId }
-  | { type: 'saved-connections-error' }
   | { type: 'disconnected' }
   | { type: 'connection-lost' }
   | { type: 'json-copied'; success: boolean }
