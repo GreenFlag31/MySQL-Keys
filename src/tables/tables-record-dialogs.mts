@@ -250,26 +250,24 @@ function createEditField(column: TablePreview['columns'][number], value: string 
   input.className = multiline ? 'textarea' : 'input';
   input.spellcheck = false;
   input.value = value ?? '';
-  input.disabled = value === null;
   fieldset.append(label, input);
 
-  const nullToggle = document.createElement('input');
-  if (column.nullable) {
-    const nullLabel = document.createElement('label');
-    nullLabel.className = 'record-null-toggle';
-    nullToggle.className = 'input';
-    nullToggle.type = 'checkbox';
-    nullToggle.checked = value === null;
-    nullToggle.addEventListener('change', () => { input.disabled = nullToggle.checked; });
-    nullLabel.append(nullToggle, 'NULL');
-    fieldset.append(nullLabel);
+  let emptyMeansNull = column.nullable && value !== '';
+  if (emptyMeansNull) input.placeholder = 'NULL';
+
+  // Une chaîne vide déjà stockée reste distincte de NULL tant que le champ n'est pas modifié.
+  if (column.nullable && value === '') {
+    input.addEventListener('input', () => {
+      emptyMeansNull = true;
+      input.placeholder = 'NULL';
+    }, { once: true });
   }
 
   const initialValue = value === null ? null : input.value;
   return {
     control: fieldset,
     readChange() {
-      const next = nullToggle.checked ? null : input.value;
+      const next = emptyMeansNull && input.value === '' ? null : input.value;
       if (next !== initialValue) return { column: index, value: next };
     },
   };

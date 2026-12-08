@@ -423,13 +423,6 @@ body:has(.tables-screen:not([hidden])) {
   overflow-wrap: anywhere;
 }
 
-.record-edit-field .record-null-toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--table-muted);
-}
-
 #record-copy-status,
 #record-edit-status {
   margin-inline-end: auto;

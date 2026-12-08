@@ -37,7 +37,8 @@ export type ConnectionReply =
   | { type: 'json-copied'; success: boolean }
   | { type: 'connect-error'; text: string };
 
-export interface ActiveConnection extends Pick<SavedConnection, 'id' | 'label' | 'environment' | 'database'> {
+export interface ActiveConnection extends Pick<SavedConnection, 'id' | 'label' | 'environment'> {
+  selectedDatabase: string;
   mysql: Connection;
   tables: (request: TablesRequest) => Promise<TablesReply>;
 }

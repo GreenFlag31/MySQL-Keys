@@ -55,14 +55,15 @@ export function openConnectionPanel(
     },
   );
 
-  let session: ActiveConnection | "connecting" | "closed" | undefined;
+  let session: ActiveConnection | "connecting" | undefined;
+  let panelDisposed = false;
   const environments = createEnvironmentSettings(globalState);
 
   function updateConnectionTitle(): void {
     if (typeof session !== "object") return;
 
-    const { label, environment, database } = session;
-    const title = [label, environments.get(environment).name, database].filter(Boolean).join(" · ");
+    const { label, environment, selectedDatabase } = session;
+    const title = [label, environments.get(environment).name, selectedDatabase].filter(Boolean).join(" · ");
     if (panel.title === title) return;
 
     panel.title = title;
@@ -129,7 +130,7 @@ export function openConnectionPanel(
   }
 
   async function onConnect(request: StartConnectionRequest): Promise<void> {
-    if (session === "connecting" || session === "closed") return;
+    if (session === "connecting" || panelDisposed) return;
 
     disconnect();
     session = "connecting";
@@ -160,7 +161,7 @@ export function openConnectionPanel(
       session = {
         id,
         label,
-        database,
+        selectedDatabase: database,
         environment,
         mysql,
         tables: createTablesSession(mysql, () => environments.get(environment).readOnly),
@@ -217,9 +218,9 @@ export function openConnectionPanel(
     const active = session;
     if (typeof active !== "object") return;
 
-    if (request.type === "list-tables" && request.database !== active.database) {
-      // Le titre suit la base choisie dans le catalogue, même si ses tables ne sont pas encore chargées.
-      active.database = request.database;
+    if (request.type === "list-tables") {
+      // Une même connexion peut parcourir plusieurs bases, par exemple acme puis globex.
+      active.selectedDatabase = request.database;
       updateConnectionTitle();
     }
 
@@ -233,13 +234,13 @@ export function openConnectionPanel(
     postReply({ type: "connection-lost" });
   }
 
-  function closeConnection(nextSession: "closed" | undefined = undefined): void {
+  function closeConnection(): void {
     const active = session;
-    session = nextSession;
+    session = undefined;
     if (typeof active !== "object") return;
 
     active.mysql.off("error", onConnectionLost).destroy();
-    if (nextSession !== "closed") panel.title = defaultPanelTitle;
+    if (!panelDisposed) panel.title = defaultPanelTitle;
   }
 
   function disconnect(): void {
@@ -250,7 +251,7 @@ export function openConnectionPanel(
   }
 
   function postReply(reply: ConnectionReply): void {
-    if (session !== "closed") {
+    if (!panelDisposed) {
       void panel.webview.postMessage(reply);
     }
   }
@@ -312,8 +313,9 @@ export function openConnectionPanel(
   });
 
   panel.onDidDispose(() => {
+    panelDisposed = true;
     messages.dispose();
-    closeConnection("closed");
+    closeConnection();
   });
 
   panel.webview.html = connectionView(
