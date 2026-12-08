@@ -111,11 +111,13 @@ export function openConnectionPanel({
 
       if (request.type === "save-and-connect") {
         mysql = await connectToMysql(request);
+        // close concurrent
         if (session !== "connecting") return;
 
         // MySQL doit accepter les identifiants et la base avant l’enregistrement du profil.
         profile = await saveNewConnection(request);
       } else {
+        // un connect d'une connection existante
         const saved = await readSavedConnection(request.id);
         if (!saved || session !== "connecting") return;
 
@@ -143,6 +145,9 @@ export function openConnectionPanel({
     }
   }
 
+  /**
+   * Mettre à jour un profil déconnecte l'utilisateur, réactualisation
+   */
   async function saveProfileChanges(request: UpdateConnectionRequest): Promise<void> {
     try {
       const profile = await updateConnection(secrets, request);
@@ -154,6 +159,7 @@ export function openConnectionPanel({
         return;
       }
 
+      // Si Local est connecté, enregistrer les changements de Staging laisse Local connecté.
       if (typeof session === "object" && session.id === profile.id) {
         disconnect();
       }

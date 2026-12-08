@@ -125,6 +125,7 @@ body:has(.tables-screen:not([hidden])) {
   white-space: normal;
 }
 
+.tables-row[data-current],
 .tables-row:focus,
 .tables-row:not(:disabled):hover {
   background: var(--accent);

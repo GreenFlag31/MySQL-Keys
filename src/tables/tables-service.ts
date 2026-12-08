@@ -112,7 +112,9 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
   }
 
   return (request: TablesRequest): Promise<TablesReply> => {
-    // USE doit rester suivi de son SELECT, et l'enregistrement garde son verrou jusqu'au COMMIT.
+    // Si l'utilisateur ouvre une autre table pendant un chargement, le nouvel aperçu attend.
+    // Sur la même connexion, un START TRANSACTION clôt la transaction en cours,
+    // et un USE change la base utilisée par les SELECT suivants.
     const reply = queue.then(() => run(request));
     queue = reply;
     return reply;

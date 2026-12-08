@@ -98,6 +98,27 @@ function initializeConnectionForm(): void {
     vscode.postMessage({ type: 'delete-connection', id: profile.id });
   }
 
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || event.defaultPrevented || event.isComposing || screen.hidden || pending) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+
+    const focused = document.activeElement;
+    const actions = Array.from(savedList.querySelectorAll<HTMLButtonElement>('.saved-connection-action'));
+    const current = actions.findIndex(action => action === focused);
+
+    // Dans le formulaire, Tab parcourt les champs jusqu'au bouton d'ajout.
+    const startsBrowsing = focused === document.body || (focused === submitButton && !event.shiftKey);
+    if (current === -1 && !startsBrowsing) return;
+
+    const next = event.shiftKey
+      ? actions[current === -1 ? actions.length - 1 : current - 1]
+      : actions[current + 1];
+    if (!next) return;
+
+    event.preventDefault();
+    next.focus();
+  });
+
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (pending) return;

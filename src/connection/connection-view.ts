@@ -26,8 +26,8 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
   <title>MySQL Connection</title>
 </head>
 <body>
-<div id="connection-screen" class="connection-screen">
-  <main>
+<main id="connection-screen" class="connection-screen">
+  <section class="connection-setup">
     <h1>New connection</h1>
     <form id="connection-form" autocomplete="off">
       ${connectionFields('new')}
@@ -37,38 +37,43 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
         <p id="connection-feedback" class="feedback" hidden></p>
       </div>
     </form>
-
-    <section class="saved-connections">
-      <div class="saved-connections-heading">
-        <h2>Saved connections</h2>
-        <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
-      </div>
-      <p id="saved-connections-status" class="feedback">Loading saved connections…</p>
-      <p id="saved-connections-feedback" class="feedback" hidden></p>
-      <fieldset id="saved-connections-controls">
-        <ul id="saved-connections-list" class="saved-connections-list"></ul>
-      </fieldset>
-    </section>
-    <dialog id="connection-editor" class="dialog connection-editor">
-      <form id="connection-edit-form" autocomplete="off">
-        <header><h2>Edit connection</h2></header>
-        <section>${connectionFields('edit')}</section>
-        <footer>
-          <p id="connection-edit-feedback" class="feedback" hidden></p>
-          <button type="button" id="connection-edit-cancel" class="btn" data-variant="outline">Cancel</button>
-          <button type="submit" class="btn">Save changes</button>
-        </footer>
-      </form>
-    </dialog>
-    ${environmentDialog()}
-  </main>
+  </section>
   <div class="connection-illustration">
     <div class="database-cylinder">
       <span></span>
       <span></span>
     </div>
   </div>
-</div>
+
+  <section class="saved-connections">
+    <div class="saved-connections-heading">
+      <h2>Saved connections</h2>
+      <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
+    </div>
+    <p id="saved-connections-status" class="feedback">Loading saved connections…</p>
+    <p id="saved-connections-feedback" class="feedback" hidden></p>
+    <fieldset id="saved-connections-controls">
+      <div class="shortcut-hints saved-connections-shortcuts">
+        ${shortcut('Browse connections', 'Tab')}
+        ${shortcut('Connect', 'Enter')}
+      </div>
+      <ul id="saved-connections-list" class="saved-connections-list"></ul>
+    </fieldset>
+  </section>
+
+  <dialog id="connection-editor" class="dialog connection-editor">
+    <form id="connection-edit-form" autocomplete="off">
+      <header><h2>Edit connection</h2></header>
+      <section>${connectionFields('edit')}</section>
+      <footer>
+        <p id="connection-edit-feedback" class="feedback" hidden></p>
+        <button type="button" id="connection-edit-cancel" class="btn" data-variant="outline">Cancel</button>
+        <button type="submit" class="btn">Save changes</button>
+      </footer>
+    </form>
+  </dialog>
+  ${environmentDialog()}
+</main>
 ${tablesView()}
 <script defer src="${basecoatRuntime}"></script>
 <script defer src="${comboboxScript}"></script>

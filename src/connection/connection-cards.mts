@@ -38,10 +38,6 @@ export function createConnectionCard(
   }
   identity.append(name, badge);
 
-  const status = document.createElement('span');
-  status.className = 'saved-connection-status';
-  status.textContent = active ? 'Active' : 'Inactive';
-
   const menuToggle = document.createElement('button');
   menuToggle.type = 'button';
   menuToggle.className = 'btn saved-connection-menu-toggle';
@@ -79,7 +75,7 @@ export function createConnectionCard(
   addMenuAction('Edit', 'edit', () => actions.edit(profile));
   if (active) addMenuAction('Disconnect', 'disconnect', actions.disconnect);
   addMenuAction('Delete', 'delete', () => actions.remove(profile));
-  heading.append(identity, status, menuToggle, menu);
+  heading.append(identity, menuToggle, menu);
 
   const details = document.createElement('span');
   details.className = 'saved-connection-details';
@@ -117,6 +113,10 @@ export function createConnectionCard(
   const footer = document.createElement('span');
   footer.className = 'saved-connection-footer';
 
+  const status = document.createElement('span');
+  status.className = 'saved-connection-status';
+  status.textContent = active ? 'Active' : 'Inactive';
+
   const action = document.createElement('button');
   action.type = 'button';
   action.className = 'btn saved-connection-action';
@@ -124,8 +124,8 @@ export function createConnectionCard(
   action.dataset.variant = 'outline';
   action.textContent = active ? 'View tables' : 'Connect';
   action.addEventListener('click', () => actions.open(profile));
-  footer.append(details, action);
+  footer.append(status, action);
 
-  card.append(heading, footer);
+  card.append(heading, details, footer);
   return card;
 }

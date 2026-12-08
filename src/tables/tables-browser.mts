@@ -174,6 +174,7 @@ export function initializeTables(
       size.textContent = formatSize(table.sizeBytes);
 
       button.append(name, count, size);
+      button.addEventListener('focus', () => selectRow(button));
       button.addEventListener('click', () => {
         if (!database) return;
 
@@ -185,8 +186,15 @@ export function initializeTables(
       return item;
     }));
 
+    // Pendant la recherche, on sélectionne le premier résultat en laissant le focus dans le champ.
+    if (term) selectRow(list.querySelector('button'));
     results.hidden = matches.length === 0;
     updateStatus(status, matches.length ? '' : term ? 'No matching tables.' : 'No tables in this database.');
+  }
+
+  function selectRow(button: HTMLButtonElement | null): void {
+    list.querySelector('[data-current]')?.removeAttribute('data-current');
+    button?.setAttribute('data-current', '');
   }
 
   connections.addEventListener('click', () => navigate('connections'));
@@ -224,6 +232,11 @@ export function initializeTables(
   search.addEventListener('input', renderTableList);
   search.addEventListener('keydown', event => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      list.querySelector<HTMLButtonElement>('[data-current]')?.click();
+      return;
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
 
     event.preventDefault();
