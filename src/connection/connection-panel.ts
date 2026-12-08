@@ -3,16 +3,18 @@ import type { Environment } from "../environments/environment-interfaces";
 import { createEnvironmentSettings } from "../environments/environment-settings";
 import type { TablesRequest } from "../tables/tables-interfaces";
 import { createTablesSession } from "../tables/tables-service";
+import { connectionError } from "./connection-errors";
 import type {
   ActiveConnection,
   ConnectionReply,
+  MysqlSession,
   SaveAndConnectRequest,
   SavedConnection,
   StartConnectionRequest,
   StoredConnection,
   UpdateConnectionRequest,
 } from "./connection-interfaces";
-import { connectionError, connectToMysql } from "./connection-mysql";
+import { connectToMysql } from "./connection-mysql";
 import {
   deleteConnection,
   listSavedConnections,
@@ -20,6 +22,7 @@ import {
   storeConnection,
   updateConnection,
 } from "./connection-service";
+import { createSshHostVerifier } from "./connection-ssh";
 import { parseConnectionRequest } from "./connection-validation";
 import { connectionView } from "./connection-view";
 
@@ -58,6 +61,17 @@ export function openConnectionPanel(
   let session: ActiveConnection | "connecting" | undefined;
   let panelDisposed = false;
   const environments = createEnvironmentSettings(globalState);
+  const verifySshHost = createSshHostVerifier(secrets, () => panelDisposed);
+
+  async function choosePrivateKey(form: "new" | "edit"): Promise<void> {
+    const [file] = await window.showOpenDialog({
+      canSelectFiles: true,
+      canSelectFolders: false,
+      canSelectMany: false,
+      openLabel: "Select private key",
+    }) ?? [];
+    if (file) postReply({ type: "private-key-selected", form, path: file.fsPath });
+  }
 
   function updateConnectionTitle(): void {
     if (typeof session !== "object") return;
@@ -134,47 +148,50 @@ export function openConnectionPanel(
 
     disconnect();
     session = "connecting";
-    let mysql: ActiveConnection["mysql"] | undefined;
+    let connection: MysqlSession | undefined;
+    let lost = false;
+
+    function onConnectionLost(): void {
+      lost = true;
+      if (typeof session !== "object") return;
+
+      closeConnection();
+      postReply({ type: "connection-lost" });
+    }
 
     try {
-      let profile: SavedConnection | undefined;
+      const credentials = request.type === "save-and-connect" ? request : await readSavedConnection(request.id);
+      if (!credentials || session !== "connecting") return;
 
-      if (request.type === "save-and-connect") {
-        mysql = await connectToMysql(request);
-        // close concurrent
-        if (session !== "connecting") return;
+      connection = await connectToMysql(credentials, verifySshHost, onConnectionLost);
+      if (session !== "connecting") return;
 
-        // MySQL doit accepter les identifiants et la base avant l’enregistrement du profil.
-        profile = await saveNewConnection(request);
-      } else {
-        // un connect d'une connection existante
-        const saved = await readSavedConnection(request.id);
-        if (!saved || session !== "connecting") return;
-
-        mysql = await connectToMysql(saved);
-        profile = saved;
+      // MySQL doit accepter les identifiants et la base avant l’enregistrement du profil.
+      const profile = "type" in credentials ? await saveNewConnection(credentials) : credentials;
+      if (!profile || session !== "connecting") return;
+      if (lost) {
+        postReply({ type: "connect-error", text: "The connection to the server was lost." });
+        return;
       }
 
-      if (!profile || session !== "connecting") return;
-
+      const { mysql, close } = connection;
       const { id, label, database, environment } = profile;
       session = {
         id,
         label,
         selectedDatabase: database,
         environment,
-        mysql,
+        close,
         tables: createTablesSession(mysql, () => environments.get(environment).readOnly),
       };
-      mysql.on("error", onConnectionLost);
-      mysql = undefined;
+      connection = undefined;
       updateConnectionTitle();
       postReply({ type: "connected", id, database, environment });
     } catch (error) {
       postReply({ type: "connect-error", text: connectionError(error) });
     } finally {
       // Ferme la connexion si le profil n’a pas pu être enregistré ou si l’onglet a été fermé.
-      mysql?.destroy();
+      connection?.close();
       if (session === "connecting") session = undefined;
     }
   }
@@ -229,17 +246,12 @@ export function openConnectionPanel(
     if (session === active) postReply(reply);
   }
 
-  function onConnectionLost(): void {
-    closeConnection();
-    postReply({ type: "connection-lost" });
-  }
-
   function closeConnection(): void {
     const active = session;
     session = undefined;
     if (typeof active !== "object") return;
 
-    active.mysql.off("error", onConnectionLost).destroy();
+    active.close();
     if (!panelDisposed) panel.title = defaultPanelTitle;
   }
 
@@ -286,6 +298,8 @@ export function openConnectionPanel(
     switch (request.data.type) {
       case "open-new-tab":
         return openNewTab();
+      case "choose-private-key":
+        return choosePrivateKey(request.data.form);
       case "load-connection-settings":
         return loadConnectionSettings();
       case "save-environment":

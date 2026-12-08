@@ -79,14 +79,12 @@ export function createConnectionCard(
 
   const details = document.createElement('span');
   details.className = 'saved-connection-details';
-  const host = profile.host.includes(':') && !profile.host.startsWith('[')
-    ? `[${profile.host}]`
-    : profile.host;
   const fields = [
-    ['Server', host, `:${profile.port}`],
+    ['Server', profile.host, `:${profile.port}`],
     ['Database', profile.database || 'Not provided'],
     ['User', profile.user],
   ];
+  if (profile.sshTunnel) fields.push(['SSH', profile.sshTunnel.host, `:${profile.sshTunnel.port}`]);
 
   for (const [label, value, port] of fields) {
     const detail = document.createElement('span');
@@ -98,7 +96,7 @@ export function createConnectionCard(
 
     const content = document.createElement('span');
     content.className = 'saved-connection-value';
-    content.textContent = value;
+    content.textContent = port && value.includes(':') && !value.startsWith('[') ? `[${value}]` : value;
     if (port) {
       const suffix = document.createElement('span');
       suffix.className = 'saved-connection-port';

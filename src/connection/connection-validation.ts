@@ -4,14 +4,24 @@ import { tablesRequestSchemas } from '../tables/tables-validation';
 
 const profileIdSchema = z.string().regex(/^[a-f0-9]{64}$/);
 const usernameSchema = z.string().refine(user => user.trim().length > 0);
+const portSchema = z.number().int().min(1).max(65_535);
+
+const sshTunnelSchema = z.strictObject({
+  host: z.string().trim().min(1),
+  port: portSchema,
+  user: z.string().trim().min(1),
+  privateKeyPath: z.string().trim().min(1),
+  passphrase: z.string().optional(),
+});
 
 const connectionDetailsSchema = z.strictObject({
   label: z.string().trim().min(1),
   environment: environmentIdSchema,
   host: z.string().trim().min(1),
-  port: z.number().int().min(1).max(65_535),
+  port: portSchema,
   user: usernameSchema,
   database: z.string(),
+  sshTunnel: sshTunnelSchema.optional(),
 });
 
 export const storedConnectionSchema = connectionDetailsSchema.extend({
@@ -38,6 +48,10 @@ export const connectionRequestSchemas = {
     id: profileIdSchema,
   }),
   'open-new-tab': z.strictObject({ type: z.literal('open-new-tab') }),
+  'choose-private-key': z.strictObject({
+    type: z.literal('choose-private-key'),
+    form: z.enum(['new', 'edit']),
+  }),
   'load-connection-settings': z.strictObject({ type: z.literal('load-connection-settings') }),
   'save-environment': z.strictObject({
     type: z.literal('save-environment'),

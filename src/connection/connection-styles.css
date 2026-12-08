@@ -163,6 +163,85 @@ fieldset {
   font-weight: 500;
 }
 
+.connection-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.connection-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.4375rem 0.625rem;
+  border-block-end: 2px solid transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-weight: 500;
+}
+
+.connection-tab:enabled {
+  cursor: pointer;
+}
+
+.connection-tab:enabled:hover {
+  background: var(--accent);
+}
+
+.connection-tab[data-active="true"] {
+  border-block-end-color: var(--ring);
+  color: var(--foreground);
+}
+
+.connection-tab-icon {
+  color: var(--muted-foreground);
+  font-family: var(--vscode-editor-font-family, Consolas, monospace);
+}
+
+.ssh-tab-indicator {
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: 50%;
+  background: var(--vscode-testing-iconPassed, #599479);
+}
+
+.connection-tab-panels {
+  display: grid;
+}
+
+.connection-tab-panel {
+  display: grid;
+  grid-area: 1 / 1;
+  align-content: start;
+  gap: 1rem;
+}
+
+/* La hauteur des deux onglets réserve la même place au bouton de connexion. */
+.connection-tab-panel[data-active="false"] {
+  visibility: hidden;
+}
+
+.connection-fields .ssh-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.ssh-fields:disabled {
+  opacity: 0.55;
+}
+
+.ssh-key-field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.ssh-key-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem;
+}
+
 .connection-password {
   display: grid;
   align-content: start;

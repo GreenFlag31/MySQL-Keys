@@ -5,7 +5,7 @@ import { initializeTables } from '../tables/tables-browser.mjs';
 import { updateStatus } from '../tables/tables-feedback.mjs';
 import { createConnectionCard } from './connection-cards.mjs';
 import { initializeConnectionEditor } from './connection-editor.mjs';
-import { readConnectionDetails } from './connection-fields.mjs';
+import { initializeConnectionFields } from './connection-fields.mjs';
 import type { ConnectionReply, ConnectionWebviewApi, SavedConnection } from './connection-interfaces.js';
 
 declare function acquireVsCodeApi(): ConnectionWebviewApi;
@@ -26,7 +26,13 @@ function initializeConnectionForm(): void {
 
   const vscode = acquireVsCodeApi();
   const environments = initializeEnvironments(environment => vscode.postMessage({ type: 'save-environment', environment }));
-  const editor = initializeConnectionEditor(request => vscode.postMessage(request));
+  const connectionFields = initializeConnectionFields(form, () => {
+    vscode.postMessage({ type: 'choose-private-key', form: 'new' });
+  });
+  const editor = initializeConnectionEditor(
+    request => vscode.postMessage(request),
+    () => vscode.postMessage({ type: 'choose-private-key', form: 'edit' }),
+  );
   const savedConnections = new Map<string, SavedConnection>();
   let pending: 'add' | 'connect' | 'disconnect' | 'delete' | 'refresh' | undefined;
   let activeProfile: Pick<SavedConnection, 'id' | 'environment'> | undefined;
@@ -126,7 +132,8 @@ function initializeConnectionForm(): void {
     let next: HTMLElement | undefined;
 
     if (event.ctrlKey) {
-      const inputs = Array.from(fields.querySelectorAll<HTMLElement>('input:enabled, select:enabled'));
+      const activeTab = fields.querySelector('[data-connection-panel][data-active="true"]')!;
+      const inputs = Array.from(activeTab.querySelectorAll<HTMLElement>('input:enabled, select:enabled'));
       const formStops = [...inputs, submitButton];
       const current = formStops.findIndex(control => control === focused);
       if (current >= 0) next = [...formStops, actions[0]][current + step];
@@ -145,15 +152,16 @@ function initializeConnectionForm(): void {
 
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !connectionFields.validate()) return;
 
     const values = new FormData(form);
+    const details = connectionFields.read(values);
     setPending('add');
     updateStatus(savedFeedback, '');
     updateStatus(addFeedback, 'Connecting…');
     vscode.postMessage({
       type: 'save-and-connect',
-      ...readConnectionDetails(values),
+      ...details,
       password: String(values.get('password') ?? ''),
     });
   });
@@ -191,6 +199,7 @@ function initializeConnectionForm(): void {
         break;
       case 'connection-saved':
         form.reset();
+        connectionFields.reset();
         savedConnections.set(data.connection.id, data.connection);
         renderSavedConnections();
         break;
@@ -201,6 +210,10 @@ function initializeConnectionForm(): void {
         break;
       case 'connection-update-error':
         editor.saveError(data.text);
+        break;
+      case 'private-key-selected':
+        if (data.form === 'new') connectionFields.setPrivateKeyPath(data.path);
+        else editor.setPrivateKeyPath(data.path);
         break;
       case 'connection-deleted':
         savedConnections.delete(data.id);

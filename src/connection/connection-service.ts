@@ -10,29 +10,40 @@ import { storedConnectionSchema } from "./connection-validation";
 
 const profileKeyPrefix = "mysqlConnection.profile.";
 
+function savedConnection({ password: _password, sshTunnel, ...profile }: StoredConnection): SavedConnection {
+  if (!sshTunnel) return profile;
+
+  const { passphrase: _passphrase, ...tunnelSettings } = sshTunnel;
+  return { ...profile, sshTunnel: tunnelSettings };
+}
+
 export async function storeConnection(
   secrets: SecretStorage,
-  { type: _type, password, ...details }: SaveAndConnectRequest,
+  { type: _type, ...details }: SaveAndConnectRequest,
 ): Promise<SavedConnection> {
   const id = randomBytes(32).toString("hex");
   const profile = { id, ...details };
 
-  await secrets.store(profileKeyPrefix + id, JSON.stringify({ ...profile, password }));
-  return profile;
+  await secrets.store(profileKeyPrefix + id, JSON.stringify(profile));
+  return savedConnection(profile);
 }
 
 export async function updateConnection(
   secrets: SecretStorage,
-  { type: _type, id, password, ...details }: UpdateConnectionRequest,
+  { type: _type, id, password, sshTunnel, ...details }: UpdateConnectionRequest,
 ): Promise<SavedConnection | undefined> {
   const current = await loadConnection(secrets, id);
   if (!current) return;
 
-  const profile = { id, ...details };
-  const nextPassword = password ?? current.password;
-  await secrets.store(profileKeyPrefix + id, JSON.stringify({ ...profile, password: nextPassword }));
+  const profile = {
+    id,
+    ...details,
+    password: password ?? current.password,
+    sshTunnel: sshTunnel && { ...sshTunnel, passphrase: sshTunnel.passphrase ?? current.sshTunnel?.passphrase },
+  };
+  await secrets.store(profileKeyPrefix + id, JSON.stringify(profile));
 
-  return profile;
+  return savedConnection(profile);
 }
 
 export async function deleteConnection(secrets: SecretStorage, id: string): Promise<void> {
@@ -65,10 +76,5 @@ export async function listSavedConnections(
     ),
   );
 
-  return profiles.flatMap((stored) => {
-    if (!stored) return [];
-
-    const { password: _password, ...profile } = stored;
-    return [profile];
-  });
+  return profiles.flatMap(stored => stored ? [savedConnection(stored)] : []);
 }

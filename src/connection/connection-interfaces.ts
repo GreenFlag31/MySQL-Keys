@@ -1,7 +1,9 @@
 import type { Connection } from 'mysql2/promise';
+import type { ClientChannel } from 'ssh2';
 import type { input, output } from 'zod';
 import type { Environment, EnvironmentId } from '../environments/environment-interfaces';
 import type { TablesReply, TablesRequest } from '../tables/tables-interfaces';
+import type { connectionErrorMessages } from './connection-errors';
 import type { connectionRequestSchemas, storedConnectionSchema } from './connection-validation';
 
 type RequestSchemas = typeof connectionRequestSchemas;
@@ -11,9 +13,15 @@ export type UpdateConnectionRequest = output<RequestSchemas['update-connection']
 export type StartConnectionRequest = SaveAndConnectRequest | output<RequestSchemas['connect-saved']>;
 export type ConnectionRequest = input<RequestSchemas[keyof RequestSchemas]> | TablesRequest;
 export type StoredConnection = output<typeof storedConnectionSchema>;
-export type SavedConnection = Omit<StoredConnection, 'password'>;
-export type ConnectionDetails = Omit<SavedConnection, 'id'>;
-export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'user' | 'database' | 'password'>;
+export type SshTunnelCredentials = NonNullable<StoredConnection['sshTunnel']>;
+export type VerifySshHost = (host: string, port: number, fingerprint: string) => Promise<void>;
+export type SavedConnection = Omit<StoredConnection, 'password' | 'sshTunnel'> & {
+  sshTunnel?: Omit<SshTunnelCredentials, 'passphrase'>;
+};
+export type ConnectionDetails = Omit<StoredConnection, 'id' | 'password'>;
+export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'user' | 'database' | 'password' | 'sshTunnel'>;
+export type ConnectionErrorCode = keyof typeof connectionErrorMessages;
+export type SshTunnelErrorCode = Extract<ConnectionErrorCode, `SSH_${string}`>;
 
 export type ConnectionReply =
   | TablesReply
@@ -28,6 +36,7 @@ export type ConnectionReply =
   | { type: 'connection-update-error'; text: string }
   | { type: 'connection-deleted'; id: string }
   | { type: 'connection-delete-error'; text: string }
+  | { type: 'private-key-selected'; form: 'new' | 'edit'; path: string }
   | { type: 'environment-saved'; environment: Environment }
   | { type: 'environment-save-error'; text: string }
   | { type: 'connected'; id: string; database: string; environment: EnvironmentId }
@@ -37,9 +46,19 @@ export type ConnectionReply =
   | { type: 'json-copied'; success: boolean }
   | { type: 'connect-error'; text: string };
 
+export interface SshTunnel {
+  stream: ClientChannel;
+  close: () => void;
+}
+
+export interface MysqlSession {
+  mysql: Connection;
+  close: () => void;
+}
+
 export interface ActiveConnection extends Pick<SavedConnection, 'id' | 'label' | 'environment'> {
   selectedDatabase: string;
-  mysql: Connection;
+  close: () => void;
   tables: (request: TablesRequest) => Promise<TablesReply>;
 }
 

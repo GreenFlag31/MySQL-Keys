@@ -45,7 +45,7 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
     </div>
   </header>
   <section class="connection-setup">
-    <form id="connection-form" autocomplete="off">
+    <form id="connection-form" autocomplete="off" novalidate>
       ${connectionFields('new')}
 
       <div class="actions">
@@ -81,7 +81,7 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
   </section>
 
   <dialog id="connection-editor" class="dialog connection-editor">
-    <form id="connection-edit-form" autocomplete="off">
+    <form id="connection-edit-form" autocomplete="off" novalidate>
       <header><h2>Edit connection</h2></header>
       <section>${connectionFields('edit')}</section>
       <footer>

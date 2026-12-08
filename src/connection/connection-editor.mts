@@ -1,10 +1,13 @@
 /// <reference lib="dom" />
 
 import { updateStatus } from '../tables/tables-feedback.mjs';
-import { readConnectionDetails } from './connection-fields.mjs';
+import { initializeConnectionFields } from './connection-fields.mjs';
 import type { SavedConnection, UpdateConnectionRequest } from './connection-interfaces.js';
 
-export function initializeConnectionEditor(save: (request: UpdateConnectionRequest) => void) {
+export function initializeConnectionEditor(
+  save: (request: UpdateConnectionRequest) => void,
+  choosePrivateKey: () => void,
+) {
   const dialog = document.querySelector<HTMLDialogElement>('#connection-editor')!;
   const form = document.querySelector<HTMLFormElement>('#connection-edit-form')!;
   const fields = form.querySelector('fieldset')!;
@@ -13,6 +16,7 @@ export function initializeConnectionEditor(save: (request: UpdateConnectionReque
   const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const cancel = document.querySelector<HTMLButtonElement>('#connection-edit-cancel')!;
   const feedback = document.getElementById('connection-edit-feedback')!;
+  const connectionFields = initializeConnectionFields(form, choosePrivateKey);
   let editingId: string | undefined;
 
   function setSaving(saving: boolean): void {
@@ -36,22 +40,23 @@ export function initializeConnectionEditor(save: (request: UpdateConnectionReque
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (!editingId || submit.disabled) return;
+    if (!editingId || submit.disabled || !connectionFields.validate()) return;
 
     const values = new FormData(form);
+    const details = connectionFields.read(values);
     setSaving(true);
     updateStatus(feedback, 'Saving changes…');
     save({
       type: 'update-connection',
       id: editingId,
-      ...readConnectionDetails(values),
+      ...details,
       password: changePassword.checked ? password.value : undefined,
     });
   });
-  dialog.addEventListener('close', () => { password.value = ''; });
+  dialog.addEventListener('close', () => form.reset());
 
   return {
-    open({ id, ...details }: SavedConnection) {
+    open({ id, sshTunnel, ...details }: SavedConnection) {
       editingId = id;
       form.reset();
       password.disabled = true;
@@ -61,9 +66,13 @@ export function initializeConnectionEditor(save: (request: UpdateConnectionReque
         field.value = String(value);
       }
 
+      connectionFields.reset(sshTunnel);
       setSaving(false);
       updateStatus(feedback, '');
       dialog.showModal();
+    },
+    setPrivateKeyPath(path: string) {
+      if (dialog.open) connectionFields.setPrivateKeyPath(path);
     },
     saved() {
       dialog.close();
