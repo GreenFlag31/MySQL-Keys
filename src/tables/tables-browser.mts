@@ -177,9 +177,9 @@ export function initializeTables(
       button.append(name, count, size);
       button.addEventListener('focus', () => selectRow(button));
       button.addEventListener('click', () => {
-        if (!database) return;
+        if (!database || !tables) return;
 
-        records.open(database, table.name);
+        records.open(database, table.name, tables);
         navigate('records');
       });
 
@@ -204,14 +204,22 @@ export function initializeTables(
   });
   screen.querySelector('#tables-back')?.addEventListener('click', () => navigate('catalog'));
   catalog.addEventListener('keydown', event => {
-    if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || search.disabled) return;
+    if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.isComposing) return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
 
     const databaseInput = databasePicker.input;
-    if (event.target !== databaseInput && event.target !== search && !list.contains(document.activeElement)) return;
+    const focused = document.activeElement;
+    if (focused !== databaseInput && focused !== search && !list.contains(focused)) return;
 
+    // Basecoat intercepte aussi les flèches avec Ctrl dans le sélecteur de base.
     event.preventDefault();
-    (event.target === databaseInput ? search : databaseInput).focus();
-  });
+    event.stopPropagation();
+    const down = event.key === 'ArrowDown';
+    if (focused === databaseInput && down && !search.disabled) search.focus();
+    else if (focused === search && !down && !databaseInput.disabled) databaseInput.focus();
+    else if (focused === search && down) list.querySelector('button')?.focus();
+    else if (list.contains(focused) && !down && !search.disabled) search.focus();
+  }, { capture: true });
   document.addEventListener('keydown', event => {
     if (!connected || document.querySelector('dialog:modal') || event.isComposing) return;
 
@@ -238,20 +246,21 @@ export function initializeTables(
       list.querySelector<HTMLButtonElement>('[data-current]')?.click();
       return;
     }
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (event.shiftKey || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
 
     event.preventDefault();
     const rows = Array.from(list.querySelectorAll('button'));
     (event.key === 'ArrowDown' ? rows[0] : rows.at(-1))?.focus();
   });
   list.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.isComposing) return;
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
 
     event.preventDefault();
     const rows = Array.from(list.querySelectorAll('button'));
     const current = rows.findIndex(row => row === document.activeElement);
     const next = current + (event.key === 'ArrowDown' ? 1 : -1);
-    (rows[next] ?? search).focus();
+    rows[next]?.focus();
   });
 
   return {

@@ -113,20 +113,30 @@ function initializeConnectionForm(): void {
   refresh.addEventListener('click', refreshConnections);
 
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Tab' || event.defaultPrevented || event.isComposing || screen.hidden || pending) return;
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    if (event.defaultPrevented || event.isComposing || screen.hidden || pending) return;
+    if (event.shiftKey || event.altKey || event.metaKey) return;
 
     const focused = document.activeElement;
+    if (!focused || document.querySelector('dialog:modal')) return;
+
+    const down = event.key === 'ArrowDown';
+    const step = down ? 1 : -1;
     const actions = Array.from(savedList.querySelectorAll<HTMLButtonElement>('.saved-connection-action'));
-    const current = actions.findIndex(action => action === focused);
+    let next: HTMLElement | undefined;
 
-    // Dans le formulaire, Tab parcourt les champs jusqu'au bouton d'ajout.
-    const startsBrowsing = focused === document.body || (focused === submitButton && !event.shiftKey);
-    if (current === -1 && !startsBrowsing) return;
-
-    const next = event.shiftKey
-      ? actions[current === -1 ? actions.length - 1 : current - 1]
-      : actions[current + 1] ?? actions[0];
+    if (event.ctrlKey) {
+      const inputs = Array.from(fields.querySelectorAll<HTMLElement>('input:enabled, select:enabled'));
+      const formStops = [...inputs, submitButton];
+      const current = formStops.findIndex(control => control === focused);
+      if (current >= 0) next = [...formStops, actions[0]][current + step];
+      else if (!down && savedList.contains(focused)) next = submitButton;
+      else if (down && focused === document.body) next = formStops[0];
+    } else {
+      const current = actions.findIndex(action => action === focused);
+      if (current >= 0) next = actions[current + step];
+      else if (focused === document.body) next = down ? actions[0] : actions.at(-1);
+    }
     if (!next) return;
 
     event.preventDefault();

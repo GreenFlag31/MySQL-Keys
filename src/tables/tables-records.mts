@@ -1,8 +1,9 @@
 /// <reference lib="dom" />
 
-import type { PreviewRequest, TablePreview, TablesReply, TablesRequest } from './tables-interfaces.js';
+import type { PreviewRequest, TablePreview, TablesReply, TablesRequest, TableSummary } from './tables-interfaces.js';
 import { updateStatus } from './tables-feedback.mjs';
 import { initializeRecordDialogs } from './tables-record-dialogs.mjs';
+import type { createSqlEditor } from './tables-sql-editor.mjs';
 
 const numberFormat = new Intl.NumberFormat();
 const millisecondsFormat = new Intl.NumberFormat(undefined, {
@@ -18,7 +19,8 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const title = document.getElementById('tables-preview-title')!;
   const databaseName = document.getElementById('tables-preview-database')!;
   const form = document.querySelector<HTMLFormElement>('#records-query')!;
-  const query = document.querySelector<HTMLTextAreaElement>('#records-sql')!;
+  const queryField = document.getElementById('records-sql')!;
+  const fallbackQuery = queryField.querySelector('textarea')!;
   const run = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const reset = document.querySelector<HTMLButtonElement>('#records-reset-sql')!;
   const status = document.getElementById('tables-preview-status')!;
@@ -41,6 +43,9 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   let result: TablePreview | undefined;
   let defaultSql = '';
   let activeSql = '';
+  let tableNames: string[] = [];
+  let editor: ReturnType<typeof createSqlEditor> | undefined;
+  let loadingEditor = false;
   let pending: { id: number; sql?: string } | undefined;
   let refreshedTimer: number | undefined;
 
@@ -70,14 +75,46 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     updateControls();
   }
 
-  function open(database: string, table: string): void {
+  function focusQuery(): void {
+    if (editor) editor.focus();
+    else fallbackQuery.focus({ preventScroll: true });
+  }
+
+  function updateQuerySchema(): void {
+    if (!editor || !target) return;
+
+    editor.setSchema(target.database, target.table, tableNames, result?.tableColumns ?? []);
+  }
+
+  async function loadQueryEditor(): Promise<void> {
+    if (editor || loadingEditor) return;
+
+    loadingEditor = true;
+    try {
+      const { createSqlEditor } = await import('./tables-sql-editor.mjs');
+      const hadFocus = document.activeElement === fallbackQuery;
+      editor = createSqlEditor(queryField, fallbackQuery);
+      fallbackQuery.hidden = true;
+      updateQuerySchema();
+      if (hadFocus) focusQuery();
+    } catch (error) {
+      console.error('Could not load the SQL query editor.', error);
+    } finally {
+      loadingEditor = false;
+    }
+  }
+
+  function open(database: string, table: string, tables: TableSummary[]): void {
     clear();
     target = { database, table };
+    tableNames = tables.map(({ name }) => name);
     title.textContent = table;
     databaseName.textContent = database;
     defaultSql = 'SELECT * FROM `' + table.replaceAll('`', '``') + '`;';
     activeSql = '';
-    query.value = defaultSql;
+    if (editor) editor.open(defaultSql);
+    else fallbackQuery.value = defaultSql;
+    updateQuerySchema();
     load(0, activeSql);
   }
 
@@ -99,7 +136,8 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     run.disabled = busy;
     run.toggleAttribute('data-loading', loading);
     run.title = loading ? 'Loading records…' : 'Run SELECT (Ctrl+Enter)';
-    query.readOnly = busy;
+    if (editor) editor.setReadOnly(busy);
+    else fallbackQuery.readOnly = busy;
     reset.disabled = busy;
     pagination.hidden = !result;
     first.disabled = previous.disabled = busy || !result?.page;
@@ -113,12 +151,18 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     pending = undefined;
     updateControls();
     switch (reply.type) {
-      case 'table-preview':
+      case 'table-preview': {
         activeSql = sql ?? '';
+        const previousColumns = result?.tableColumns;
         result = reply;
+        if (previousColumns?.length !== reply.tableColumns.length ||
+            reply.tableColumns.some((name, index) => name !== previousColumns[index])) {
+          updateQuerySchema();
+        }
         render(reply);
         updateControls();
         break;
+      }
       case 'record-saved':
         dialogs.saved();
         load(result?.page ?? 0, activeSql);
@@ -166,7 +210,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
       }
       return row;
     }));
-    if (wasFocusedOnRow) query.focus({ preventScroll: true });
+    if (wasFocusedOnRow) focusQuery();
 
     grid.hidden = !reply.columns.length;
     grid.scrollTop = 0;
@@ -218,38 +262,41 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
 
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const sql = query.value.trim();
+    const sql = (editor?.value ?? fallbackQuery.value).trim();
     const isDefault = sql === defaultSql || sql === defaultSql.slice(0, -1);
     load(0, isDefault ? '' : sql);
   });
   screen.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || dialogs.modalOpen()) return;
     if (event.shiftKey || event.altKey || event.metaKey) return;
-    if (!event.ctrlKey && event.target !== query) return;
+    if (!event.ctrlKey && !queryField.contains(event.target as Node)) return;
 
     event.preventDefault();
     if (!event.repeat && !run.disabled) form.requestSubmit();
   });
   screen.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || dialogs.modalOpen()) return;
-    if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+    if (event.shiftKey || event.altKey || event.metaKey) return;
 
-    if (event.key === 'Tab' && event.target === query) {
-      const firstRow = rows.rows.item(0);
-      if (!firstRow) return;
+    const row = event.target;
+    const isRecord = row instanceof HTMLTableRowElement && row.parentElement === rows;
+    if (event.ctrlKey) {
+      if (event.key === 'ArrowDown' && queryField.contains(event.target as Node)) {
+        const firstRow = rows.rows.item(0);
+        if (!firstRow) return;
 
-      event.preventDefault();
-      focusRecord(firstRow);
+        event.preventDefault();
+        focusRecord(firstRow);
+      } else if (event.key === 'ArrowUp' && isRecord) {
+        event.preventDefault();
+        focusQuery();
+      }
       return;
     }
 
-    const row = event.target;
-    if (!(row instanceof HTMLTableRowElement) || row.parentElement !== rows) return;
+    if (!isRecord) return;
 
-    if (event.key === 'Tab') {
-      event.preventDefault();
-      query.focus({ preventScroll: true });
-    } else if (event.key === 'ArrowRight' && result) {
+    if (event.key === 'ArrowRight' && result) {
       event.preventDefault();
       if (!event.repeat) dialogs.openMenu(result, row, Boolean(pending));
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
@@ -260,7 +307,8 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     }
   });
   reset.addEventListener('click', () => {
-    query.value = defaultSql;
+    if (editor) editor.setValue(defaultSql);
+    else fallbackQuery.value = defaultSql;
     load(0, '');
   });
   first.addEventListener('click', () => load(0, activeSql));
@@ -294,7 +342,10 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     setVisible(visible: boolean) {
       screen.hidden = !visible;
       startRefreshedTimer();
-      if (visible) query.focus({ preventScroll: true });
+      if (visible) {
+        focusQuery();
+        void loadQueryEditor();
+      }
       else dialogs.closeMenu();
     },
     setConnectionTitle(title: string) {

@@ -34,7 +34,8 @@
     ]
   },
   "scripts": {
-    "compile": "tsc -p ."
+    "compile": "tsc -p . && esbuild src/tables/tables-sql-editor.mts --bundle --format=esm --target=es2022 --minify --sourcemap --sources-content=false --outfile=out/tables/tables-sql-editor.mjs",
+    "vscode:prepublish": "npm run compile"
   },
   "dependencies": {
     "basecoat-css": "1.3.0",
@@ -42,8 +43,16 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
     "@types/node": "^22.19.6",
     "@types/vscode": "1.105.0",
+    "esbuild": "^0.28.2",
     "typescript": "~7.0.2"
   }
 }

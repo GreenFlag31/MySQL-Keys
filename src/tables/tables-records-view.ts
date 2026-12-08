@@ -1,4 +1,5 @@
 import { shortcut, shortcutKeys } from '../shortcuts-view';
+import { maxQueryLength } from './tables-limits';
 
 export function recordsView(): string {
   return /* html */ `<section id="tables-preview" class="records" hidden>
@@ -13,15 +14,19 @@ export function recordsView(): string {
   </div>
 
   <form id="records-query" class="records-query">
-    <textarea id="records-sql" class="textarea" rows="1" wrap="off" spellcheck="false" autocomplete="off" maxlength="100000"
-      placeholder="SELECT …" title="Enter or Ctrl+Enter to run · Shift+Enter for a new line"></textarea>
+    <div id="records-sql" title="Enter or Ctrl+Enter to run · Shift+Enter for a new line">
+      <textarea class="textarea" rows="1" wrap="off" spellcheck="false" autocomplete="off" maxlength="${maxQueryLength}"
+        placeholder="SELECT …"></textarea>
+    </div>
     <button type="submit" class="btn" data-size="sm" title="Run SELECT (Ctrl+Enter)"><span class="records-run-icon"></span>Run</button>
     <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-reset-sql">Reset</button>
   </form>
   <div class="shortcut-hints records-query-hints">
     ${shortcut('Run query', 'Ctrl', 'Enter')}
     ${shortcut('New line', 'Shift', 'Enter')}
-    ${shortcut('Switch between query and records', 'Tab')}
+    ${shortcut('SQL suggestions', 'Ctrl', 'Space')}
+    ${shortcut('Accept suggestion', 'Tab')}
+    ${shortcut('Query / records', 'Ctrl', '↑ / ↓')}
     ${shortcut('Browse records', '↑', '↓')}
     ${shortcut('Record actions', '→')}
   </div>

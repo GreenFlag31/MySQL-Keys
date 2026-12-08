@@ -232,6 +232,7 @@ async function loadPreview(
     type: "table-preview",
     requestId,
     page,
+    tableColumns: metadata.map(({ name }) => name),
     columns,
     rows: displayedRows,
     editRestriction,

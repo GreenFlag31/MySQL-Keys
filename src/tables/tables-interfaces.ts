@@ -39,6 +39,7 @@ export interface TablePreview {
   refreshedAt: number;
   queryDurationMs: number;
   editRestriction: string;
+  tableColumns: string[];
   columns: RecordColumn[];
   rows: { cells: (string | null)[]; json: string }[];
 }

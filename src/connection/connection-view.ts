@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Uri, type Webview } from 'vscode';
 import { environmentDialog } from '../environments/environment-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
@@ -12,13 +13,14 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
   const environmentStylesheet = webview.asWebviewUri(Uri.joinPath(environmentStyles, 'environment-styles.css'));
   const tableStylesheet = webview.asWebviewUri(Uri.joinPath(tableStyles, 'tables-styles.css'));
   const script = webview.asWebviewUri(Uri.joinPath(scripts, 'connection-form.mjs'));
+  const styleNonce = randomBytes(16).toString('base64');
 
   return /* html */ `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; style-src ${webview.cspSource}; script-src ${webview.cspSource}; img-src ${webview.cspSource};">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; style-src ${webview.cspSource} 'nonce-${styleNonce}'; script-src ${webview.cspSource}; img-src ${webview.cspSource};">
   <link rel="stylesheet" href="${basecoatStylesheet}">
   <link rel="stylesheet" href="${stylesheet}">
   <link rel="stylesheet" href="${environmentStylesheet}">
@@ -61,7 +63,8 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
     <p id="saved-connections-feedback" class="feedback" hidden></p>
     <fieldset id="saved-connections-controls">
       <div class="shortcut-hints saved-connections-shortcuts">
-        ${shortcut('Browse connections', 'Tab')}
+        ${shortcut('Move focus', 'Ctrl', '↑ / ↓')}
+        ${shortcut('Browse connections', '↑', '↓')}
         ${shortcut('Connect', 'Enter')}
       </div>
       <ul id="saved-connections-list" class="saved-connections-list"></ul>
@@ -84,7 +87,7 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
 ${tablesView()}
 <script defer src="${basecoatRuntime}"></script>
 <script defer src="${comboboxScript}"></script>
-<script type="module" src="${script}"></script>
+<script type="module" src="${script}" nonce="${styleNonce}"></script>
 </body>
 </html>`;
 }

@@ -189,13 +189,76 @@ body:has(.tables-screen:not([hidden])) {
   overflow-wrap: anywhere;
 }
 
-.records-query .textarea {
+#records-sql {
   flex: 1;
   min-inline-size: 0;
+  font: 0.8125rem/1.125rem var(--table-mono);
+}
+
+#records-sql > .textarea {
+  inline-size: 100%;
   min-block-size: 2rem;
   padding-block: 0.375rem;
   resize: vertical;
-  font: 0.8125rem/1.125rem var(--table-mono);
+  font: inherit;
+}
+
+#records-sql .cm-editor {
+  min-block-size: 2rem;
+  max-block-size: 12rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--vscode-input-background, Field);
+  color: var(--vscode-input-foreground, FieldText);
+}
+
+#records-sql .cm-editor.cm-focused {
+  outline: 1px solid var(--ring);
+  outline-offset: -1px;
+}
+
+#records-sql :is(.cm-scroller, .cm-tooltip-autocomplete > ul) {
+  font: inherit;
+}
+
+#records-sql .cm-content {
+  padding: 0.375rem;
+  caret-color: currentColor;
+}
+
+#records-sql .cm-placeholder {
+  color: var(--vscode-input-placeholderForeground, GrayText);
+}
+
+#records-sql .cm-tooltip-autocomplete {
+  border-color: var(--vscode-editorSuggestWidget-border, var(--border));
+  background: var(--vscode-editorSuggestWidget-background, var(--card));
+  color: var(--vscode-editorSuggestWidget-foreground, var(--foreground));
+}
+
+#records-sql .cm-tooltip-autocomplete li[aria-selected] {
+  background: var(--vscode-editorSuggestWidget-selectedBackground, var(--accent));
+  color: var(--vscode-editorSuggestWidget-selectedForeground, var(--accent-foreground));
+}
+
+#records-sql .sql-keyword {
+  color: light-dark(#0000a0, #c586c0);
+}
+
+#records-sql .sql-string {
+  color: light-dark(#a31515, #ce9178);
+}
+
+#records-sql .sql-number {
+  color: light-dark(#098658, #b5cea8);
+}
+
+#records-sql .sql-type {
+  color: light-dark(#267f99, #4ec9b0);
+}
+
+#records-sql .sql-comment {
+  color: light-dark(#386c2f, #8aaa79);
 }
 
 .records-run-icon {

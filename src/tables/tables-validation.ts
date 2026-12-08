@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { maxQueryLength } from './tables-limits.js';
 
 export const maxPreviewPage = 100_000_000;
 
@@ -23,7 +24,7 @@ export const tablesRequestSchemas = {
     database: identifier,
     table: identifier,
     page,
-    sql: z.string().trim().max(100_000).refine(sql => !sql.includes('\0')),
+    sql: z.string().trim().max(maxQueryLength).refine(sql => !sql.includes('\0')),
   }),
   'edit-record': z.strictObject({
     type: z.literal('edit-record'),

@@ -27,7 +27,7 @@ export function tablesView(): string {
     <div class="tables-search">
       <input id="tables-search" class="input" type="search" placeholder="Search tables…" spellcheck="false" disabled>
       <div class="shortcut-hints tables-search-hints">
-        ${shortcut('Switch field', 'Tab')}
+        ${shortcut('Move focus', 'Ctrl', '↑ / ↓')}
         ${shortcut('Browse', '↑', '↓')}
         ${shortcut('Select', 'Enter')}
       </div>
