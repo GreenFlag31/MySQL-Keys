@@ -391,10 +391,10 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     if (result && !add.disabled) dialogs.openEditor(result);
   });
   remove.addEventListener('click', () => {
-    if (remove.disabled) return;
+    if (!result || remove.disabled) return;
 
     const selection = rowCheckboxes.flatMap((checkbox, index) => checkbox.checked ? [index] : []);
-    dialogs.openDelete(selection);
+    dialogs.openDelete(result, selection);
   });
   rows.addEventListener('change', updateRecordActions);
   rows.addEventListener('click', event => {

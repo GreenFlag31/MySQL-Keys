@@ -40,6 +40,7 @@ export interface RecordColumn {
 
 export interface InsertColumn extends Pick<RecordColumn, 'name' | 'type' | 'nullable'> {
   optional: boolean;
+  defaultsToNull: boolean;
 }
 
 export interface TablePreview {
@@ -55,7 +56,7 @@ export interface TablePreview {
   insertColumns: InsertColumn[];
   tableColumns: string[];
   columns: RecordColumn[];
-  rows: { cells: (string | null)[]; json: string }[];
+  rows: { cells: (string | null)[]; json: string; primaryKey: string[] }[];
 }
 
 export interface DatabaseRow extends RowDataPacket {

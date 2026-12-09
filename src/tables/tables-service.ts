@@ -192,49 +192,22 @@ async function listTables(connection: Connection, database: string): Promise<Tab
 
 async function loadPreview(
   connection: Connection,
-  { requestId, database, table, page: requestedPage, sql }: PreviewRequest,
+  request: PreviewRequest,
 ) {
+  const { requestId, database, table, sql } = request;
   // `sales.eu`.`orders` cible bien une base nommée « sales.eu ».
   const tableName = `${escapeId(database, true)}.${escapeId(table, true)}`;
-  // La webview envoie une chaîne vide pour ouvrir les résultats par défaut de la table.
-  const isDefaultQuery = sql === "";
-  const customSql = sql.replace(/;$/, "");
   const metadata = await listColumns(connection, database, table);
-  if (!isDefaultQuery) await connection.query(`USE ${escapeId(database, true)}`);
-  const source = isDefaultQuery ? tableName : `(\n${customSql}\n) AS records`;
-
   const columnsByName = new Map(metadata.map((column) => [column.name, column]));
   const keyColumns = metadata
     .filter((column) => column.primaryPosition !== null)
     .sort((first, second) => Number(first.primaryPosition) - Number(second.primaryPosition));
-  const order =
-    isDefaultQuery && keyColumns.length
-      ? ` ORDER BY ${keyColumns.map((column) => escapeId(column.name, true)).join(", ")}`
-      : "";
 
-  const page = requestedPage === "last" ? await findLastPage(connection, source) : requestedPage;
-  const offset = page * PAGE_SIZE;
-
-  // La ligne supplémentaire indique si une page suivante existe.
-  const startedAt = performance.now();
-  const [records, fields] = await connection.execute<RowDataPacket[][]>({
-    sql: `SELECT * FROM ${source}${order} LIMIT ${PAGE_SIZE + 1} OFFSET ${offset}`,
-    rowsAsArray: true,
-    jsonStrings: true,
-  });
-  const queryDurationMs = performance.now() - startedAt;
-  const refreshedAt = Date.now();
-  const hasNext = records.length > PAGE_SIZE;
-
-  // Seule la dernière page du SELECT par défaut permet de déduire le total de la table.
-  // Une page vide après la première peut dépasser la fin.
-  const tableTotalRows =
-    isDefaultQuery && !hasNext && (offset === 0 || records.length > 0)
-      ? String(offset + records.length)
-      : await countRecords(connection, tableName);
-
-  const selectsTableRows =
-    isDefaultQuery || (await usesOpenTable(connection, customSql, source, database, table, fields));
+  // La webview envoie une chaîne vide pour ouvrir les résultats par défaut de la table.
+  const preview = sql === ""
+    ? await loadDefaultRecordsPage(connection, tableName, request.page, keyColumns)
+    : await loadCustomRecordsPage(connection, tableName, request);
+  const { records, fields, page, hasNext, refreshedAt, queryDurationMs, tableTotalRows, selectsTableRows } = preview;
 
   const primaryKey = keyColumns.map(({ name }) => ({
     name,
@@ -284,6 +257,61 @@ async function loadPreview(
     editable: rowWriteRestriction ? undefined : { columns, primaryKey, rows, displayedRows },
   };
   return { reply, page: recordPage };
+}
+
+async function loadDefaultRecordsPage(
+  connection: Connection,
+  tableName: string,
+  page: PreviewRequest["page"],
+  keyColumns: ColumnRow[],
+) {
+  const order = keyColumns.length
+    ? ` ORDER BY ${keyColumns.map(({ name }) => escapeId(name, true)).join(", ")}`
+    : "";
+  const result = await queryRecordsPage(connection, tableName, page, order);
+  const { records, hasNext } = result;
+
+  // La dernière page permet de déduire le total si elle est la première ou contient des lignes.
+  const tableTotalRows = !hasNext && (result.page === 0 || records.length > 0)
+    ? String(result.page * PAGE_SIZE + records.length)
+    : await countRecords(connection, tableName);
+  return { ...result, tableTotalRows, selectsTableRows: true };
+}
+
+async function loadCustomRecordsPage(
+  connection: Connection,
+  tableName: string,
+  { database, table, page, sql }: PreviewRequest,
+) {
+  const customSql = sql.replace(/;$/, "");
+  const source = `(\n${customSql}\n) AS records`;
+  await connection.query(`USE ${escapeId(database, true)}`);
+
+  const result = await queryRecordsPage(connection, source, page);
+  const tableTotalRows = await countRecords(connection, tableName);
+  const selectsTableRows = await usesOpenTable(connection, customSql, source, database, table, result.fields);
+  return { ...result, tableTotalRows, selectsTableRows };
+}
+
+async function queryRecordsPage(
+  connection: Connection,
+  source: string,
+  requestedPage: PreviewRequest["page"],
+  order = "",
+) {
+  const page = requestedPage === "last" ? await findLastPage(connection, source) : requestedPage;
+  const offset = page * PAGE_SIZE;
+
+  // La ligne supplémentaire indique si une page suivante existe.
+  const startedAt = performance.now();
+  const [records, fields] = await connection.execute<RowDataPacket[][]>({
+    sql: `SELECT * FROM ${source}${order} LIMIT ${PAGE_SIZE + 1} OFFSET ${offset}`,
+    rowsAsArray: true,
+    jsonStrings: true,
+  });
+  const queryDurationMs = performance.now() - startedAt;
+  const refreshedAt = Date.now();
+  return { records, fields, page, hasNext: records.length > PAGE_SIZE, refreshedAt, queryDurationMs };
 }
 
 async function describeQuery(connection: Connection, sql: string): Promise<FieldPacket[]> {
@@ -406,7 +434,14 @@ function describeInsert(metadata: ColumnRow[], isInnoDB: boolean) {
       };
     }
 
-    columns.push({ name: column.name, type: column.type, nullable, optional });
+    columns.push({
+      name: column.name,
+      type: column.type,
+      nullable,
+      optional,
+      // MySQL renvoie aussi COLUMN_DEFAULT = NULL pour une colonne obligatoire sans défaut.
+      defaultsToNull: nullable && column.defaultValue === null,
+    });
   }
 
   return { columns, restriction: "" };
@@ -454,16 +489,22 @@ function displayRecord(
     return typeof value === "object" ? JSON.stringify(value) : String(value);
   });
 
+  const primaryKey: string[] = [];
   const properties = row.map((value, index) => {
     // Conserver les nombres d'un JSON MySQL sans repasser par JSON.parse/Number.
     let json: string;
     if (typeof value === "string" && fields[index].columnType === Types.JSON) json = value;
     else if (Buffer.isBuffer(value)) json = JSON.stringify({ base64: value.toString("base64") });
     else json = JSON.stringify(typeof value === "bigint" ? String(value) : value);
-    return `  ${JSON.stringify(columns[index].name)}: ${json}`;
+    const { name, primary } = columns[index];
+    if (primary) {
+      const label = Buffer.isBuffer(value) ? `0x${value.toString("hex")}` : json;
+      primaryKey.push(`${name} = ${label}`);
+    }
+    return `  ${JSON.stringify(name)}: ${json}`;
   });
 
-  return { cells, json: `{\n${properties.join(",\n")}\n}` };
+  return { cells, json: `{\n${properties.join(",\n")}\n}`, primaryKey };
 }
 
 async function saveRecord(
@@ -533,7 +574,8 @@ function recordKey(page: EditablePage, row: number) {
       const decimal = /^decimal\((\d+,\d+)\)/i.exec(type)?.[1];
       let parameter = "?";
       if (Buffer.isBuffer(keys[position])) parameter = "CAST(? AS BINARY)";
-      // Sans conversion explicite, un ancien MySQL peut comparer les grands nombres en flottant.
+      // Avant MySQL 8.0.22, le type d'un paramètre préparé n'était pas déduit de la colonne.
+      // Si la comparaison passe par DOUBLE, 9007199254740992 et 9007199254740993 peuvent être confondus.
       else if (/^bigint\b/i.test(type)) parameter = "CAST(? AS DECIMAL(20,0))";
       else if (decimal) parameter = `CAST(? AS DECIMAL(${decimal}))`;
 

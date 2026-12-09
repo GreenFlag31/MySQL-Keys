@@ -69,6 +69,7 @@ export function recordsView(): string {
     <div role="menu">
       <button type="button" role="menuitem" id="record-edit">✎ Edit</button>
       <button type="button" role="menuitem" id="record-view-json">{ } View as JSON</button>
+      <button type="button" role="menuitem" id="record-delete" data-variant="destructive">🗑︎ Delete</button>
     </div>
   </div>
 
@@ -94,10 +95,9 @@ export function recordsView(): string {
       <footer>
         <p id="record-edit-status" class="feedback" hidden></p>
         <button type="button" class="btn" data-variant="outline" id="record-edit-cancel">Cancel ${shortcutKeys('Esc')}</button>
-        <button type="submit" class="btn" id="record-save" title="Enter in a single-line field · Ctrl+Enter from any field">
+        <button type="submit" class="btn" id="record-save">
           <span id="record-save-label">Save changes</span>
-          <span class="record-save-shortcut">${shortcutKeys('Enter')}</span>
-          <span class="record-save-shortcut-multiline">${shortcutKeys('Ctrl', 'Enter')}</span>
+          ${shortcutKeys('Ctrl', 'Enter')}
         </button>
       </footer>
     </form>
@@ -106,13 +106,14 @@ export function recordsView(): string {
   <dialog id="record-delete-dialog" class="dialog record-dialog">
     <form id="record-delete-form">
       <header>
-        <h2>Delete selected records</h2>
+        <h2 id="record-delete-title">Delete selected records</h2>
         <p id="record-delete-target"></p>
+        <p id="record-delete-key" hidden><code></code></p>
       </header>
       <footer>
         <p id="record-delete-status" class="feedback" hidden></p>
         <button type="button" class="btn" data-variant="outline" id="record-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
-        <button type="submit" class="btn" data-variant="destructive" id="record-delete-confirm">Delete</button>
+        <button type="submit" class="btn" data-variant="destructive" id="record-delete-confirm">Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
       </footer>
     </form>
   </dialog>
