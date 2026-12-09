@@ -548,11 +548,14 @@ fieldset {
 
   .connection-logo {
     position: relative;
-    inline-size: 64%;
-    aspect-ratio: 224 / 176;
+    inline-size: 56%;
+    aspect-ratio: 1;
     margin-block-start: 4%;
-    /* Le masque conserve les transparences du SVG et applique l'accent du thème. */
-    background: var(--ring);
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--ring) 75%, transparent),
+      color-mix(in srgb, var(--ring) 35%, transparent)
+    );
     mask: url("./connection-logo.svg") center / contain no-repeat;
   }
 }

@@ -1,29 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 176" fill="none" color="#2184c8">
-  <defs>
-    <linearGradient id="body">
-      <stop stop-color="currentColor" stop-opacity=".10"/>
-      <stop offset=".36" stop-color="currentColor" stop-opacity=".20"/>
-      <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="lid" x2="0" y2="100%">
-      <stop stop-color="currentColor" stop-opacity=".30"/>
-      <stop offset="1" stop-color="currentColor" stop-opacity=".10"/>
-    </linearGradient>
-    <mask id="badge-clearance" x="0" y="0" width="224" height="176" maskUnits="userSpaceOnUse">
-      <rect width="224" height="176" fill="white"/>
-      <circle cx="185" cy="139" r="34" fill="black"/>
-    </mask>
-  </defs>
-
-  <g mask="url(#badge-clearance)">
-    <path d="M5 31a98 26 0 0 0 196 0v115a98 26 0 0 1-196 0Z" fill="url(#body)"/>
-    <ellipse cx="103" cy="31" rx="98" ry="26" fill="url(#lid)" stroke="currentColor" stroke-opacity=".68" stroke-width="1.25"/>
-    <path d="M5 31v115a98 26 0 0 0 196 0V31M5 69a98 26 0 0 0 196 0M5 108a98 26 0 0 0 196 0"
-      stroke="currentColor" stroke-opacity=".68" stroke-width="1.25"/>
-    <path d="M36 67h13m-13 39h13m-13 39h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="9" cy="5" rx="6.5" ry="2.75"/>
+    <path d="M2.5 5v11c0 1.52 2.91 2.75 6.5 2.75M15.5 5v4.25M2.5 10.5c0 1.52 2.91 2.75 6.5 2.75 1.08 0 2.1-.11 3-.3"/>
+    <circle cx="18.25" cy="13.75" r="3.25"/>
+    <path d="m15.95 16.05-5.7 5.7m2-2 2 2m.25-4.25 1.5 1.5"/>
   </g>
-
-  <circle cx="185" cy="139" r="29" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-opacity=".68" stroke-width="1.25"/>
-  <path d="M177 132h16v8a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-8Zm4 0v-7m8 7v-7m-4 21v7"
-    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

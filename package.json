@@ -31,6 +31,30 @@
         "key": "ctrl+alt+n",
         "when": "activeWebviewPanelId == mysqlConnection"
       }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "mysqlConnection",
+          "title": "MySQL",
+          "icon": "src/connection/connection-logo.svg"
+        }
+      ]
+    },
+    "views": {
+      "mysqlConnection": [
+        {
+          "id": "mysqlConnection.connections",
+          "name": "Connections",
+          "icon": "src/connection/connection-logo.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "mysqlConnection.connections",
+        "contents": "A lightweight MySQL client for Visual Studio Code with keyboard shortcuts and a single-panel overview.\n[Open Connection](command:mysqlConnection.open)"
+      }
     ]
   },
   "scripts": {

@@ -102,9 +102,9 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   }
 
   function updateQuerySchema(): void {
-    if (!editor || !target) return;
+    if (!target) return;
 
-    editor.setSchema(target.database, target.table, tableNames, result?.tableColumns ?? []);
+    editor?.setSchema(target.database, target.table, tableNames, result?.tableColumns ?? []);
   }
 
   async function loadQueryEditor(): Promise<void> {
