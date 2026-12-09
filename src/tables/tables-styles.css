@@ -189,6 +189,16 @@ body:has(.tables-screen:not([hidden])) {
   overflow-wrap: anywhere;
 }
 
+.records-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.records-actions .btn:disabled {
+  pointer-events: auto;
+}
+
 #records-sql {
   flex: 1;
   min-inline-size: 0;
@@ -352,6 +362,42 @@ body:has(.tables-screen:not([hidden])) {
   vertical-align: top;
 }
 
+.tables-preview-grid .record-selection {
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: 1%;
+  min-inline-size: 0;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.tables-preview-grid th.record-selection {
+  z-index: 3;
+}
+
+.tables-preview-grid td.record-selection {
+  z-index: 1;
+  background: var(--background);
+}
+
+.record-checkbox {
+  appearance: auto;
+  accent-color: var(--primary);
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.record-checkbox:disabled {
+  cursor: default;
+}
+
+.tables-preview-grid tbody tr:has(.record-checkbox:checked),
+.tables-preview-grid tbody tr:has(.record-checkbox:checked) .record-selection {
+  background: var(--accent);
+}
+
 .record-column-name,
 .tables-preview-grid th small {
   display: block;
@@ -438,12 +484,13 @@ body:has(.tables-screen:not([hidden])) {
   overflow: auto;
 }
 
-#record-editor:has(textarea:focus) .record-save-shortcut,
-#record-editor:not(:has(textarea:focus)) .record-save-shortcut-multiline {
+#record-editor:has(:is(textarea, select):focus) .record-save-shortcut,
+#record-editor:not(:has(:is(textarea, select):focus)) .record-save-shortcut-multiline {
   display: none;
 }
 
-#record-edit-target {
+#record-edit-target,
+#record-delete-target {
   overflow-wrap: anywhere;
 }
 
@@ -486,7 +533,19 @@ body:has(.tables-screen:not([hidden])) {
   overflow-wrap: anywhere;
 }
 
+.record-insert-value {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.record-insert-value > select {
+  flex: none;
+  inline-size: 8rem;
+}
+
 #record-copy-status,
-#record-edit-status {
+#record-edit-status,
+#record-delete-status {
   margin-inline-end: auto;
 }

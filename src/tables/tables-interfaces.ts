@@ -7,12 +7,20 @@ type RequestSchemas = typeof tablesRequestSchemas;
 export type TablesRequest = output<RequestSchemas[keyof RequestSchemas]>;
 export type PreviewRequest = output<RequestSchemas['preview-table']>;
 export type EditRecordRequest = output<RequestSchemas['edit-record']>;
+export type InsertRecordRequest = output<RequestSchemas['insert-record']>;
+export type DeleteRecordsRequest = output<RequestSchemas['delete-records']>;
+
+export type RecordMutation =
+  | Omit<EditRecordRequest, 'requestId' | 'previewId'>
+  | Omit<InsertRecordRequest, 'requestId' | 'previewId'>
+  | Omit<DeleteRecordsRequest, 'requestId' | 'previewId'>;
 
 export type TablesReply =
   | TablePreview
   | { type: 'databases-loaded'; requestId: number; databases: string[] }
   | { type: 'tables-loaded'; requestId: number; tables: TableSummary[] }
   | { type: 'record-saved'; requestId: number }
+  | { type: 'records-deleted'; requestId: number }
   | { type: 'tables-error'; requestId: number; text: string };
 
 export interface TableSummary {
@@ -30,6 +38,10 @@ export interface RecordColumn {
   nullable: boolean;
 }
 
+export interface InsertColumn extends Pick<RecordColumn, 'name' | 'type' | 'nullable'> {
+  optional: boolean;
+}
+
 export interface TablePreview {
   type: 'table-preview';
   requestId: number;
@@ -38,7 +50,9 @@ export interface TablePreview {
   tableTotalRows: string | null;
   refreshedAt: number;
   queryDurationMs: number;
-  editRestriction: string;
+  rowWriteRestriction: string;
+  insertRestriction: string;
+  insertColumns: InsertColumn[];
   tableColumns: string[];
   columns: RecordColumn[];
   rows: { cells: (string | null)[]; json: string }[];
@@ -63,6 +77,7 @@ export interface ColumnRow extends RowDataPacket {
   name: string;
   type: string;
   nullable: 'YES' | 'NO';
+  defaultValue: string | null;
   extra: string;
   primaryPosition: number | null;
   engine: string | null;
@@ -71,10 +86,15 @@ export interface ColumnRow extends RowDataPacket {
 export type MySqlValue = string | number | Buffer | null | bigint | object;
 
 export interface EditablePage {
-  requestId: number;
-  tableName: string;
   columns: RecordColumn[];
   primaryKey: { name: string; index: number }[];
   rows: MySqlValue[][];
   displayedRows: TablePreview['rows'];
+}
+
+export interface RecordPage {
+  requestId: number;
+  tableName: string;
+  insertColumns?: InsertColumn[];
+  editable?: EditablePage;
 }

@@ -317,6 +317,8 @@ export function openConnectionPanel(
       case "list-tables":
       case "preview-table":
       case "edit-record":
+      case "insert-record":
+      case "delete-records":
         return showTableData(request.data);
       case "copy-json":
         return env.clipboard.writeText(request.data.text).then(

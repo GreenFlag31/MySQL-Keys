@@ -11,19 +11,21 @@ import type {
   DatabaseRow,
   EditRecordRequest,
   EditablePage,
+  InsertColumn,
+  InsertRecordRequest,
   MySqlValue,
   PreviewRequest,
   RecordColumn,
   RecordCountRow,
+  RecordPage,
   TablePreview,
   TableRow,
   TableSummary,
   TablesReply,
   TablesRequest,
 } from "./tables-interfaces";
-import { MAX_PREVIEW_PAGE } from "./tables-validation";
+import { MAX_PREVIEW_PAGE, RECORDS_PAGE_SIZE as PAGE_SIZE } from "./tables-validation";
 
-const PAGE_SIZE = 50;
 const BINARY_TYPES = new Set([
   "binary",
   "varbinary",
@@ -62,7 +64,7 @@ const STRING_TYPES = new Map<number, [text: string, binary: string]>([
 
 export function createTablesSession(connection: Connection, isReadOnly: () => boolean) {
   let queue: Promise<unknown> = Promise.resolve();
-  let editablePage: EditablePage | undefined;
+  let recordPage: RecordPage | undefined;
 
   async function run(request: TablesRequest): Promise<TablesReply> {
     const { requestId } = request;
@@ -83,27 +85,48 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
           };
         }
         case "list-tables":
-          editablePage = undefined;
+          recordPage = undefined;
           return {
             type: "tables-loaded",
             requestId,
             tables: await listTables(connection, request.database),
           };
         case "preview-table": {
-          const { reply, editable } = isReadOnly()
+          const { reply, page } = isReadOnly()
             ? await loadReadOnlyPreview(connection, request)
             : await loadPreview(connection, request);
-          editablePage = editable;
+          recordPage = page;
           return reply;
         }
         case "edit-record":
+        case "insert-record":
+        case "delete-records": {
           if (isReadOnly()) throw new Error("This environment is read-only.");
-          if (editablePage?.requestId !== request.previewId) {
-            throw new Error("Reload the page before editing this record.");
+          if (recordPage?.requestId !== request.previewId) {
+            throw new Error("Reload the page before changing records.");
           }
-          await saveRecord(connection, editablePage, request);
-          editablePage = undefined;
-          return { type: "record-saved", requestId };
+
+          const { tableName, editable, insertColumns } = recordPage;
+          if (request.type === "insert-record") {
+            if (!insertColumns) {
+              throw new Error("Records cannot be added to this table with the form.");
+            }
+            await insertRecord(connection, tableName, insertColumns, request.values);
+          } else {
+            if (!editable) {
+              throw new Error("Records in these results cannot be changed.");
+            }
+            if (request.type === "edit-record") {
+              await saveRecord(connection, tableName, editable, request);
+            } else await deleteRecords(connection, tableName, editable, request.rows);
+          }
+
+          recordPage = undefined;
+          return {
+            type: request.type === "delete-records" ? "records-deleted" : "record-saved",
+            requestId,
+          };
+        }
       }
     } catch (error) {
       const text = error instanceof Error ? error.message : "MySQL request failed.";
@@ -184,9 +207,10 @@ async function loadPreview(
   const keyColumns = metadata
     .filter((column) => column.primaryPosition !== null)
     .sort((first, second) => Number(first.primaryPosition) - Number(second.primaryPosition));
-  const order = isDefaultQuery && keyColumns.length
-    ? ` ORDER BY ${keyColumns.map((column) => escapeId(column.name, true)).join(", ")}`
-    : "";
+  const order =
+    isDefaultQuery && keyColumns.length
+      ? ` ORDER BY ${keyColumns.map((column) => escapeId(column.name, true)).join(", ")}`
+      : "";
 
   const page = requestedPage === "last" ? await findLastPage(connection, source) : requestedPage;
   const offset = page * PAGE_SIZE;
@@ -210,21 +234,31 @@ async function loadPreview(
       : await countRecords(connection, tableName);
 
   const selectsTableRows =
-    isDefaultQuery || await usesOpenTable(connection, customSql, source, database, table, fields);
+    isDefaultQuery || (await usesOpenTable(connection, customSql, source, database, table, fields));
 
   const primaryKey = keyColumns.map(({ name }) => ({
     name,
     index: fields.findIndex((field) => field.name === name),
   }));
-  let editRestriction = "";
+  const isInnoDB = metadata[0]?.engine === "InnoDB";
+  let rowWriteRestriction = "";
   if (!selectsTableRows)
-    editRestriction = "Editing requires columns from a single row of the open table.";
+    rowWriteRestriction = "The results must contain columns from a single row of the open table.";
   else if (!primaryKey.length || primaryKey.some((key) => key.index < 0))
-    editRestriction = "Editing requires a visible primary key.";
-  else if (metadata[0]?.engine !== "InnoDB") editRestriction = "Editing requires an InnoDB table.";
+    rowWriteRestriction = "A visible primary key is required.";
+  else if (!isInnoDB) rowWriteRestriction = "An InnoDB table is required.";
+
+  const { columns: insertColumns, restriction: insertRestriction } = describeInsert(
+    metadata,
+    isInnoDB,
+  );
 
   const columns = fields.map((field) =>
-    describeColumn(field, selectsTableRows ? columnsByName.get(field.name) : undefined, !editRestriction),
+    describeColumn(
+      field,
+      selectsTableRows ? columnsByName.get(field.name) : undefined,
+      !rowWriteRestriction,
+    ),
   );
   const rows = records.slice(0, PAGE_SIZE) as MySqlValue[][];
   const displayedRows = rows.map((row) => displayRecord(row, columns, fields));
@@ -235,28 +269,26 @@ async function loadPreview(
     tableColumns: metadata.map(({ name }) => name),
     columns,
     rows: displayedRows,
-    editRestriction,
+    rowWriteRestriction,
+    insertRestriction,
+    insertColumns,
     hasNext,
     tableTotalRows,
     refreshedAt,
     queryDurationMs,
   };
-  const editable: EditablePage | undefined = editRestriction
-    ? undefined
-    : {
-        requestId,
-        tableName,
-        columns,
-        primaryKey,
-        rows,
-        displayedRows,
-      };
-  return { reply, editable };
+  const recordPage: RecordPage = {
+    requestId,
+    tableName,
+    insertColumns: insertRestriction ? undefined : insertColumns,
+    editable: rowWriteRestriction ? undefined : { columns, primaryKey, rows, displayedRows },
+  };
+  return { reply, page: recordPage };
 }
 
 async function describeQuery(connection: Connection, sql: string): Promise<FieldPacket[]> {
   try {
-    const prepared = await connection.prepare(sql) as PreparedStatementInfo & {
+    const prepared = (await connection.prepare(sql)) as PreparedStatementInfo & {
       statement?: { columns: FieldPacket[] };
     };
     const columns = prepared.statement?.columns ?? [];
@@ -278,17 +310,26 @@ async function usesOpenTable(
   // Le SELECT d'origine distingue les alias d'une auto-jointure.
   const originalFields = await describeQuery(connection, sql);
   if (originalFields.length !== fields.length) return false;
-  if (!originalFields.every((field, index) =>
-    field.schema === database &&
-    field.orgTable === table &&
-    field.table === originalFields[0].table &&
-    field.orgName === fields[index].name,
-  )) return false;
+  if (
+    !originalFields.every(
+      (field, index) =>
+        field.schema === database &&
+        field.orgTable === table &&
+        field.table === originalFields[0].table &&
+        field.orgName === fields[index].name,
+    )
+  )
+    return false;
 
   // La requête est seulement préparée pour vérifier le nom réel de la table derrière un alias.
-  const baseFields = await describeQuery(connection, `SELECT /*+ NO_MERGE(records) */ * FROM ${source}`);
-  return baseFields.length === fields.length &&
-    baseFields.every((field) => field.schema === database && field.orgTable === table);
+  const baseFields = await describeQuery(
+    connection,
+    `SELECT /*+ NO_MERGE(records) */ * FROM ${source}`,
+  );
+  return (
+    baseFields.length === fields.length &&
+    baseFields.every((field) => field.schema === database && field.orgTable === table)
+  );
 }
 
 async function findLastPage(connection: Connection, source: string): Promise<number> {
@@ -326,7 +367,8 @@ async function listColumns(
   const [rows] = await connection.execute<ColumnRow[]>(
     `
     SELECT c.COLUMN_NAME AS name, c.COLUMN_TYPE AS type, c.IS_NULLABLE AS nullable,
-           c.EXTRA AS extra, k.ORDINAL_POSITION AS primaryPosition, t.ENGINE AS engine
+           c.COLUMN_DEFAULT AS defaultValue, c.EXTRA AS extra,
+           k.ORDINAL_POSITION AS primaryPosition, t.ENGINE AS engine
     FROM INFORMATION_SCHEMA.COLUMNS c
     JOIN INFORMATION_SCHEMA.TABLES t
       ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME
@@ -334,10 +376,40 @@ async function listColumns(
       ON k.TABLE_SCHEMA = c.TABLE_SCHEMA AND k.TABLE_NAME = c.TABLE_NAME
      AND k.COLUMN_NAME = c.COLUMN_NAME AND k.CONSTRAINT_NAME = 'PRIMARY'
     WHERE c.TABLE_SCHEMA = ? AND c.TABLE_NAME = ?
+    ORDER BY c.ORDINAL_POSITION
   `,
     [database, table],
   );
   return rows;
+}
+
+function describeInsert(metadata: ColumnRow[], isInnoDB: boolean) {
+  const columns: InsertColumn[] = [];
+  if (!isInnoDB) {
+    return { columns, restriction: "Adding records requires an InnoDB table." };
+  }
+
+  // Le formulaire suit la table, même si le SELECT courant affiche d'autres colonnes.
+  for (const column of metadata) {
+    if (/\b(?:VIRTUAL|STORED) GENERATED\b/.test(column.extra)) continue;
+
+    const nullable = column.nullable === "YES";
+    const optional =
+      nullable || column.defaultValue !== null || column.extra.includes("auto_increment");
+    const baseType = column.type.split(/[ (]/, 1)[0].toLowerCase();
+    if (BINARY_TYPES.has(baseType)) {
+      if (optional) continue;
+
+      return {
+        columns: [],
+        restriction: `The required column "${column.name}" cannot be entered in the form.`,
+      };
+    }
+
+    columns.push({ name: column.name, type: column.type, nullable, optional });
+  }
+
+  return { columns, restriction: "" };
 }
 
 function describeColumn(
@@ -396,6 +468,7 @@ function displayRecord(
 
 async function saveRecord(
   connection: Connection,
+  tableName: string,
   page: EditablePage,
   { row, changes }: EditRecordRequest,
 ): Promise<void> {
@@ -418,20 +491,14 @@ async function saveRecord(
 
   if (!assignments.length) return;
 
-  const keys = page.primaryKey.map((key) => record[key.index] as string | number | Buffer);
-  const where = page.primaryKey
-    .map(
-      ({ name }, index) =>
-        `${escapeId(name, true)} = ${Buffer.isBuffer(keys[index]) ? "CAST(? AS BINARY)" : "?"}`,
-    )
-    .join(" AND ");
+  const { where, keys } = recordKey(page, row);
 
   await connection.beginTransaction();
   try {
     // Relire les colonnes affichées dans le même ordre, y compris si le SELECT n'en montre qu'une partie.
     const selectedColumns = page.columns.map(({ name }) => escapeId(name, true)).join(", ");
     const [current] = await connection.execute<RowDataPacket[][]>({
-      sql: `SELECT ${selectedColumns} FROM ${page.tableName} WHERE ${where} LIMIT 2 FOR UPDATE`,
+      sql: `SELECT ${selectedColumns} FROM ${tableName} WHERE ${where} LIMIT 2 FOR UPDATE`,
       rowsAsArray: true,
       jsonStrings: true,
       values: keys,
@@ -442,7 +509,7 @@ async function saveRecord(
     }
 
     const [result] = await connection.execute<ResultSetHeader>(
-      `UPDATE ${page.tableName} SET ${assignments.join(", ")} WHERE ${where} LIMIT 1`,
+      `UPDATE ${tableName} SET ${assignments.join(", ")} WHERE ${where} LIMIT 1`,
       [...values, ...keys],
     );
 
@@ -453,4 +520,79 @@ async function saveRecord(
     await connection.rollback();
     throw error;
   }
+}
+
+function recordKey(page: EditablePage, row: number) {
+  const record = page.rows[row];
+  if (!record) throw new Error("This record is no longer available.");
+
+  const keys = page.primaryKey.map(({ index }) => record[index] as string | number | Buffer);
+  const where = page.primaryKey
+    .map(({ name, index }, position) => {
+      const type = page.columns[index].type;
+      const decimal = /^decimal\((\d+,\d+)\)/i.exec(type)?.[1];
+      let parameter = "?";
+      if (Buffer.isBuffer(keys[position])) parameter = "CAST(? AS BINARY)";
+      // Sans conversion explicite, un ancien MySQL peut comparer les grands nombres en flottant.
+      else if (/^bigint\b/i.test(type)) parameter = "CAST(? AS DECIMAL(20,0))";
+      else if (decimal) parameter = `CAST(? AS DECIMAL(${decimal}))`;
+
+      return `${escapeId(name, true)} = ${parameter}`;
+    })
+    .join(" AND ");
+
+  return { keys, where };
+}
+
+async function insertRecord(
+  connection: Connection,
+  tableName: string,
+  columns: InsertColumn[],
+  entries: InsertRecordRequest["values"],
+): Promise<void> {
+  const inputs = new Map<number, string | null>();
+  for (const { column, value } of entries) {
+    const definition = columns[column];
+    if (!definition || inputs.has(column) || (value === null && !definition.nullable)) {
+      throw new Error("One of these values cannot be inserted.");
+    }
+    inputs.set(column, value);
+  }
+
+  const missing = columns.find((column, index) => !column.optional && !inputs.has(index));
+  if (missing) throw new Error(`Enter a value for "${missing.name}".`);
+
+  const names = [...inputs.keys()].map((index) => escapeId(columns[index].name, true));
+  const values = [...inputs.values()];
+  const placeholders = values.map(() => "?").join(", ");
+
+  await connection.beginTransaction();
+  try {
+    // Avec des listes vides, MySQL insère une ligne avec les valeurs par défaut de la table.
+    const [result] = await connection.execute<ResultSetHeader>(
+      `INSERT INTO ${tableName} (${names.join(", ")}) VALUES (${placeholders})`,
+      values,
+    );
+    if (result.warningStatus)
+      throw new Error("MySQL could not insert this record without a warning.");
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  }
+}
+
+async function deleteRecords(
+  connection: Connection,
+  tableName: string,
+  page: EditablePage,
+  rows: number[],
+): Promise<void> {
+  const records = [...new Set(rows)].map((row) => recordKey(page, row));
+  // Les parenthèses gardent chaque tuple de clé composite intact, par exemple (a = 1 AND b = 2).
+  const where = records.map((record) => `(${record.where})`).join(" OR ");
+  await connection.execute(
+    `DELETE FROM ${tableName} WHERE ${where}`,
+    records.flatMap((record) => record.keys),
+  );
 }

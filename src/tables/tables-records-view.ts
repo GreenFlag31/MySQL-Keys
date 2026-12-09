@@ -11,6 +11,12 @@ export function recordsView(): string {
     <code id="tables-preview-database"></code>
     <span>/</span>
     <h1 id="tables-preview-title"></h1>
+    <div class="records-actions">
+      <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-add" disabled>＋ Add record</button>
+      <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-delete" disabled>
+        🗑︎ Delete selected <span id="records-selected-count" hidden></span>
+      </button>
+    </div>
   </div>
 
   <form id="records-query" class="records-query">
@@ -81,18 +87,32 @@ export function recordsView(): string {
   <dialog id="record-editor" class="dialog record-dialog">
     <form id="record-edit-form">
       <header>
-        <h2>Edit record</h2>
+        <h2 id="record-editor-title">Edit record</h2>
         <p id="record-edit-target"></p>
       </header>
       <section id="record-edit-fields" class="scrollbar scrollbar-thin"></section>
       <footer>
         <p id="record-edit-status" class="feedback" hidden></p>
         <button type="button" class="btn" data-variant="outline" id="record-edit-cancel">Cancel ${shortcutKeys('Esc')}</button>
-        <button type="submit" class="btn" id="record-save" title="Enter in a single-line field · Ctrl+Enter to save from any field">
-          Save changes
+        <button type="submit" class="btn" id="record-save" title="Enter in a single-line field · Ctrl+Enter from any field">
+          <span id="record-save-label">Save changes</span>
           <span class="record-save-shortcut">${shortcutKeys('Enter')}</span>
           <span class="record-save-shortcut-multiline">${shortcutKeys('Ctrl', 'Enter')}</span>
         </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="record-delete-dialog" class="dialog record-dialog">
+    <form id="record-delete-form">
+      <header>
+        <h2>Delete selected records</h2>
+        <p id="record-delete-target"></p>
+      </header>
+      <footer>
+        <p id="record-delete-status" class="feedback" hidden></p>
+        <button type="button" class="btn" data-variant="outline" id="record-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
+        <button type="submit" class="btn" data-variant="destructive" id="record-delete-confirm">Delete</button>
       </footer>
     </form>
   </dialog>

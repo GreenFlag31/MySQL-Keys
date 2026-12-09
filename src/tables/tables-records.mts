@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 
-import type { PreviewRequest, TablePreview, TablesReply, TablesRequest, TableSummary } from './tables-interfaces.js';
+import type { PreviewRequest, RecordMutation, TablePreview, TablesReply, TablesRequest, TableSummary } from './tables-interfaces.js';
 import { updateStatus } from './tables-feedback.mjs';
 import { initializeRecordDialogs } from './tables-record-dialogs.mjs';
 import type { createSqlEditor } from './tables-sql-editor.mjs';
@@ -14,6 +14,10 @@ const SECONDS_FORMAT = new Intl.NumberFormat(undefined, {
 });
 const RELATIVE_TIME_LIMIT_MINUTES = 60;
 
+type PendingRequest =
+  | { id: number; type: 'preview-table'; sql: string; afterDelete: boolean }
+  | { id: number; type: RecordMutation['type'] };
+
 export function initializeRecords(send: (request: TablesRequest) => void, nextRequestId: () => number, copy: (text: string) => void) {
   const screen = document.getElementById('tables-preview')!;
   const title = document.getElementById('tables-preview-title')!;
@@ -23,6 +27,9 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const fallbackQuery = queryField.querySelector('textarea')!;
   const run = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const reset = document.querySelector<HTMLButtonElement>('#records-reset-sql')!;
+  const add = document.querySelector<HTMLButtonElement>('#records-add')!;
+  const remove = document.querySelector<HTMLButtonElement>('#records-delete')!;
+  const selectedCount = document.getElementById('records-selected-count')!;
   const status = document.getElementById('tables-preview-status')!;
   const summary = document.getElementById('records-summary')!;
   const recordCount = document.getElementById('records-count')!;
@@ -46,17 +53,22 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   let tableNames: string[] = [];
   let editor: ReturnType<typeof createSqlEditor> | undefined;
   let loadingEditor = false;
-  let pending: { id: number; sql?: string } | undefined;
+  let pending: PendingRequest | undefined;
   let refreshedTimer: number | undefined;
+  let readOnly = false;
+  let needsRefresh = false;
+  let selectPage: HTMLInputElement | undefined;
+  let rowCheckboxes: HTMLInputElement[] = [];
 
   const dialogs = initializeRecordDialogs(
     copy,
-    (row, changes) => {
-      if (!result || pending) return;
+    mutation => {
+      if (!result || pending || readOnly || needsRefresh) return false;
 
-      pending = { id: nextRequestId() };
+      pending = { id: nextRequestId(), type: mutation.type };
       updateControls();
-      send({ type: 'edit-record', requestId: pending.id, previewId: result.requestId, row, changes });
+      send({ ...mutation, requestId: pending.id, previewId: result.requestId });
+      return true;
     },
     () => [connectionTitle, target?.table].filter(Boolean).join(' / '),
   );
@@ -65,7 +77,10 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     window.clearInterval(refreshedTimer);
     pending = undefined;
     result = undefined;
+    needsRefresh = false;
     target = undefined;
+    selectPage = undefined;
+    rowCheckboxes = [];
     rows.replaceChildren();
     columns.replaceChildren();
     grid.hidden = true;
@@ -124,11 +139,11 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     load(0, activeSql);
   }
 
-  function load(page: PreviewRequest['page'], sql: string): void {
+  function load(page: PreviewRequest['page'], sql: string, afterDelete = false): void {
     if (!target || pending) return;
 
     dialogs.closeMenu();
-    pending = { id: nextRequestId(), sql };
+    pending = { id: nextRequestId(), type: 'preview-table', sql, afterDelete };
     updateControls();
     if (!result) updateStatus(status, 'Loading records…');
     send({
@@ -138,7 +153,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
 
   function updateControls(): void {
     const busy = Boolean(pending);
-    const loading = pending?.sql !== undefined;
+    const loading = pending?.type === 'preview-table';
     run.disabled = busy;
     run.toggleAttribute('data-loading', loading);
     run.title = loading ? 'Loading records…' : 'Run SELECT (Ctrl+Enter)';
@@ -148,34 +163,68 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     pagination.hidden = !result;
     first.disabled = previous.disabled = busy || !result?.page;
     next.disabled = last.disabled = busy || !result?.hasNext;
+    updateRecordActions();
+  }
+
+  function updateRecordActions(): void {
+    const blocked = readOnly || needsRefresh || Boolean(pending) || !result;
+    const deletionBlocked = blocked || Boolean(result?.rowWriteRestriction);
+    const count = rowCheckboxes.filter(checkbox => checkbox.checked).length;
+
+    add.disabled = blocked || Boolean(result?.insertRestriction);
+    remove.disabled = deletionBlocked || count === 0;
+    if (selectPage) {
+      selectPage.disabled = deletionBlocked || !rowCheckboxes.length;
+      selectPage.checked = count > 0 && count === rowCheckboxes.length;
+      selectPage.indeterminate = count > 0 && count < rowCheckboxes.length;
+    }
+    for (const checkbox of rowCheckboxes) checkbox.disabled = deletionBlocked;
+
+    const restriction = readOnly ? 'This environment is read-only.' : needsRefresh ? 'Reload the results first.' : '';
+    add.title = restriction || result?.insertRestriction || 'Add one record to this table';
+    remove.title = restriction || result?.rowWriteRestriction || 'Delete the selected records on this page';
+    selectedCount.hidden = count === 0;
+    selectedCount.textContent = `(${count})`;
   }
 
   function receive(reply: TablesReply): void {
     if (reply.requestId !== pending?.id) return;
 
-    const sql = pending.sql;
+    const request = pending;
     pending = undefined;
-    updateControls();
     switch (reply.type) {
       case 'table-preview': {
-        activeSql = sql ?? '';
+        if (request.type !== 'preview-table') return;
+
+        activeSql = request.sql;
         const previousColumns = result?.tableColumns;
         result = reply;
+        needsRefresh = false;
         if (previousColumns?.length !== reply.tableColumns.length ||
             reply.tableColumns.some((name, index) => name !== previousColumns[index])) {
           updateQuerySchema();
         }
         render(reply);
         updateControls();
+        // Si la dernière page a été vidée, retrouver la dernière page qui contient des lignes.
+        if (request.afterDelete && reply.page > 0 && !reply.rows.length) load('last', activeSql);
         break;
       }
       case 'record-saved':
+        needsRefresh = true;
         dialogs.saved();
         load(result?.page ?? 0, activeSql);
         break;
+      case 'records-deleted':
+        needsRefresh = true;
+        dialogs.deleted();
+        for (const checkbox of rowCheckboxes) checkbox.checked = false;
+        load(result?.page ?? 0, activeSql, true);
+        break;
       case 'tables-error':
-        if (sql === undefined) dialogs.saveError(reply.text);
-        else updateStatus(status, reply.text, true);
+        updateControls();
+        if (request.type === 'preview-table') updateStatus(status, reply.text, true);
+        else dialogs.mutationError(request.type, reply.text);
         break;
     }
   }
@@ -183,6 +232,15 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   function render(reply: TablePreview): void {
     dialogs.closeMenu();
     const header = document.createElement('tr');
+    const pageSelection = createSelectionCell('th', 'Select all records on this page');
+    selectPage = pageSelection.checkbox;
+    selectPage.addEventListener('change', () => {
+      const checked = pageSelection.checkbox.checked;
+      for (const checkbox of rowCheckboxes) checkbox.checked = checked;
+      updateRecordActions();
+    });
+    header.append(pageSelection.cell);
+
     for (const column of reply.columns) {
       const cell = document.createElement('th');
       const name = document.createElement('span');
@@ -203,9 +261,14 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     columns.replaceChildren(header);
 
     const wasFocusedOnRow = rows.contains(document.activeElement);
-    rows.replaceChildren(...reply.rows.map(record => {
+    rowCheckboxes = [];
+    rows.replaceChildren(...reply.rows.map((record, index) => {
       const row = document.createElement('tr');
       row.tabIndex = -1;
+      const selection = createSelectionCell('td', `Select record ${index + 1}`);
+      rowCheckboxes.push(selection.checkbox);
+      row.append(selection.cell);
+
       for (const value of record.cells) {
         const cell = document.createElement('td');
         const content = document.createElement('span');
@@ -303,7 +366,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
 
     if (event.key === 'ArrowRight' && result) {
       event.preventDefault();
-      if (!event.repeat) dialogs.openMenu(result, row, Boolean(pending));
+      if (!event.repeat) dialogs.openMenu(result, row, Boolean(pending) || needsRefresh);
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
       const step = event.key === 'ArrowUp' ? -1 : 1;
@@ -324,8 +387,21 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     if (result?.hasNext) load(result.page + 1, activeSql);
   });
   last.addEventListener('click', () => load('last', activeSql));
+  add.addEventListener('click', () => {
+    if (result && !add.disabled) dialogs.openEditor(result);
+  });
+  remove.addEventListener('click', () => {
+    if (remove.disabled) return;
+
+    const selection = rowCheckboxes.flatMap((checkbox, index) => checkbox.checked ? [index] : []);
+    dialogs.openDelete(selection);
+  });
+  rows.addEventListener('change', updateRecordActions);
   rows.addEventListener('click', event => {
-    const row = (event.target as Element).closest('tr');
+    const cell = event.target as Element;
+    if (cell.closest('.record-selection')) return;
+
+    const row = cell.closest('tr');
     if (!row || !result || window.getSelection()?.toString()) return;
 
     dialogs.viewJson(result.rows[row.sectionRowIndex]);
@@ -336,7 +412,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
 
     event.preventDefault();
     event.stopPropagation();
-    dialogs.openMenu(result, row, Boolean(pending), { x: event.clientX, y: event.clientY });
+    dialogs.openMenu(result, row, Boolean(pending) || needsRefresh, { x: event.clientX, y: event.clientY });
   });
 
   return {
@@ -356,10 +432,28 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     setConnectionTitle(title: string) {
       connectionTitle = title;
     },
-    setReadOnly: dialogs.setReadOnly,
+    setReadOnly(value: boolean) {
+      readOnly = value;
+      dialogs.setReadOnly(value);
+      if (value) {
+        for (const checkbox of rowCheckboxes) checkbox.checked = false;
+      }
+      updateRecordActions();
+    },
     closeOpenMenu: dialogs.closeOpenMenu,
     copied: dialogs.copied,
   };
+}
+
+function createSelectionCell(tag: 'th' | 'td', title: string) {
+  const cell = document.createElement(tag);
+  cell.className = 'record-selection';
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.className = 'record-checkbox';
+  checkbox.title = title;
+  cell.append(checkbox);
+  return { cell, checkbox };
 }
 
 function formatRelativeAge(minutes: number): string {

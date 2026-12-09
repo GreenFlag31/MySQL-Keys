@@ -1,14 +1,14 @@
 /// <reference lib="dom" />
 
-import type { EditRecordRequest, TablePreview } from './tables-interfaces.js';
+import type { EditRecordRequest, InsertColumn, RecordMutation, TablePreview } from './tables-interfaces.js';
 import { updateStatus } from './tables-feedback.mjs';
 
-type Changes = EditRecordRequest['changes'];
+type FieldValue = EditRecordRequest['changes'][number];
 
 export function initializeRecordDialogs(
   copy: (text: string) => void,
-  save: (row: number, changes: Changes) => void,
-  getEditTarget: () => string,
+  submit: (mutation: RecordMutation) => boolean,
+  getTarget: () => string,
 ) {
   const grid = document.getElementById('tables-preview-grid')!;
   const menu = document.getElementById('record-menu')!;
@@ -20,11 +20,19 @@ export function initializeRecordDialogs(
   const copyButton = document.querySelector<HTMLButtonElement>('#record-copy')!;
   const editor = document.querySelector<HTMLDialogElement>('#record-editor')!;
   const form = document.querySelector<HTMLFormElement>('#record-edit-form')!;
+  const editorTitle = document.getElementById('record-editor-title')!;
   const editTarget = document.getElementById('record-edit-target')!;
   const fields = document.getElementById('record-edit-fields')!;
   const editStatus = document.getElementById('record-edit-status')!;
   const saveButton = document.querySelector<HTMLButtonElement>('#record-save')!;
+  const saveLabel = document.getElementById('record-save-label')!;
   const cancel = document.querySelector<HTMLButtonElement>('#record-edit-cancel')!;
+  const deleteDialog = document.querySelector<HTMLDialogElement>('#record-delete-dialog')!;
+  const deleteForm = document.querySelector<HTMLFormElement>('#record-delete-form')!;
+  const deleteTarget = document.getElementById('record-delete-target')!;
+  const deleteStatus = document.getElementById('record-delete-status')!;
+  const deleteConfirm = document.querySelector<HTMLButtonElement>('#record-delete-confirm')!;
+  const deleteCancel = document.querySelector<HTMLButtonElement>('#record-delete-cancel')!;
   let readOnly = false;
   let menuSelection: {
     result: TablePreview;
@@ -33,8 +41,9 @@ export function initializeRecordDialogs(
     scrollTop: number;
     scrollLeft: number;
   } | undefined;
-  let editedRow = 0;
-  let readChanges: (() => Changes[number] | undefined)[] = [];
+  let editedRow: number | undefined;
+  let readChanges: (() => FieldValue | undefined)[] = [];
+  let rowsToDelete: number[] = [];
 
   function closeMenu(): void {
     const returnFocus = menu.contains(document.activeElement) ? menuSelection?.returnFocus : undefined;
@@ -65,7 +74,7 @@ export function initializeRecordDialogs(
     };
     edit.disabled = readOnly || busy || !result.columns.some(column => column.editable);
     edit.title = readOnly ? 'This environment is read-only.'
-      : result.editRestriction || (edit.disabled ? 'Edits are unavailable right now.' : '');
+      : result.rowWriteRestriction || (edit.disabled ? 'Edits are unavailable right now.' : '');
     if (!menu.matches(':popover-open')) menu.showPopover();
 
     // Au clavier, le menu part du bord visible de la grille, même après un défilement horizontal.
@@ -77,28 +86,47 @@ export function initializeRecordDialogs(
     if (!pointer) menuActions.find(button => !button.disabled)?.focus({ preventScroll: true });
   }
 
-  function openEditor(result: TablePreview, row: number): void {
+  function openEditor(result: TablePreview, row?: number): void {
     editedRow = row;
-    readChanges = [];
-    editTarget.textContent = getEditTarget();
-    fields.replaceChildren();
+    const adding = row === undefined;
+    editorTitle.textContent = adding ? 'Add record' : 'Edit record';
+    saveLabel.textContent = adding ? 'Add record' : 'Save changes';
+    editTarget.textContent = getTarget();
 
-    result.columns.forEach((column, index) => {
-      if (!column.editable) return;
-
-      const { control, readChange } = createEditField(column, result.rows[row].cells[index], index);
-      readChanges.push(readChange);
-      fields.append(control);
-    });
+    const controls = adding
+      ? result.insertColumns.map(createInsertField)
+      : result.columns.flatMap((column, index) =>
+        column.editable ? [createEditField(column, result.rows[row].cells[index], index)] : [],
+      );
+    readChanges = controls.map(({ readChange }) => readChange);
+    fields.replaceChildren(...controls.map(({ control }) => control));
+    if (adding && !controls.length) {
+      const message = document.createElement('p');
+      message.textContent = 'MySQL will use the table defaults.';
+      fields.append(message);
+    }
 
     updateStatus(editStatus, '');
     editor.showModal();
   }
 
   function setSaving(saving: boolean): void {
-    saveButton.disabled = saving;
+    saveButton.disabled = saving || readOnly;
     cancel.disabled = saving;
     fields.querySelectorAll('fieldset').forEach(field => { field.disabled = saving; });
+  }
+
+  function openDelete(rows: number[]): void {
+    rowsToDelete = rows;
+    const count = rows.length;
+    deleteTarget.textContent = `Delete ${count} selected ${count === 1 ? 'record' : 'records'} from ${getTarget()}?`;
+    updateStatus(deleteStatus, '');
+    deleteDialog.showModal();
+  }
+
+  function setDeleting(deleting: boolean): void {
+    deleteConfirm.disabled = deleting || readOnly;
+    deleteCancel.disabled = deleting;
   }
 
   document.addEventListener('pointerdown', event => {
@@ -149,7 +177,7 @@ export function initializeRecordDialogs(
   });
   cancel.addEventListener('click', () => editor.close());
   editor.addEventListener('cancel', event => {
-    if (saveButton.disabled) event.preventDefault();
+    if (cancel.disabled) event.preventDefault();
   });
   form.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.metaKey || event.isComposing) return;
@@ -162,28 +190,50 @@ export function initializeRecordDialogs(
     event.preventDefault();
     if (readOnly || saveButton.disabled) return;
 
-    const changes = readChanges.flatMap(readChange => readChange() ?? []);
-    if (!changes.length) {
+    const values = readChanges.flatMap(readChange => readChange() ?? []);
+    if (editedRow !== undefined && !values.length) {
       editor.close();
       return;
     }
 
+    const mutation: RecordMutation = editedRow === undefined
+      ? { type: 'insert-record', values }
+      : { type: 'edit-record', row: editedRow, changes: values };
+    if (!submit(mutation)) return;
+
     setSaving(true);
     updateStatus(editStatus, 'Saving…');
-    save(editedRow, changes);
+  });
+  deleteCancel.addEventListener('click', () => deleteDialog.close());
+  deleteDialog.addEventListener('cancel', event => {
+    if (deleteCancel.disabled) event.preventDefault();
+  });
+  deleteForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (deleteConfirm.disabled || !rowsToDelete.length) return;
+    if (!submit({ type: 'delete-records', rows: rowsToDelete })) return;
+
+    setDeleting(true);
+    updateStatus(deleteStatus, 'Deleting…');
   });
 
   return {
     viewJson,
     openMenu,
+    openEditor,
+    openDelete,
     closeMenu,
     setReadOnly(value: boolean) {
       if (value === readOnly) return;
 
       readOnly = value;
       closeMenu();
+      if (readOnly && !cancel.disabled) editor.close();
+      if (readOnly && !deleteCancel.disabled) deleteDialog.close();
+      saveButton.disabled = readOnly || cancel.disabled;
+      deleteConfirm.disabled = readOnly || deleteCancel.disabled;
     },
-    modalOpen: () => jsonDialog.open || editor.open,
+    modalOpen: () => jsonDialog.open || editor.open || deleteDialog.open,
     closeOpenMenu() {
       if (!menuSelection) return false;
       closeMenu();
@@ -193,7 +243,17 @@ export function initializeRecordDialogs(
       setSaving(false);
       editor.close();
     },
-    saveError(text: string) {
+    deleted() {
+      setDeleting(false);
+      deleteDialog.close();
+    },
+    mutationError(type: RecordMutation['type'], text: string) {
+      if (type === 'delete-records') {
+        setDeleting(false);
+        updateStatus(deleteStatus, text, true);
+        return;
+      }
+
       setSaving(false);
       updateStatus(editStatus, text, true);
     },
@@ -205,10 +265,13 @@ export function initializeRecordDialogs(
       closeMenu();
       jsonDialog.close();
       editor.close();
+      deleteDialog.close();
       json.textContent = '';
       fields.replaceChildren();
       readChanges = [];
+      rowsToDelete = [];
       setSaving(false);
+      setDeleting(false);
     },
   };
 }
@@ -235,6 +298,66 @@ function highlightJson(source: string): DocumentFragment {
 }
 
 function createEditField(column: TablePreview['columns'][number], value: string | null, index: number) {
+  const { control, input } = createRecordField(column, value, index);
+  control.append(input);
+
+  let emptyMeansNull = column.nullable && value !== '';
+  if (emptyMeansNull) input.placeholder = 'NULL';
+
+  // Une chaîne vide déjà stockée reste distincte de NULL tant que le champ n'est pas modifié.
+  if (column.nullable && value === '') {
+    input.addEventListener('input', () => {
+      emptyMeansNull = true;
+      input.placeholder = 'NULL';
+    }, { once: true });
+  }
+
+  const initialValue = value === null ? null : input.value;
+  return {
+    control,
+    readChange() {
+      const next = emptyMeansNull && input.value === '' ? null : input.value;
+      if (next !== initialValue) return { column: index, value: next };
+    },
+  };
+}
+
+function createInsertField(column: InsertColumn, index: number) {
+  const { control, input } = createRecordField(column, '', index);
+  if (!column.optional) {
+    control.append(input);
+    return { control, readChange: () => ({ column: index, value: input.value }) };
+  }
+
+  // Le mode « Default » omet la colonne, alors que « Value » peut envoyer une chaîne vide.
+  const mode = document.createElement('select');
+  mode.className = 'select';
+  mode.title = `Value for ${column.name}`;
+  mode.add(new Option('Default', 'default'));
+  mode.add(new Option('Value', 'value'));
+  if (column.nullable) mode.add(new Option('NULL', 'null'));
+
+  input.disabled = true;
+  mode.addEventListener('change', () => {
+    input.disabled = mode.value !== 'value';
+  });
+
+  const valueControl = document.createElement('div');
+  valueControl.className = 'record-insert-value';
+  valueControl.append(mode, input);
+  control.append(valueControl);
+
+  return {
+    control,
+    readChange() {
+      if (mode.value === 'default') return;
+
+      return { column: index, value: mode.value === 'null' ? null : input.value };
+    },
+  };
+}
+
+function createRecordField(column: Pick<InsertColumn, 'name' | 'type'>, value: string | null, index: number) {
   const fieldset = document.createElement('fieldset');
   fieldset.className = 'record-edit-field';
   const label = document.createElement('label');
@@ -250,25 +373,7 @@ function createEditField(column: TablePreview['columns'][number], value: string 
   input.className = multiline ? 'textarea' : 'input';
   input.spellcheck = false;
   input.value = value ?? '';
-  fieldset.append(label, input);
+  fieldset.append(label);
 
-  let emptyMeansNull = column.nullable && value !== '';
-  if (emptyMeansNull) input.placeholder = 'NULL';
-
-  // Une chaîne vide déjà stockée reste distincte de NULL tant que le champ n'est pas modifié.
-  if (column.nullable && value === '') {
-    input.addEventListener('input', () => {
-      emptyMeansNull = true;
-      input.placeholder = 'NULL';
-    }, { once: true });
-  }
-
-  const initialValue = value === null ? null : input.value;
-  return {
-    control: fieldset,
-    readChange() {
-      const next = emptyMeansNull && input.value === '' ? null : input.value;
-      if (next !== initialValue) return { column: index, value: next };
-    },
-  };
+  return { control: fieldset, input };
 }

@@ -2,11 +2,16 @@ import { z } from 'zod';
 
 export const MAX_PREVIEW_PAGE = 100_000_000;
 export const MAX_QUERY_LENGTH = 100_000;
+export const RECORDS_PAGE_SIZE = 50;
 
 const requestId = z.number().int().positive();
 const identifier = z.string().min(1).refine(name => !name.includes('\0'));
 const page = z.union([z.number().int().nonnegative().max(MAX_PREVIEW_PAGE), z.literal('last')]);
-const cellValue = z.string().nullable();
+const recordIndex = z.number().int().nonnegative().max(RECORDS_PAGE_SIZE - 1);
+const recordValues = z.array(z.strictObject({
+  column: z.number().int().nonnegative(),
+  value: z.string().nullable(),
+}));
 
 export const tablesRequestSchemas = {
   'list-databases': z.strictObject({
@@ -30,10 +35,19 @@ export const tablesRequestSchemas = {
     type: z.literal('edit-record'),
     requestId,
     previewId: requestId,
-    row: z.number().int().nonnegative(),
-    changes: z.array(z.strictObject({
-      column: z.number().int().nonnegative(),
-      value: cellValue,
-    })).min(1),
+    row: recordIndex,
+    changes: recordValues.min(1),
+  }),
+  'insert-record': z.strictObject({
+    type: z.literal('insert-record'),
+    requestId,
+    previewId: requestId,
+    values: recordValues,
+  }),
+  'delete-records': z.strictObject({
+    type: z.literal('delete-records'),
+    requestId,
+    previewId: requestId,
+    rows: z.array(recordIndex).min(1).max(RECORDS_PAGE_SIZE),
   }),
 };
