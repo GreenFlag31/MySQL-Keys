@@ -5,9 +5,9 @@ import { initializeDatabasePicker } from './tables-databases.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 import { initializeRecords } from './tables-records.mjs';
 
-const numberFormat = new Intl.NumberFormat();
-const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
-const sizeUnits = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
+const NUMBER_FORMAT = new Intl.NumberFormat();
+const SIZE_FORMAT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+const SIZE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
 
 type Screen = 'connections' | 'catalog' | 'records';
 
@@ -168,7 +168,7 @@ export function initializeTables(
 
       const count = document.createElement('span');
       count.className = 'tables-count';
-      count.textContent = table.rowCount === null ? '—' : numberFormat.format(table.rowCount);
+      count.textContent = table.rowCount === null ? '—' : NUMBER_FORMAT.format(table.rowCount);
 
       const size = document.createElement('span');
       size.className = 'tables-count';
@@ -276,8 +276,8 @@ export function initializeTables(
 
 function formatSize(bytes: number | null): string {
   if (bytes === null) return '—';
-  if (bytes < 1024) return `${numberFormat.format(bytes)} B`;
+  if (bytes < 1024) return `${NUMBER_FORMAT.format(bytes)} B`;
 
-  const unit = Math.min(Math.floor(Math.log2(bytes) / 10), sizeUnits.length - 1);
-  return `${sizeFormat.format(bytes / 1024 ** unit)} ${sizeUnits[unit]}`;
+  const unit = Math.min(Math.floor(Math.log2(bytes) / 10), SIZE_UNITS.length - 1);
+  return `${SIZE_FORMAT.format(bytes / 1024 ** unit)} ${SIZE_UNITS[unit]}`;
 }

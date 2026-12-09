@@ -3,7 +3,7 @@ import type { ClientChannel } from 'ssh2';
 import type { input, output } from 'zod';
 import type { Environment, EnvironmentId } from '../environments/environment-interfaces';
 import type { TablesReply, TablesRequest } from '../tables/tables-interfaces';
-import type { connectionErrorMessages } from './connection-errors';
+import type { CONNECTION_ERROR_MESSAGES } from './connection-errors';
 import type { connectionRequestSchemas, storedConnectionSchema } from './connection-validation';
 
 type RequestSchemas = typeof connectionRequestSchemas;
@@ -20,7 +20,7 @@ export type SavedConnection = Omit<StoredConnection, 'password' | 'sshTunnel'> &
 };
 export type ConnectionDetails = Omit<StoredConnection, 'id' | 'password'>;
 export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'user' | 'database' | 'password' | 'sshTunnel'>;
-export type ConnectionErrorCode = keyof typeof connectionErrorMessages;
+export type ConnectionErrorCode = keyof typeof CONNECTION_ERROR_MESSAGES;
 export type SshTunnelErrorCode = Extract<ConnectionErrorCode, `SSH_${string}`>;
 
 export type ConnectionReply =

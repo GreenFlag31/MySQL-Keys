@@ -8,7 +8,7 @@ import { Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
-const highlighting = HighlightStyle.define([
+const SQL_HIGHLIGHT_STYLE = HighlightStyle.define([
   { tag: [tags.keyword, tags.bool, tags.null], class: 'sql-keyword' },
   { tag: [tags.string, tags.special(tags.string)], class: 'sql-string' },
   { tag: tags.number, class: 'sql-number' },
@@ -37,7 +37,7 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
       },
     }),
     sql({ dialect: MySQL, upperCaseKeywords: true }),
-    syntaxHighlighting(highlighting),
+    syntaxHighlighting(SQL_HIGHLIGHT_STYLE),
     placeholder(input.placeholder),
     autocompletion({ defaultKeymap: false }),
     history(),

@@ -126,6 +126,8 @@ function initializeConnectionForm(): void {
     const focused = document.activeElement;
     if (!focused || document.querySelector('dialog:modal')) return;
 
+    // Un clic sur un onglet laisse le focus sur son bouton.
+    const navigationStart = focused === document.body || (fields.contains(focused) && focused.matches('[data-connection-tab]'));
     const down = event.key === 'ArrowDown';
     const step = down ? 1 : -1;
     const actions = Array.from(savedList.querySelectorAll<HTMLButtonElement>('.saved-connection-action'));
@@ -138,11 +140,11 @@ function initializeConnectionForm(): void {
       const current = formStops.findIndex(control => control === focused);
       if (current >= 0) next = [...formStops, actions[0]][current + step];
       else if (!down && savedList.contains(focused)) next = submitButton;
-      else if (down && focused === document.body) next = formStops[0];
+      else if (down && navigationStart) next = formStops[0];
     } else {
       const current = actions.findIndex(action => action === focused);
       if (current >= 0) next = actions[current + step];
-      else if (focused === document.body) next = down ? actions[0] : actions.at(-1);
+      else if (navigationStart) next = down ? actions[0] : actions.at(-1);
     }
     if (!next) return;
 

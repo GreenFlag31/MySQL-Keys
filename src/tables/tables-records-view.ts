@@ -1,5 +1,5 @@
 import { shortcut, shortcutKeys } from '../shortcuts-view';
-import { maxQueryLength } from './tables-validation';
+import { MAX_QUERY_LENGTH } from './tables-validation';
 
 export function recordsView(): string {
   return /* html */ `<section id="tables-preview" class="records" hidden>
@@ -15,7 +15,7 @@ export function recordsView(): string {
 
   <form id="records-query" class="records-query">
     <div id="records-sql">
-      <textarea class="textarea" rows="1" wrap="off" spellcheck="false" autocomplete="off" maxlength="${maxQueryLength}"
+      <textarea class="textarea" rows="1" wrap="off" spellcheck="false" autocomplete="off" maxlength="${MAX_QUERY_LENGTH}"
         placeholder="SELECT …"></textarea>
     </div>
     <button type="submit" class="btn" data-size="sm" title="Run SELECT (Ctrl+Enter)"><span class="records-run-icon"></span>Run</button>

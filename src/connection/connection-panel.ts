@@ -26,7 +26,7 @@ import { createSshHostVerifier } from "./connection-ssh";
 import { parseConnectionRequest } from "./connection-validation";
 import { connectionView } from "./connection-view";
 
-const defaultPanelTitle = "MySQL Connection";
+const DEFAULT_PANEL_TITLE = "MySQL Connection";
 
 export function openConnectionPanel(
   { extensionUri, secrets, globalState }: ExtensionContext,
@@ -41,7 +41,7 @@ export function openConnectionPanel(
   const basecoat = Uri.joinPath(extensionUri, "node_modules", "basecoat-css", "dist");
   const panel = window.createWebviewPanel(
     "mysqlConnection",
-    defaultPanelTitle,
+    DEFAULT_PANEL_TITLE,
     ViewColumn.Active,
     {
       enableScripts: true,
@@ -252,7 +252,7 @@ export function openConnectionPanel(
     if (typeof active !== "object") return;
 
     active.close();
-    if (!panelDisposed) panel.title = defaultPanelTitle;
+    if (!panelDisposed) panel.title = DEFAULT_PANEL_TITLE;
   }
 
   function disconnect(): void {

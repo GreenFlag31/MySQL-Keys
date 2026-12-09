@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
-export const maxPreviewPage = 100_000_000;
-export const maxQueryLength = 100_000;
+export const MAX_PREVIEW_PAGE = 100_000_000;
+export const MAX_QUERY_LENGTH = 100_000;
 
 const requestId = z.number().int().positive();
 const identifier = z.string().min(1).refine(name => !name.includes('\0'));
-const page = z.union([z.number().int().nonnegative().max(maxPreviewPage), z.literal('last')]);
+const page = z.union([z.number().int().nonnegative().max(MAX_PREVIEW_PAGE), z.literal('last')]);
 const cellValue = z.string().nullable();
 
 export const tablesRequestSchemas = {
@@ -24,7 +24,7 @@ export const tablesRequestSchemas = {
     database: identifier,
     table: identifier,
     page,
-    sql: z.string().trim().max(maxQueryLength).refine(sql => !sql.includes('\0')),
+    sql: z.string().trim().max(MAX_QUERY_LENGTH).refine(sql => !sql.includes('\0')),
   }),
   'edit-record': z.strictObject({
     type: z.literal('edit-record'),

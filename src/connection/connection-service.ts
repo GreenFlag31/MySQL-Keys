@@ -8,7 +8,7 @@ import type {
 } from "./connection-interfaces";
 import { storedConnectionSchema } from "./connection-validation";
 
-const profileKeyPrefix = "mysqlConnection.profile.";
+const PROFILE_KEY_PREFIX = "mysqlConnection.profile.";
 
 function savedConnection({ password: _password, sshTunnel, ...profile }: StoredConnection): SavedConnection {
   if (!sshTunnel) return profile;
@@ -24,7 +24,7 @@ export async function storeConnection(
   const id = randomBytes(32).toString("hex");
   const profile = { id, ...details };
 
-  await secrets.store(profileKeyPrefix + id, JSON.stringify(profile));
+  await secrets.store(PROFILE_KEY_PREFIX + id, JSON.stringify(profile));
   return savedConnection(profile);
 }
 
@@ -41,20 +41,20 @@ export async function updateConnection(
     password: password ?? current.password,
     sshTunnel: sshTunnel && { ...sshTunnel, passphrase: sshTunnel.passphrase ?? current.sshTunnel?.passphrase },
   };
-  await secrets.store(profileKeyPrefix + id, JSON.stringify(profile));
+  await secrets.store(PROFILE_KEY_PREFIX + id, JSON.stringify(profile));
 
   return savedConnection(profile);
 }
 
 export async function deleteConnection(secrets: SecretStorage, id: string): Promise<void> {
-  await secrets.delete(profileKeyPrefix + id);
+  await secrets.delete(PROFILE_KEY_PREFIX + id);
 }
 
 export async function loadConnection(
   secrets: SecretStorage,
   id: string,
 ): Promise<StoredConnection | undefined> {
-  const stored = await secrets.get(profileKeyPrefix + id);
+  const stored = await secrets.get(PROFILE_KEY_PREFIX + id);
   if (stored === undefined) return;
 
   try {
@@ -69,10 +69,10 @@ export async function listSavedConnections(
   secrets: SecretStorage,
 ): Promise<SavedConnection[]> {
   const keys = await secrets.keys();
-  const profileKeys = keys.filter((key) => key.startsWith(profileKeyPrefix));
+  const profileKeys = keys.filter((key) => key.startsWith(PROFILE_KEY_PREFIX));
   const profiles = await Promise.all(
     profileKeys.map((key) =>
-      loadConnection(secrets, key.slice(profileKeyPrefix.length)),
+      loadConnection(secrets, key.slice(PROFILE_KEY_PREFIX.length)),
     ),
   );
 

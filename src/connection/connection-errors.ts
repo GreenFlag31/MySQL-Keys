@@ -1,6 +1,6 @@
 import type { ConnectionErrorCode, SshTunnelErrorCode } from "./connection-interfaces";
 
-export const connectionErrorMessages = {
+export const CONNECTION_ERROR_MESSAGES = {
   ER_ACCESS_DENIED_ERROR: "Access denied. Check your username and password.",
   ER_DBACCESS_DENIED_ERROR: "This MySQL account cannot access the database.",
   ER_BAD_DB_ERROR: "The database was not found on this server.",
@@ -28,15 +28,15 @@ export const connectionErrorMessages = {
 
 export class SshTunnelError extends Error {
   constructor(readonly code: SshTunnelErrorCode) {
-    super(connectionErrorMessages[code]);
+    super(CONNECTION_ERROR_MESSAGES[code]);
     this.name = "SshTunnelError";
   }
 }
 
 export function connectionError(error: unknown): string {
   const code = error instanceof Error && "code" in error ? error.code : undefined;
-  if (typeof code === "string" && Object.hasOwn(connectionErrorMessages, code)) {
-    return connectionErrorMessages[code as ConnectionErrorCode];
+  if (typeof code === "string" && Object.hasOwn(CONNECTION_ERROR_MESSAGES, code)) {
+    return CONNECTION_ERROR_MESSAGES[code as ConnectionErrorCode];
   }
 
   // Les messages du serveur peuvent contenir des informations de connexion.

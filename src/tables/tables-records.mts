@@ -5,14 +5,14 @@ import { updateStatus } from './tables-feedback.mjs';
 import { initializeRecordDialogs } from './tables-record-dialogs.mjs';
 import type { createSqlEditor } from './tables-sql-editor.mjs';
 
-const numberFormat = new Intl.NumberFormat();
-const millisecondsFormat = new Intl.NumberFormat(undefined, {
+const NUMBER_FORMAT = new Intl.NumberFormat();
+const MILLISECONDS_FORMAT = new Intl.NumberFormat(undefined, {
   style: 'unit', unit: 'millisecond', unitDisplay: 'short', maximumFractionDigits: 1,
 });
-const secondsFormat = new Intl.NumberFormat(undefined, {
+const SECONDS_FORMAT = new Intl.NumberFormat(undefined, {
   style: 'unit', unit: 'second', unitDisplay: 'short', maximumFractionDigits: 2,
 });
-const relativeTimeLimitMinutes = 60;
+const RELATIVE_TIME_LIMIT_MINUTES = 60;
 
 export function initializeRecords(send: (request: TablesRequest) => void, nextRequestId: () => number, copy: (text: string) => void) {
   const screen = document.getElementById('tables-preview')!;
@@ -223,15 +223,15 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     pageNumber.textContent = `Page ${reply.page + 1}`;
     recordCount.textContent = reply.tableTotalRows === null
       ? 'Total unavailable'
-      : `Total ${numberFormat.format(BigInt(reply.tableTotalRows))}`;
+      : `Total ${NUMBER_FORMAT.format(BigInt(reply.tableTotalRows))}`;
 
     const refreshedAt = new Date(reply.refreshedAt);
     refreshed.dateTime = refreshedAt.toISOString();
     refreshed.title = refreshedAt.toLocaleString();
     startRefreshedTimer();
     duration.textContent = reply.queryDurationMs < 1_000
-      ? millisecondsFormat.format(reply.queryDurationMs)
-      : secondsFormat.format(reply.queryDurationMs / 1_000);
+      ? MILLISECONDS_FORMAT.format(reply.queryDurationMs)
+      : SECONDS_FORMAT.format(reply.queryDurationMs / 1_000);
 
     summary.hidden = false;
     updateStatus(status, '');
@@ -244,7 +244,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     const { refreshedAt } = result;
     function update(): void {
       const age = Math.floor((Date.now() - refreshedAt) / 60_000);
-      const absolute = age >= relativeTimeLimitMinutes;
+      const absolute = age >= RELATIVE_TIME_LIMIT_MINUTES;
       const label = absolute ? refreshed.title : formatRelativeAge(age);
       const text = `Updated ${label}`;
       if (refreshed.textContent !== text) refreshed.textContent = text;

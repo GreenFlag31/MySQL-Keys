@@ -21,10 +21,10 @@ import type {
   TablesReply,
   TablesRequest,
 } from "./tables-interfaces";
-import { maxPreviewPage } from "./tables-validation";
+import { MAX_PREVIEW_PAGE } from "./tables-validation";
 
-const pageSize = 50;
-const binaryTypes = new Set([
+const PAGE_SIZE = 50;
+const BINARY_TYPES = new Set([
   "binary",
   "varbinary",
   "bit",
@@ -42,7 +42,7 @@ const binaryTypes = new Set([
   "multipolygon",
   "geometrycollection",
 ]);
-const resultTypes = new Map<number, string>([
+const RESULT_TYPES = new Map<number, string>([
   [Types.TINY, "tinyint"],
   [Types.SHORT, "smallint"],
   [Types.LONG, "int"],
@@ -50,7 +50,7 @@ const resultTypes = new Map<number, string>([
   [Types.INT24, "mediumint"],
   [Types.NEWDECIMAL, "decimal"],
 ]);
-const stringTypes = new Map<number, [text: string, binary: string]>([
+const STRING_TYPES = new Map<number, [text: string, binary: string]>([
   [Types.VARCHAR, ["varchar", "varbinary"]],
   [Types.VAR_STRING, ["varchar", "varbinary"]],
   [Types.STRING, ["char", "binary"]],
@@ -189,18 +189,18 @@ async function loadPreview(
     : "";
 
   const page = requestedPage === "last" ? await findLastPage(connection, source) : requestedPage;
-  const offset = page * pageSize;
+  const offset = page * PAGE_SIZE;
 
   // La ligne supplémentaire indique si une page suivante existe.
   const startedAt = performance.now();
   const [records, fields] = await connection.execute<RowDataPacket[][]>({
-    sql: `SELECT * FROM ${source}${order} LIMIT ${pageSize + 1} OFFSET ${offset}`,
+    sql: `SELECT * FROM ${source}${order} LIMIT ${PAGE_SIZE + 1} OFFSET ${offset}`,
     rowsAsArray: true,
     jsonStrings: true,
   });
   const queryDurationMs = performance.now() - startedAt;
   const refreshedAt = Date.now();
-  const hasNext = records.length > pageSize;
+  const hasNext = records.length > PAGE_SIZE;
 
   // Seule la dernière page du SELECT par défaut permet de déduire le total de la table.
   // Une page vide après la première peut dépasser la fin.
@@ -226,7 +226,7 @@ async function loadPreview(
   const columns = fields.map((field) =>
     describeColumn(field, selectsTableRows ? columnsByName.get(field.name) : undefined, !editRestriction),
   );
-  const rows = records.slice(0, pageSize) as MySqlValue[][];
+  const rows = records.slice(0, PAGE_SIZE) as MySqlValue[][];
   const displayedRows = rows.map((row) => displayRecord(row, columns, fields));
   const reply: TablePreview = {
     type: "table-preview",
@@ -299,8 +299,8 @@ async function findLastPage(connection: Connection, source: string): Promise<num
   if (total === 0n) return 0;
 
   // Avec 100 lignes et 50 lignes par page, le dernier index est 1.
-  const page = (total - 1n) / BigInt(pageSize);
-  if (page > BigInt(maxPreviewPage))
+  const page = (total - 1n) / BigInt(PAGE_SIZE);
+  if (page > BigInt(MAX_PREVIEW_PAGE))
     throw new Error("The last page exceeds the supported page limit.");
 
   return Number(page);
@@ -352,8 +352,8 @@ function describeColumn(
   const resultType =
     code === undefined
       ? undefined
-      : (resultTypes.get(code) ??
-        stringTypes.get(code)?.[field.characterSet === 63 ? 1 : 0] ??
+      : (RESULT_TYPES.get(code) ??
+        STRING_TYPES.get(code)?.[field.characterSet === 63 ? 1 : 0] ??
         typeNames[code]?.toLowerCase());
   const type = metadata?.type ?? field.extendedTypeName ?? resultType ?? "unknown";
   const baseType = type.split(/[ (]/, 1)[0].toLowerCase();
@@ -366,7 +366,7 @@ function describeColumn(
       canEdit &&
       Boolean(metadata) &&
       !/\b(?:VIRTUAL|STORED) GENERATED\b/.test(metadata?.extra ?? "") &&
-      !binaryTypes.has(baseType),
+      !BINARY_TYPES.has(baseType),
     nullable: metadata?.nullable === "YES",
   };
 }

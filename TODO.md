@@ -1,5 +1,5 @@
 # Suite
 
-- Data Table pour les records ? Gérer le delete
+- new et delete pour vue records
 
 # Prochainement

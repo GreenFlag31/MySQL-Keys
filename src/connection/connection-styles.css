@@ -286,6 +286,12 @@ fieldset {
   margin-block-start: 1.25rem;
 }
 
+/* Après un clic sur un onglet, Ctrl + flèche peut déplacer le focus sans déclencher :focus-visible. */
+#connection-form :is(.input, .select, button[type="submit"]):focus {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .feedback {
   min-inline-size: 0;
   margin: 0;
@@ -359,7 +365,7 @@ fieldset {
   border-color: color-mix(in srgb, var(--connection-status-color) 33%, var(--border));
 }
 
-.saved-connection:has(.saved-connection-action:focus-visible) {
+.saved-connection:has(.saved-connection-action:focus) {
   outline: 1px solid var(--ring);
   outline-offset: 2px;
 }
