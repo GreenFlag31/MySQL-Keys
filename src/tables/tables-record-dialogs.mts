@@ -198,6 +198,12 @@ export function initializeRecordDialogs(
   editor.addEventListener('cancel', event => {
     if (cancel.disabled) event.preventDefault();
   });
+  form.addEventListener('invalid', event => {
+    // Chaque champ invalide déclenche cet événement. La modale affiche déjà son message.
+    event.preventDefault();
+    const firstInvalid = fields.querySelector<HTMLInputElement | HTMLTextAreaElement>('input:invalid, textarea:invalid');
+    if (firstInvalid && event.target === firstInvalid) firstInvalid.focus();
+  }, { capture: true });
   bindSubmitShortcut(form, saveButton);
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -324,8 +330,7 @@ function highlightJson(source: string): DocumentFragment {
 }
 
 function createEditField(column: TablePreview['columns'][number], value: string | null, index: number) {
-  const { control, input } = createRecordField(column, value, index);
-  control.append(input);
+  const { control, input } = createRecordField(column, value, index, !column.nullable);
 
   let emptyMeansNull = column.nullable && value !== '';
   if (emptyMeansNull) input.placeholder = 'NULL';
@@ -349,9 +354,9 @@ function createEditField(column: TablePreview['columns'][number], value: string 
 }
 
 function createInsertField(column: InsertColumn, index: number) {
-  const { control, input } = createRecordField(column, '', index);
+  // En création, un champ vide peut laisser MySQL appliquer sa valeur par défaut.
+  const { control, input } = createRecordField(column, '', index, !column.optional);
   if (column.optional) input.placeholder = column.defaultsToNull ? 'NULL' : 'MySQL default';
-  control.append(input);
 
   return {
     control,
@@ -363,12 +368,25 @@ function createInsertField(column: InsertColumn, index: number) {
   };
 }
 
-function createRecordField(column: Pick<InsertColumn, 'name' | 'type'>, value: string | null, index: number) {
+function createRecordField(
+  column: Pick<InsertColumn, 'name' | 'type'>,
+  value: string | null,
+  index: number,
+  required: boolean,
+) {
   const fieldset = document.createElement('fieldset');
   fieldset.className = 'record-edit-field';
   const label = document.createElement('label');
   label.htmlFor = `record-column-${index}`;
   label.textContent = column.name;
+  if (required) {
+    const marker = document.createElement('span');
+    marker.className = 'record-required-marker';
+    marker.textContent = '*';
+    marker.title = 'Required';
+    label.append(marker);
+  }
+
   const type = document.createElement('small');
   type.textContent = column.type;
   label.append(type);
@@ -378,8 +396,16 @@ function createRecordField(column: Pick<InsertColumn, 'name' | 'type'>, value: s
   input.id = label.htmlFor;
   input.className = multiline ? 'textarea' : 'input';
   input.spellcheck = false;
+  input.required = required;
   input.value = value ?? '';
-  fieldset.append(label);
+  fieldset.append(label, input);
+
+  if (required) {
+    const message = document.createElement('p');
+    message.className = 'record-required-message';
+    message.textContent = 'This field is required.';
+    fieldset.append(message);
+  }
 
   return { control: fieldset, input };
 }

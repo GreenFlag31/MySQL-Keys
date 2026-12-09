@@ -529,6 +529,24 @@ body:has(.tables-screen:not([hidden])) {
   overflow-wrap: anywhere;
 }
 
+.record-required-marker,
+.record-required-message {
+  color: var(--destructive);
+}
+
+.record-required-message {
+  display: none;
+  font-size: 0.75rem;
+}
+
+.record-edit-field > :user-invalid {
+  border-color: var(--destructive);
+}
+
+.record-edit-field > :user-invalid + .record-required-message {
+  display: block;
+}
+
 #record-copy-status,
 #record-edit-status,
 #record-delete-status {
