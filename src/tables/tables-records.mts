@@ -67,6 +67,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
 
       pending = { id: nextRequestId(), type: mutation.type };
       updateControls();
+      // requestId identifie cette demande, previewId désigne l'aperçu affiché.
       send({ ...mutation, requestId: pending.id, previewId: result.requestId });
       return true;
     },

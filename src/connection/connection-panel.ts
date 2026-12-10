@@ -242,7 +242,7 @@ export function openConnectionPanel(
     }
 
     const reply = await active.tables(request);
-    // La connexion peut être coupée puis rouverte pendant la requête.
+    // Ignorer la réponse si la session a changé pendant la requête.
     if (session === active) postReply(reply);
   }
 

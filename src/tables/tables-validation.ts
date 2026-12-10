@@ -4,6 +4,7 @@ export const MAX_PREVIEW_PAGE = 100_000_000;
 export const MAX_QUERY_LENGTH = 100_000;
 export const RECORDS_PAGE_SIZE = 50;
 
+// L'extension renvoie ce numéro pour que la webview retrouve la demande en attente.
 const requestId = z.number().int().positive();
 const identifier = z.string().min(1).refine(name => !name.includes('\0'));
 const page = z.union([z.number().int().nonnegative().max(MAX_PREVIEW_PAGE), z.literal('last')]);

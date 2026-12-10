@@ -190,10 +190,7 @@ async function listTables(connection: Connection, database: string): Promise<Tab
   });
 }
 
-async function loadPreview(
-  connection: Connection,
-  request: PreviewRequest,
-) {
+async function loadPreview(connection: Connection, request: PreviewRequest) {
   const { requestId, database, table, sql } = request;
   // `sales.eu`.`orders` cible bien une base nommée « sales.eu ».
   const tableName = `${escapeId(database, true)}.${escapeId(table, true)}`;
@@ -204,10 +201,20 @@ async function loadPreview(
     .sort((first, second) => Number(first.primaryPosition) - Number(second.primaryPosition));
 
   // La webview envoie une chaîne vide pour ouvrir les résultats par défaut de la table.
-  const preview = sql === ""
-    ? await loadDefaultRecordsPage(connection, tableName, request.page, keyColumns)
-    : await loadCustomRecordsPage(connection, tableName, request);
-  const { records, fields, page, hasNext, refreshedAt, queryDurationMs, tableTotalRows, selectsTableRows } = preview;
+  const preview =
+    sql === ""
+      ? await loadDefaultRecordsPage(connection, tableName, request.page, keyColumns)
+      : await loadCustomRecordsPage(connection, tableName, request);
+  const {
+    records,
+    fields,
+    page,
+    hasNext,
+    refreshedAt,
+    queryDurationMs,
+    tableTotalRows,
+    selectsTableRows,
+  } = preview;
 
   const primaryKey = keyColumns.map(({ name }) => ({
     name,
@@ -265,6 +272,8 @@ async function loadDefaultRecordsPage(
   page: PreviewRequest["page"],
   keyColumns: ColumnRow[],
 ) {
+  // Les backticks permettent d'utiliser un mot réservé comme nom, par exemple order.
+  // Avec true, un point fait partie du nom de la colonne.
   const order = keyColumns.length
     ? ` ORDER BY ${keyColumns.map(({ name }) => escapeId(name, true)).join(", ")}`
     : "";
@@ -272,9 +281,10 @@ async function loadDefaultRecordsPage(
   const { records, hasNext } = result;
 
   // La dernière page permet de déduire le total si elle est la première ou contient des lignes.
-  const tableTotalRows = !hasNext && (result.page === 0 || records.length > 0)
-    ? String(result.page * PAGE_SIZE + records.length)
-    : await countRecords(connection, tableName);
+  const tableTotalRows =
+    !hasNext && (result.page === 0 || records.length > 0)
+      ? String(result.page * PAGE_SIZE + records.length)
+      : await countRecords(connection, tableName);
   return { ...result, tableTotalRows, selectsTableRows: true };
 }
 
@@ -289,7 +299,14 @@ async function loadCustomRecordsPage(
 
   const result = await queryRecordsPage(connection, source, page);
   const tableTotalRows = await countRecords(connection, tableName);
-  const selectsTableRows = await usesOpenTable(connection, customSql, source, database, table, result.fields);
+  const selectsTableRows = await usesOpenTable(
+    connection,
+    customSql,
+    source,
+    database,
+    table,
+    result.fields,
+  );
   return { ...result, tableTotalRows, selectsTableRows };
 }
 
@@ -311,7 +328,14 @@ async function queryRecordsPage(
   });
   const queryDurationMs = performance.now() - startedAt;
   const refreshedAt = Date.now();
-  return { records, fields, page, hasNext: records.length > PAGE_SIZE, refreshedAt, queryDurationMs };
+  return {
+    records,
+    fields,
+    page,
+    hasNext: records.length > PAGE_SIZE,
+    refreshedAt,
+    queryDurationMs,
+  };
 }
 
 async function describeQuery(connection: Connection, sql: string): Promise<FieldPacket[]> {
@@ -364,15 +388,15 @@ async function findLastPage(connection: Connection, source: string): Promise<num
   const count = await countRecords(connection, source);
   if (count === null) throw new Error("Could not count records to open the last page.");
 
-  const total = BigInt(count);
-  if (total === 0n) return 0;
+  const total = Number(count);
+  if (total === 0) return 0;
 
   // Avec 100 lignes et 50 lignes par page, le dernier index est 1.
-  const page = (total - 1n) / BigInt(PAGE_SIZE);
-  if (page > BigInt(MAX_PREVIEW_PAGE))
+  const page = Math.floor((total - 1) / PAGE_SIZE);
+  if (page > MAX_PREVIEW_PAGE)
     throw new Error("The last page exceeds the supported page limit.");
 
-  return Number(page);
+  return page;
 }
 
 async function countRecords(connection: Connection, source: string): Promise<string | null> {
@@ -496,11 +520,13 @@ function displayRecord(
     if (typeof value === "string" && fields[index].columnType === Types.JSON) json = value;
     else if (Buffer.isBuffer(value)) json = JSON.stringify({ base64: value.toString("base64") });
     else json = JSON.stringify(typeof value === "bigint" ? String(value) : value);
+
     const { name, primary } = columns[index];
     if (primary) {
       const label = Buffer.isBuffer(value) ? `0x${value.toString("hex")}` : json;
       primaryKey.push(`${name} = ${label}`);
     }
+
     return `  ${JSON.stringify(name)}: ${json}`;
   });
 
@@ -538,6 +564,7 @@ async function saveRecord(
   try {
     // Relire les colonnes affichées dans le même ordre, y compris si le SELECT n'en montre qu'une partie.
     const selectedColumns = page.columns.map(({ name }) => escapeId(name, true)).join(", ");
+    // Verrouiller la ligne avant l'UPDATE. LIMIT 2 permet de détecter une deuxième correspondance.
     const [current] = await connection.execute<RowDataPacket[][]>({
       sql: `SELECT ${selectedColumns} FROM ${tableName} WHERE ${where} LIMIT 2 FOR UPDATE`,
       rowsAsArray: true,
