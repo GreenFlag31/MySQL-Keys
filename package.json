@@ -4,12 +4,22 @@
   "description": "A lightweight MySQL client for Visual Studio Code.",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "engines": {
     "vscode": "^1.105.0"
   },
   "categories": [
     "Other"
   ],
+  "publisher": "ManuC",
+  "icon": "assets/mysql-keys.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GreenFlag31/MySQL-Keys.git"
+  },
+  "bugs": {
+    "url": "https://github.com/GreenFlag31/MySQL-Keys/issues"
+  },
   "main": "./out/extension.js",
   "activationEvents": [
     "onStartupFinished"
@@ -61,7 +71,8 @@
   },
   "scripts": {
     "compile": "tsc -p . && esbuild src/tables/tables-sql-editor.mts --bundle --format=esm --target=es2022 --minify --sourcemap --sources-content=false --outfile=out/tables/tables-sql-editor.mjs",
-    "vscode:prepublish": "npm run compile"
+    "vscode:prepublish": "npm run compile",
+    "publish": "npx --yes @vscode/vsce@4.1.1 publish --oidc"
   },
   "dependencies": {
     "basecoat-css": "^1.4.5",

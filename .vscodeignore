@@ -1,0 +1,9 @@
+.github/**
+.vscode/**
+AGENTS.md
+TODO.md
+mock.sql
+tsconfig.json
+src/**/*.ts
+src/**/*.mts
+out/**/*.map
