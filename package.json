@@ -72,7 +72,7 @@
   "scripts": {
     "compile": "tsc -p . && esbuild src/tables/tables-sql-editor.mts --bundle --format=esm --target=es2022 --minify --sourcemap --sources-content=false --outfile=out/tables/tables-sql-editor.mjs",
     "vscode:prepublish": "npm run compile",
-    "publish": "npx --yes @vscode/vsce@4.1.1 publish --oidc"
+    "publish": "npx --yes @vscode/vsce publish --oidc"
   },
   "dependencies": {
     "basecoat-css": "^1.4.5",
