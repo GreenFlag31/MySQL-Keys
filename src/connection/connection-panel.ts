@@ -1,4 +1,4 @@
-import { env, Uri, ViewColumn, window, type ExtensionContext, type WebviewPanel } from "vscode";
+import { commands, env, Uri, ViewColumn, window, type ExtensionContext, type WebviewPanel } from "vscode";
 import type { Environment } from "../environments/environment-interfaces";
 import { createEnvironmentSettings } from "../environments/environment-settings";
 import type { TablesRequest } from "../tables/tables-interfaces";
@@ -6,6 +6,7 @@ import { createTablesSession } from "../tables/tables-service";
 import { connectionError } from "./connection-errors";
 import type {
   ActiveConnection,
+  ConnectionPanelOptions,
   ConnectionReply,
   MysqlSession,
   SaveAndConnectRequest,
@@ -15,22 +16,22 @@ import type {
   UpdateConnectionRequest,
 } from "./connection-interfaces";
 import { connectToMysql } from "./connection-mysql";
+import { parseConnectionPanelRequest } from "./connection-panel-validation";
 import {
-  deleteConnection,
   listSavedConnections,
   loadConnection,
+  PROFILE_KEY_PREFIX,
   storeConnection,
   updateConnection,
 } from "./connection-service";
 import { createSshHostVerifier } from "./connection-ssh";
-import { parseConnectionRequest } from "./connection-validation";
 import { connectionView } from "./connection-view";
 
 const DEFAULT_PANEL_TITLE = "MySQL Connection";
 
 export function openConnectionPanel(
   { extensionUri, secrets, globalState }: ExtensionContext,
-  openNewTab: () => void,
+  { autoConnectProfileId, onConnectionOpened, onSettingsChanged }: ConnectionPanelOptions,
 ): WebviewPanel {
   const styles = Uri.joinPath(extensionUri, "src", "connection");
   const scripts = Uri.joinPath(extensionUri, "out", "connection");
@@ -89,12 +90,13 @@ export function openConnectionPanel(
       await environments.save(environment);
       updateConnectionTitle();
       postReply({ type: "environment-saved", environment });
+      onSettingsChanged();
     } catch {
       postReply({ type: "environment-save-error", text: "Could not save this environment." });
     }
   }
 
-  async function loadConnectionSettings(): Promise<void> {
+  async function loadConnectionSettings(autoConnectProfileId?: string): Promise<void> {
     // Au premier chargement, la webview est prête à reprendre le focus pour Ctrl+W.
     if (panel.active) panel.reveal(panel.viewColumn);
 
@@ -116,6 +118,7 @@ export function openConnectionPanel(
       connections,
       environments: environmentSettings,
       activeProfileRemoved,
+      autoConnectProfileId,
     });
   }
 
@@ -187,6 +190,7 @@ export function openConnectionPanel(
       connection = undefined;
       updateConnectionTitle();
       postReply({ type: "connected", id, database, environment });
+      onConnectionOpened(id);
     } catch (error) {
       postReply({ type: "connect-error", text: connectionError(error) });
     } finally {
@@ -216,6 +220,7 @@ export function openConnectionPanel(
       }
 
       postReply({ type: "connection-updated", connection: profile });
+      onSettingsChanged();
     } catch {
       postReply({ type: "connection-update-error", text: "Could not update this connection." });
     }
@@ -223,9 +228,10 @@ export function openConnectionPanel(
 
   async function deleteSavedConnection(id: string): Promise<void> {
     try {
-      await deleteConnection(secrets, id);
+      await secrets.delete(PROFILE_KEY_PREFIX + id);
       if (typeof session === "object" && session.id === id) closeConnection();
       postReply({ type: "connection-deleted", id });
+      onSettingsChanged();
     } catch {
       postReply({ type: "connection-delete-error", text: "Could not delete this connection." });
     }
@@ -269,7 +275,7 @@ export function openConnectionPanel(
   }
 
   const messages = panel.webview.onDidReceiveMessage((message: unknown) => {
-    const request = parseConnectionRequest(message);
+    const request = parseConnectionPanelRequest(message);
     if (!request) return;
 
     if (!request.valid) {
@@ -297,11 +303,13 @@ export function openConnectionPanel(
 
     switch (request.data.type) {
       case "open-new-tab":
-        return openNewTab();
+        return commands.executeCommand("mysqlConnection.newTab");
       case "choose-private-key":
         return choosePrivateKey(request.data.form);
       case "load-connection-settings":
-        return loadConnectionSettings();
+        // Le rechargement du contenu de la webview peut laisser la session MySQL en cours.
+        if (!request.data.initialWebviewLoad || session) return loadConnectionSettings();
+        return loadConnectionSettings(autoConnectProfileId);
       case "save-environment":
         return saveEnvironment(request.data.environment);
       case "save-and-connect":

@@ -4,14 +4,35 @@ import type { input, output } from 'zod';
 import type { Environment, EnvironmentId } from '../environments/environment-interfaces';
 import type { TablesReply, TablesRequest } from '../tables/tables-interfaces';
 import type { CONNECTION_ERROR_MESSAGES } from './connection-errors';
-import type { connectionRequestSchemas, storedConnectionSchema } from './connection-validation';
+import type {
+  choosePrivateKeySchema,
+  connectSavedSchema,
+  copyJsonSchema,
+  deleteConnectionSchema,
+  disconnectSchema,
+  loadConnectionSettingsSchema,
+  openNewTabSchema,
+  saveAndConnectSchema,
+  saveEnvironmentSchema,
+  storedConnectionSchema,
+  updateConnectionSchema,
+} from './connection-validation';
 
-type RequestSchemas = typeof connectionRequestSchemas;
-
-export type SaveAndConnectRequest = output<RequestSchemas['save-and-connect']>;
-export type UpdateConnectionRequest = output<RequestSchemas['update-connection']>;
-export type StartConnectionRequest = SaveAndConnectRequest | output<RequestSchemas['connect-saved']>;
-export type ConnectionRequest = input<RequestSchemas[keyof RequestSchemas]> | TablesRequest;
+export type SaveAndConnectRequest = output<typeof saveAndConnectSchema>;
+export type UpdateConnectionRequest = output<typeof updateConnectionSchema>;
+export type StartConnectionRequest = SaveAndConnectRequest | output<typeof connectSavedSchema>;
+export type ConnectionRequest =
+  | input<typeof choosePrivateKeySchema>
+  | input<typeof connectSavedSchema>
+  | input<typeof copyJsonSchema>
+  | input<typeof deleteConnectionSchema>
+  | input<typeof disconnectSchema>
+  | input<typeof loadConnectionSettingsSchema>
+  | input<typeof openNewTabSchema>
+  | input<typeof saveAndConnectSchema>
+  | input<typeof saveEnvironmentSchema>
+  | input<typeof updateConnectionSchema>
+  | TablesRequest;
 export type StoredConnection = output<typeof storedConnectionSchema>;
 export type SshTunnelCredentials = NonNullable<StoredConnection['sshTunnel']>;
 export type VerifySshHost = (host: string, port: number, fingerprint: string) => Promise<void>;
@@ -23,6 +44,28 @@ export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'us
 export type ConnectionErrorCode = keyof typeof CONNECTION_ERROR_MESSAGES;
 export type SshTunnelErrorCode = Extract<ConnectionErrorCode, `SSH_${string}`>;
 
+export interface ConnectionPanelOptions {
+  autoConnectProfileId?: string;
+  onConnectionOpened: (id: string) => void;
+  onSettingsChanged: () => void;
+}
+
+export interface SidebarConnection extends Pick<SavedConnection, 'id' | 'label'> {
+  environment: Pick<Environment, 'name' | 'color'>;
+}
+
+export type ConnectionSidebarRequest =
+  | { type: 'load-sidebar-connections' }
+  | { type: 'open-connection' }
+  | { type: 'connect-saved'; id: string };
+
+export interface SidebarConnectionList {
+  source: 'recent' | 'saved';
+  connections: SidebarConnection[];
+}
+
+export type ConnectionSidebarReply = SidebarConnectionList | { source: 'error' };
+
 export type ConnectionReply =
   | TablesReply
   | {
@@ -30,6 +73,7 @@ export type ConnectionReply =
     environments: Environment[];
     connections?: SavedConnection[];
     activeProfileRemoved: boolean;
+    autoConnectProfileId?: string;
   }
   | { type: 'connection-saved'; connection: SavedConnection }
   | { type: 'connection-updated'; connection: SavedConnection }

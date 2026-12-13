@@ -2,7 +2,9 @@
 
 A lightweight MySQL client for Visual Studio Code, practical with keyboard shortcuts. Ideal for multi-tenants databases. Single panel overview.
 
-MySQL 5.5.3 or higher is required. Supports SSH tunnel connection.
+MySQL 5.6.5 or higher is required. Supports SSH tunnel connection.
+
+There is no telemetry, nothing, so all your data stay local.
 
 ## Contributing
 

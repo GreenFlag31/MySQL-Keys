@@ -58,16 +58,11 @@
         {
           "id": "mysqlConnection.connections",
           "name": "Connections",
+          "type": "webview",
           "icon": "src/connection/connection-logo.svg"
         }
       ]
-    },
-    "viewsWelcome": [
-      {
-        "view": "mysqlConnection.connections",
-        "contents": "A lightweight MySQL client for Visual Studio Code with keyboard shortcuts and a single-panel overview.\n[Open Connection](command:mysqlConnection.open)"
-      }
-    ]
+    }
   },
   "scripts": {
     "compile": "tsc -p . && esbuild src/tables/tables-sql-editor.mts --bundle --format=esm --target=es2022 --minify --sourcemap --sources-content=false --outfile=out/tables/tables-sql-editor.mjs",

@@ -8,7 +8,7 @@ import type {
 } from "./connection-interfaces";
 import { storedConnectionSchema } from "./connection-validation";
 
-const PROFILE_KEY_PREFIX = "mysqlConnection.profile.";
+export const PROFILE_KEY_PREFIX = "mysqlConnection.profile.";
 
 function savedConnection({ password: _password, sshTunnel, ...profile }: StoredConnection): SavedConnection {
   if (!sshTunnel) return profile;
@@ -46,10 +46,6 @@ export async function updateConnection(
   return savedConnection(profile);
 }
 
-export async function deleteConnection(secrets: SecretStorage, id: string): Promise<void> {
-  await secrets.delete(PROFILE_KEY_PREFIX + id);
-}
-
 export async function loadConnection(
   secrets: SecretStorage,
   id: string,
@@ -61,7 +57,7 @@ export async function loadConnection(
     const profile = storedConnectionSchema.safeParse(JSON.parse(stored));
     if (profile.success && profile.data.id === id) return profile.data;
   } catch {
-    // Un profil illisible ne doit pas masquer les autres profils.
+    // Un profil illisible ne doit pas bloquer le chargement des autres profils.
   }
 }
 

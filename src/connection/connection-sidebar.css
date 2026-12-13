@@ -1,0 +1,179 @@
+:root {
+  --sidebar-muted: var(--vscode-descriptionForeground, GrayText);
+  --sidebar-border: var(--vscode-sideBarSectionHeader-border, color-mix(in srgb, currentColor 14%, transparent));
+  --sidebar-button: var(--vscode-button-background, ButtonFace);
+  --sidebar-button-text: var(--vscode-button-foreground, ButtonText);
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--vscode-sideBar-background, Canvas);
+  color: var(--vscode-sideBar-foreground, var(--vscode-foreground, CanvasText));
+  font: var(--vscode-font-size, 13px)/1.4 var(--vscode-font-family, 'Segoe UI', sans-serif);
+}
+
+button {
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sidebar-intro {
+  margin-block-end: 18px;
+}
+
+.sidebar-intro-description {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-logo {
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  block-size: 34px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--sidebar-button) 30%, transparent);
+  color: var(--vscode-textLink-foreground, currentColor);
+}
+
+.sidebar-logo::before {
+  content: '';
+  inline-size: 24px;
+  block-size: 24px;
+  background: currentColor;
+  mask: url('./connection-logo.svg') center / contain no-repeat;
+}
+
+.sidebar-intro h1 {
+  margin: 0 0 9px;
+  font-size: 1.08em;
+  font-weight: 600;
+}
+
+.sidebar-intro p,
+.sidebar-description,
+#sidebar-connections-status {
+  margin: 0;
+  color: var(--sidebar-muted);
+}
+
+.sidebar-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  inline-size: 100%;
+  min-block-size: 30px;
+  padding: 4px 8px;
+  background: var(--sidebar-button);
+  color: var(--sidebar-button-text);
+}
+
+.sidebar-open:hover {
+  background: var(--vscode-button-hoverBackground, var(--sidebar-button));
+}
+
+.sidebar-open-icon {
+  line-height: 1;
+}
+
+.sidebar-shortcut,
+.shortcut-keys {
+  display: flex;
+  align-items: center;
+}
+
+.sidebar-shortcut {
+  gap: 6px;
+  margin-block: 12px;
+  color: var(--sidebar-muted);
+  font-size: 0.88em;
+}
+
+.shortcut-keys {
+  gap: 3px;
+}
+
+.sidebar-shortcut kbd {
+  padding-inline: 3px;
+  border: 1px solid var(--vscode-keybindingLabel-border, var(--sidebar-border));
+  border-radius: 3px;
+  background: var(--vscode-keybindingLabel-background, transparent);
+  color: var(--vscode-keybindingLabel-foreground, var(--vscode-foreground, CanvasText));
+  font: inherit;
+}
+
+.sidebar-connections {
+  margin-block-start: 16px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--sidebar-border);
+}
+
+.sidebar-connections h2 {
+  margin: 0 0 5px;
+  color: var(--sidebar-muted);
+  font-size: 0.92em;
+  font-weight: 600;
+}
+
+#sidebar-connections-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 30px;
+  padding: 4px 5px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+
+.sidebar-profile:hover {
+  background: var(--vscode-list-hoverBackground);
+  color: var(--vscode-list-hoverForeground, inherit);
+}
+
+.sidebar-database-icon {
+  flex: 0 0 14px;
+  block-size: 14px;
+  color: var(--sidebar-muted);
+}
+
+.sidebar-profile-name {
+  flex: 1;
+}
+
+.sidebar-profile-name,
+.sidebar-environment-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-environment {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-inline-size: 42px;
+  max-inline-size: 40%;
+  color: var(--sidebar-muted);
+  font-size: 0.85em;
+}
+
+.sidebar-environment .environment-dot {
+  inline-size: 6px;
+  block-size: 6px;
+}

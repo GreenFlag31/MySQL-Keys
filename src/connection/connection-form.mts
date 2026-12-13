@@ -51,13 +51,13 @@ function initializeConnectionForm(): void {
     fields.disabled = savedControls.disabled = submitButton.disabled = refresh.disabled = Boolean(operation);
   }
 
-  function refreshConnections(): void {
+  function loadConnectionSettings(initialWebviewLoad = false): void {
     if (pending) return;
 
     setPending('refresh');
     updateStatus(savedStatus, 'Loading saved connections…');
     updateStatus(savedFeedback, '');
-    vscode.postMessage({ type: 'load-connection-settings' });
+    vscode.postMessage({ type: 'load-connection-settings', initialWebviewLoad });
   }
 
   function renderSavedConnections(): void {
@@ -67,7 +67,7 @@ function initializeConnectionForm(): void {
       if (!environment) return [];
 
       return [createConnectionCard(profile, environment, profile.id === activeProfile?.id, {
-        open: openSaved,
+        open: profile => connectSaved(profile.id, profile.label),
         edit: editor.open,
         disconnect,
         remove: deleteSaved,
@@ -86,17 +86,17 @@ function initializeConnectionForm(): void {
     renderSavedConnections();
   }
 
-  function openSaved(profile: SavedConnection): void {
+  function connectSaved(id: string, label?: string): void {
     if (pending) return;
-    if (profile.id === activeProfile?.id) {
+    if (id === activeProfile?.id) {
       tables.show();
       return;
     }
 
     setPending('connect');
     updateStatus(addFeedback, '');
-    updateStatus(savedFeedback, `Connecting to ${profile.label}…`);
-    vscode.postMessage({ type: 'connect-saved', id: profile.id });
+    updateStatus(savedFeedback, label ? `Connecting to ${label}…` : 'Connecting…');
+    vscode.postMessage({ type: 'connect-saved', id });
   }
 
   function disconnect(): void {
@@ -116,7 +116,7 @@ function initializeConnectionForm(): void {
   }
 
   newTab.addEventListener('click', () => vscode.postMessage({ type: 'open-new-tab' }));
-  refresh.addEventListener('click', refreshConnections);
+  refresh.addEventListener('click', () => loadConnectionSettings());
 
   document.addEventListener('keydown', event => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -190,6 +190,10 @@ function initializeConnectionForm(): void {
         setPending();
         if (data.connections) updateStatus(savedStatus, savedConnections.size ? '' : 'No saved connections yet.');
         else updateStatus(savedStatus, 'Could not load saved connections.', true);
+
+        if (data.autoConnectProfileId) {
+          connectSaved(data.autoConnectProfileId, savedConnections.get(data.autoConnectProfileId)?.label);
+        }
         break;
       case 'environment-saved':
         environments.saved(data.environment);
@@ -270,7 +274,7 @@ function initializeConnectionForm(): void {
     // Le tabindex négatif permet de focaliser la page en gardant l’ordre de tabulation.
     document.body.tabIndex = -1;
     document.body.focus({ preventScroll: true });
-    refreshConnections();
+    loadConnectionSettings(true);
   }, { once: true });
 }
 

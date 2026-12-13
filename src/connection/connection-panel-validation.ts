@@ -1,0 +1,41 @@
+import { z } from 'zod';
+import { tablesRequestSchemas } from '../tables/tables-validation';
+import {
+  choosePrivateKeySchema,
+  connectSavedSchema,
+  copyJsonSchema,
+  deleteConnectionSchema,
+  disconnectSchema,
+  loadConnectionSettingsSchema,
+  openNewTabSchema,
+  saveAndConnectSchema,
+  saveEnvironmentSchema,
+  updateConnectionSchema,
+} from './connection-validation';
+
+const requestSchemas = {
+  'choose-private-key': choosePrivateKeySchema,
+  'connect-saved': connectSavedSchema,
+  'copy-json': copyJsonSchema,
+  'delete-connection': deleteConnectionSchema,
+  disconnect: disconnectSchema,
+  'load-connection-settings': loadConnectionSettingsSchema,
+  'open-new-tab': openNewTabSchema,
+  'save-and-connect': saveAndConnectSchema,
+  'save-environment': saveEnvironmentSchema,
+  'update-connection': updateConnectionSchema,
+  ...tablesRequestSchemas,
+};
+const requestTypeSchema = z.object({ type: z.object(requestSchemas).keyof() });
+
+export function parseConnectionPanelRequest(message: unknown) {
+  const envelope = requestTypeSchema.safeParse(message);
+  if (!envelope.success) return;
+
+  // Par exemple, « disconnect » sélectionne uniquement le schéma de déconnexion.
+  const { type } = envelope.data;
+  const request = requestSchemas[type].safeParse(message);
+
+  if (!request.success) return { valid: false as const, type };
+  return { valid: true as const, data: request.data };
+}
