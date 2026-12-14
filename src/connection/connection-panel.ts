@@ -67,10 +67,11 @@ export function openConnectionPanel(
     },
   );
 
+  const { webview } = panel;
   let session: ActiveConnection | "connecting" | undefined;
   let panelDisposed = false;
   const environments = createEnvironmentSettings(globalState);
-  const verifySshHost = createSshHostVerifier(secrets, () => panelDisposed);
+  const verifySshHost = createSshHostVerifier(secrets);
 
   async function choosePrivateKey(form: "new" | "edit"): Promise<void> {
     const [file] =
@@ -170,7 +171,7 @@ export function openConnectionPanel(
   }
 
   async function onConnect(request: StartConnectionRequest): Promise<void> {
-    if (session === "connecting" || panelDisposed) return;
+    if (session === "connecting") return;
 
     disconnect();
     session = "connecting";
@@ -188,14 +189,13 @@ export function openConnectionPanel(
     try {
       const credentials =
         request.type === "save-and-connect" ? request : await readSavedConnection(request.id);
-      if (!credentials || session !== "connecting") return;
+      if (!credentials) return;
 
       connection = await connectToMysql(credentials, verifySshHost, onConnectionLost);
-      if (session !== "connecting") return;
 
       // MySQL doit accepter les identifiants et la base avant l’enregistrement du profil.
       const profile = "type" in credentials ? await saveNewConnection(credentials) : credentials;
-      if (!profile || session !== "connecting") return;
+      if (!profile) return;
       if (lost) {
         postReply({
           type: "connect-error",
@@ -204,8 +204,11 @@ export function openConnectionPanel(
         return;
       }
 
-      const { mysql, close } = connection;
       const { id, label, database, environment } = profile;
+      onConnectionOpened(id);
+      if (panelDisposed) return;
+
+      const { mysql, close } = connection;
       session = {
         id,
         label,
@@ -217,7 +220,6 @@ export function openConnectionPanel(
       connection = undefined;
       updateConnectionTitle();
       postReply({ type: "connected", id, database, environment });
-      onConnectionOpened(id);
     } catch (error) {
       postReply({ type: "connect-error", text: connectionError(error) });
     } finally {
@@ -280,9 +282,7 @@ export function openConnectionPanel(
       updateConnectionTitle();
     }
 
-    const reply = await active.tables(request);
-    // Ignorer la réponse si la session a changé pendant la requête.
-    if (session === active) postReply(reply);
+    postReply(await active.tables(request));
   }
 
   function closeConnection(): void {
@@ -302,12 +302,10 @@ export function openConnectionPanel(
   }
 
   function postReply(reply: ConnectionReply): void {
-    if (!panelDisposed) {
-      void panel.webview.postMessage(reply);
-    }
+    void webview.postMessage(reply);
   }
 
-  const messages = panel.webview.onDidReceiveMessage((message: unknown) => {
+  const messages = webview.onDidReceiveMessage((message: unknown) => {
     const request = parseConnectionPanelRequest(message);
     if (!request) return;
 
@@ -381,8 +379,8 @@ export function openConnectionPanel(
     closeConnection();
   });
 
-  panel.webview.html = connectionView(
-    panel.webview,
+  webview.html = connectionView(
+    webview,
     styles,
     scripts,
     environmentStyles,

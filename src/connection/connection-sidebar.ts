@@ -1,4 +1,4 @@
-import { Uri, type ExtensionContext, type WebviewView } from 'vscode';
+import { Uri, type ExtensionContext, type Webview, type WebviewView } from 'vscode';
 import type { ConnectionSidebarReply } from './connection-interfaces';
 import { loadSidebarConnections, rememberRecentConnection } from './connection-sidebar-service';
 import { connectionSidebarRequestSchema } from './connection-sidebar-validation';
@@ -12,19 +12,16 @@ export function createConnectionSidebar(
   const styles = Uri.joinPath(extensionUri, 'src', 'connection');
   const environmentStyles = Uri.joinPath(extensionUri, 'src', 'environments');
   const scripts = Uri.joinPath(extensionUri, 'out', 'connection');
-  let currentView: WebviewView | undefined;
+  let currentWebview: Webview | undefined;
 
   function refresh(): void {
-    if (!currentView?.visible) return;
+    const webview = currentWebview;
+    if (!webview) return;
 
     void loadSidebarConnections(globalState, secrets)
       .then(connections => ({ connections }))
       .catch((): ConnectionSidebarReply => ({ error: true }))
-      .then(reply => {
-        if (currentView?.visible) {
-          void currentView.webview.postMessage(reply);
-        }
-      });
+      .then(reply => webview.postMessage(reply));
   }
 
   return {
@@ -33,8 +30,8 @@ export function createConnectionSidebar(
       void rememberRecentConnection(globalState, id).then(refresh, refresh);
     },
     resolveWebviewView(view: WebviewView): void {
-      currentView = view;
       const { webview } = view;
+      currentWebview = webview;
       webview.options = { enableScripts: true, localResourceRoots: [styles, environmentStyles, scripts] };
 
       const messages = webview.onDidReceiveMessage((message: unknown) => {
@@ -58,7 +55,7 @@ export function createConnectionSidebar(
 
       view.onDidDispose(() => {
         messages.dispose();
-        currentView = undefined;
+        currentWebview = undefined;
       });
 
       webview.html = connectionSidebarView(webview, styles, environmentStyles, scripts);

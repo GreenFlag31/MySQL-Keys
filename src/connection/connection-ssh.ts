@@ -7,13 +7,12 @@ import { window, type SecretStorage } from "vscode";
 import { SshTunnelError } from "./connection-errors";
 import type { ConnectionCredentials, SshTunnel, SshTunnelCredentials, VerifySshHost } from "./connection-interfaces";
 
-export function createSshHostVerifier(secrets: SecretStorage, isPanelDisposed: () => boolean): VerifySshHost {
+export function createSshHostVerifier(secrets: SecretStorage): VerifySshHost {
   return async function verifySshHost(host, port, fingerprint) {
     const endpoint = createHash("sha256").update(JSON.stringify([host.toLowerCase(), port])).digest("hex");
     const key = "mysqlConnection.sshHost." + endpoint;
     const knownFingerprint = await secrets.get(key);
     if (knownFingerprint === fingerprint) return;
-    if (isPanelDisposed()) throw new SshTunnelError("SSH_HOST_VERIFICATION_CANCELLED");
 
     const server = `${host} (port ${port})`;
     const action = knownFingerprint ? "Trust New Key" : "Trust and Connect";
@@ -27,7 +26,7 @@ export function createSshHostVerifier(secrets: SecretStorage, isPanelDisposed: (
       },
       action,
     );
-    if (choice !== action || isPanelDisposed()) {
+    if (choice !== action) {
       throw new SshTunnelError("SSH_HOST_VERIFICATION_CANCELLED");
     }
 
