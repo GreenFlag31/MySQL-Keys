@@ -3,6 +3,7 @@
 import type { TableSummary, TablesReply, TablesRequest } from './tables-interfaces.js';
 import { initializeDatabasePicker } from './tables-databases.mjs';
 import { updateStatus } from './tables-feedback.mjs';
+import { formatQueryDuration } from './tables-format.mjs';
 import { initializeRecords } from './tables-records.mjs';
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
@@ -22,6 +23,9 @@ export function initializeTables(
   const connections = screen.querySelector<HTMLButtonElement>('#tables-connections')!;
   const forward = screen.querySelector<HTMLButtonElement>('#tables-forward')!;
   const status = document.getElementById('tables-status')!;
+  const summary = document.getElementById('tables-summary')!;
+  const tableCount = document.getElementById('tables-count')!;
+  const duration = document.getElementById('tables-duration')!;
   const results = document.getElementById('tables-results')!;
   const list = document.getElementById('tables-list')!;
 
@@ -67,6 +71,7 @@ export function initializeTables(
     database = undefined;
     tables = undefined;
     list.replaceChildren();
+    summary.hidden = true;
     results.hidden = true;
     search.value = '';
     search.disabled = true;
@@ -94,6 +99,7 @@ export function initializeTables(
   function loadTables(nextDatabase: string): void {
     database = nextDatabase;
     tables = undefined;
+    summary.hidden = true;
     results.hidden = true;
     search.value = '';
     search.readOnly = false;
@@ -130,6 +136,9 @@ export function initializeTables(
     if (reply.requestId === tableRequest) {
       if (reply.type === 'tables-loaded') {
         tables = reply.tables;
+        tableCount.textContent = `Total ${NUMBER_FORMAT.format(tables.length)}`;
+        duration.textContent = formatQueryDuration(reply.queryDurationMs);
+        summary.hidden = false;
         renderTableList();
       } else if (reply.type === 'tables-error') {
         updateStatus(status, reply.text, true);
@@ -240,17 +249,11 @@ export function initializeTables(
   });
   search.addEventListener('input', renderTableList);
   search.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
     if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      list.querySelector<HTMLButtonElement>('[data-current]')?.click();
-      return;
-    }
-    if (event.shiftKey || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
 
     event.preventDefault();
-    const rows = Array.from(list.querySelectorAll('button'));
-    (event.key === 'ArrowDown' ? rows[0] : rows.at(-1))?.focus();
+    list.querySelector<HTMLButtonElement>('[data-current]')?.click();
   });
   list.addEventListener('keydown', event => {
     if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.isComposing) return;

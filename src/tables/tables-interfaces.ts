@@ -18,7 +18,7 @@ export type RecordMutation =
 export type TablesReply =
   | TablePreview
   | { type: 'databases-loaded'; requestId: number; databases: string[] }
-  | { type: 'tables-loaded'; requestId: number; tables: TableSummary[] }
+  | { type: 'tables-loaded'; requestId: number; tables: TableSummary[]; queryDurationMs: number }
   | { type: 'record-saved'; requestId: number }
   | { type: 'records-deleted'; requestId: number }
   | { type: 'tables-error'; requestId: number; text: string };

@@ -89,7 +89,7 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
           return {
             type: "tables-loaded",
             requestId,
-            tables: await listTables(connection, request.database),
+            ...(await listTables(connection, request.database)),
           };
         case "preview-table": {
           const { reply, page } = isReadOnly()
@@ -162,7 +162,8 @@ async function loadReadOnlyPreview(connection: Connection, request: PreviewReque
   }
 }
 
-async function listTables(connection: Connection, database: string): Promise<TableSummary[]> {
+async function listTables(connection: Connection, database: string) {
+  const startedAt = performance.now();
   const [rows] = await connection.execute<TableRow[]>(
     `
     SELECT TABLE_NAME AS name,
@@ -175,8 +176,9 @@ async function listTables(connection: Connection, database: string): Promise<Tab
   `,
     [database],
   );
+  const queryDurationMs = performance.now() - startedAt;
 
-  return rows.map(({ name, type, rowCount, sizeBytes }) => {
+  const tables = rows.map<TableSummary>(({ name, type, rowCount, sizeBytes }) => {
     if (type === "VIEW" || type === "SYSTEM VIEW") {
       return { name, kind: "view", rowCount: null, sizeBytes: null };
     }
@@ -188,6 +190,7 @@ async function listTables(connection: Connection, database: string): Promise<Tab
       sizeBytes: sizeBytes === null ? null : Number(sizeBytes),
     };
   });
+  return { tables, queryDurationMs };
 }
 
 async function loadPreview(connection: Connection, request: PreviewRequest) {

@@ -27,7 +27,11 @@ export function initializeDatabasePicker(select: (database: string) => void) {
     // Basecoat termine la sélection en redonnant le focus au champ base de données.
     queueMicrotask(() => select(database));
   });
-  search.addEventListener('focus', () => search.select());
+  search.addEventListener('focus', () => {
+    // On déclenche le clic de Basecoat pour ouvrir la liste aussi au clavier.
+    search.click();
+    search.select();
+  });
   search.addEventListener('blur', close);
   search.addEventListener('keydown', event => {
     if (event.key === 'Escape') queueMicrotask(close);

@@ -28,12 +28,20 @@ export function tablesView(): string {
       <input id="tables-search" class="input" type="search" placeholder="Search tables…" spellcheck="false" disabled>
       <div class="shortcut-hints tables-search-hints">
         ${shortcut('Move focus', 'Ctrl', '↑ / ↓')}
-        ${shortcut('Browse', '↑', '↓')}
+        ${shortcut('Browse tables', '↑', '↓')}
         ${shortcut('Select', 'Enter')}
       </div>
     </div>
 
-    <p id="tables-status" class="feedback" hidden></p>
+    <div class="query-toolbar">
+      <div>
+        <div id="tables-summary" class="query-summary" hidden>
+          <span id="tables-count" class="query-total" title="Tables and views in this database"></span>
+          <span title="MySQL round trip for the table list query">⏱ Query <span id="tables-duration"></span></span>
+        </div>
+        <p id="tables-status" class="feedback" hidden></p>
+      </div>
+    </div>
     <div id="tables-results" hidden>
       <div class="tables-columns">
         <span>Name</span>

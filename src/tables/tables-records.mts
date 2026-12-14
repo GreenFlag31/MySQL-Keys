@@ -2,16 +2,11 @@
 
 import type { PreviewRequest, RecordMutation, TablePreview, TablesReply, TablesRequest, TableSummary } from './tables-interfaces.js';
 import { updateStatus } from './tables-feedback.mjs';
+import { formatQueryDuration } from './tables-format.mjs';
 import { initializeRecordDialogs } from './tables-record-dialogs.mjs';
 import type { createSqlEditor } from './tables-sql-editor.mjs';
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
-const MILLISECONDS_FORMAT = new Intl.NumberFormat(undefined, {
-  style: 'unit', unit: 'millisecond', unitDisplay: 'short', maximumFractionDigits: 1,
-});
-const SECONDS_FORMAT = new Intl.NumberFormat(undefined, {
-  style: 'unit', unit: 'second', unitDisplay: 'short', maximumFractionDigits: 2,
-});
 const RELATIVE_TIME_LIMIT_MINUTES = 60;
 
 type PendingRequest =
@@ -293,9 +288,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     refreshed.dateTime = refreshedAt.toISOString();
     refreshed.title = refreshedAt.toLocaleString();
     startRefreshedTimer();
-    duration.textContent = reply.queryDurationMs < 1_000
-      ? MILLISECONDS_FORMAT.format(reply.queryDurationMs)
-      : SECONDS_FORMAT.format(reply.queryDurationMs / 1_000);
+    duration.textContent = formatQueryDuration(reply.queryDurationMs);
 
     summary.hidden = false;
     updateStatus(status, '');
