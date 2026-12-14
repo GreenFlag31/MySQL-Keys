@@ -1,4 +1,12 @@
-import { commands, env, Uri, ViewColumn, window, type ExtensionContext, type WebviewPanel } from "vscode";
+import {
+  commands,
+  env,
+  Uri,
+  ViewColumn,
+  window,
+  type ExtensionContext,
+  type WebviewPanel,
+} from "vscode";
 import type { Environment } from "../environments/environment-interfaces";
 import { createEnvironmentSettings } from "../environments/environment-settings";
 import type { TablesRequest } from "../tables/tables-interfaces";
@@ -65,12 +73,13 @@ export function openConnectionPanel(
   const verifySshHost = createSshHostVerifier(secrets, () => panelDisposed);
 
   async function choosePrivateKey(form: "new" | "edit"): Promise<void> {
-    const [file] = await window.showOpenDialog({
-      canSelectFiles: true,
-      canSelectFolders: false,
-      canSelectMany: false,
-      openLabel: "Select private key",
-    }) ?? [];
+    const [file] =
+      (await window.showOpenDialog({
+        canSelectFiles: true,
+        canSelectFolders: false,
+        canSelectMany: false,
+        openLabel: "Select private key",
+      })) ?? [];
     if (file) postReply({ type: "private-key-selected", form, path: file.fsPath });
   }
 
@@ -78,7 +87,9 @@ export function openConnectionPanel(
     if (typeof session !== "object") return;
 
     const { label, environment, selectedDatabase } = session;
-    const title = [label, environments.get(environment).name, selectedDatabase].filter(Boolean).join(" · ");
+    const title = [label, environments.get(environment).name, selectedDatabase]
+      .filter(Boolean)
+      .join(" · ");
     if (panel.title === title) return;
 
     panel.title = title;
@@ -90,9 +101,12 @@ export function openConnectionPanel(
       await environments.save(environment);
       updateConnectionTitle();
       postReply({ type: "environment-saved", environment });
-      onSettingsChanged();
+      onSettingsChanged(); // refresh
     } catch {
-      postReply({ type: "environment-save-error", text: "Could not save this environment." });
+      postReply({
+        type: "environment-save-error",
+        text: "Could not save this environment.",
+      });
     }
   }
 
@@ -126,11 +140,17 @@ export function openConnectionPanel(
     try {
       const profile = await loadConnection(secrets, id);
       if (!profile) {
-        postReply({ type: "connect-error", text: "This saved connection could not be found." });
+        postReply({
+          type: "connect-error",
+          text: "This saved connection could not be found.",
+        });
       }
       return profile;
     } catch {
-      postReply({ type: "connect-error", text: "Could not read the saved connection." });
+      postReply({
+        type: "connect-error",
+        text: "Could not read the saved connection.",
+      });
     }
   }
 
@@ -142,7 +162,10 @@ export function openConnectionPanel(
       postReply({ type: "connection-saved", connection: profile });
       return profile;
     } catch {
-      postReply({ type: "connect-error", text: "Could not save this connection." });
+      postReply({
+        type: "connect-error",
+        text: "Could not save this connection.",
+      });
     }
   }
 
@@ -163,7 +186,8 @@ export function openConnectionPanel(
     }
 
     try {
-      const credentials = request.type === "save-and-connect" ? request : await readSavedConnection(request.id);
+      const credentials =
+        request.type === "save-and-connect" ? request : await readSavedConnection(request.id);
       if (!credentials || session !== "connecting") return;
 
       connection = await connectToMysql(credentials, verifySshHost, onConnectionLost);
@@ -173,7 +197,10 @@ export function openConnectionPanel(
       const profile = "type" in credentials ? await saveNewConnection(credentials) : credentials;
       if (!profile || session !== "connecting") return;
       if (lost) {
-        postReply({ type: "connect-error", text: "The connection to the server was lost." });
+        postReply({
+          type: "connect-error",
+          text: "The connection to the server was lost.",
+        });
         return;
       }
 
@@ -222,7 +249,10 @@ export function openConnectionPanel(
       postReply({ type: "connection-updated", connection: profile });
       onSettingsChanged();
     } catch {
-      postReply({ type: "connection-update-error", text: "Could not update this connection." });
+      postReply({
+        type: "connection-update-error",
+        text: "Could not update this connection.",
+      });
     }
   }
 
@@ -233,7 +263,10 @@ export function openConnectionPanel(
       postReply({ type: "connection-deleted", id });
       onSettingsChanged();
     } catch {
-      postReply({ type: "connection-delete-error", text: "Could not delete this connection." });
+      postReply({
+        type: "connection-delete-error",
+        text: "Could not delete this connection.",
+      });
     }
   }
 
@@ -280,7 +313,10 @@ export function openConnectionPanel(
 
     if (!request.valid) {
       if (request.type === "save-and-connect" || request.type === "connect-saved") {
-        postReply({ type: "connect-error", text: "Check the connection settings." });
+        postReply({
+          type: "connect-error",
+          text: "Check the connection settings.",
+        });
       }
       if (request.type === "save-environment") {
         postReply({
@@ -289,7 +325,10 @@ export function openConnectionPanel(
         });
       }
       if (request.type === "update-connection") {
-        postReply({ type: "connection-update-error", text: "Check the connection settings." });
+        postReply({
+          type: "connection-update-error",
+          text: "Check the connection settings.",
+        });
       }
       if (request.type === "delete-connection") {
         postReply({

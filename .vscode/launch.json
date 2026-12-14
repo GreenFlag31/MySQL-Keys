@@ -11,6 +11,11 @@
         "--profile-temp"
       ],
       "outFiles": ["${workspaceFolder}/out/**/*.js"],
+      "skipFiles": [
+        "<node_internals>/**",
+        "**/node_modules/**",
+        "**/resources/app/out/vs/**"
+      ],
       "preLaunchTask": "npm: compile"
     }
   ]

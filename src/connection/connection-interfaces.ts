@@ -59,12 +59,7 @@ export type ConnectionSidebarRequest =
   | { type: 'open-connection' }
   | { type: 'connect-saved'; id: string };
 
-export interface SidebarConnectionList {
-  source: 'recent' | 'saved';
-  connections: SidebarConnection[];
-}
-
-export type ConnectionSidebarReply = SidebarConnectionList | { source: 'error' };
+export type ConnectionSidebarReply = { connections: SidebarConnection[] } | { error: true };
 
 export type ConnectionReply =
   | TablesReply

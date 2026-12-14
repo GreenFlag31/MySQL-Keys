@@ -18,7 +18,8 @@ export function createConnectionSidebar(
     if (!currentView?.visible) return;
 
     void loadSidebarConnections(globalState, secrets)
-      .catch((): ConnectionSidebarReply => ({ source: 'error' }))
+      .then(connections => ({ connections }))
+      .catch((): ConnectionSidebarReply => ({ error: true }))
       .then(reply => {
         if (currentView?.visible) {
           void currentView.webview.postMessage(reply);
@@ -41,6 +42,7 @@ export function createConnectionSidebar(
         if (!request.success) return;
 
         const { type, id } = request.data;
+        // Seul « connect-saved » accepte un id. Par exemple, { type: 'open-connection', id } est invalide.
         if (id !== undefined && type !== 'connect-saved') return;
 
         switch (type) {

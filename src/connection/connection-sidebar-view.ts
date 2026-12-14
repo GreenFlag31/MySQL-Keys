@@ -35,8 +35,8 @@ export function connectionSidebarView(webview: Webview, styles: Uri, environment
     <p class="sidebar-description">A lightweight MySQL client for Visual Studio Code with keyboard shortcuts and a single-panel overview.</p>
 
     <section class="sidebar-connections">
-      <h2 id="sidebar-connections-heading">Saved connections</h2>
-      <p id="sidebar-connections-status">Loading connections…</p>
+      <h2>Recent connections</h2>
+      <p id="sidebar-connections-status">Loading recent connections…</p>
       <ul id="sidebar-connections-list"></ul>
     </section>
   </main>

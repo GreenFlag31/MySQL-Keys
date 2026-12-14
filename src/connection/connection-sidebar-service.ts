@@ -1,7 +1,7 @@
 import type { Memento, SecretStorage } from "vscode";
 import { createEnvironmentSettings } from "../environments/environment-settings";
-import type { SidebarConnectionList } from "./connection-interfaces";
-import { listSavedConnections, loadConnection } from "./connection-service";
+import type { SidebarConnection } from "./connection-interfaces";
+import { loadConnection } from "./connection-service";
 import { recentConnectionIdsSchema } from "./connection-sidebar-validation";
 
 const RECENT_KEY = "mysqlConnection.recentConnections";
@@ -22,24 +22,16 @@ export async function rememberRecentConnection(storage: Memento, id: string): Pr
 export async function loadSidebarConnections(
   storage: Memento,
   secrets: SecretStorage,
-): Promise<SidebarConnectionList> {
+): Promise<SidebarConnection[]> {
   const ids = readRecentIds(storage);
-  const recent = (await Promise.all(ids.map((id) => loadConnection(secrets, id))))
+  const profiles = (await Promise.all(ids.map((id) => loadConnection(secrets, id))))
     .filter((profile) => profile !== undefined);
-  const source = recent.length ? "recent" : "saved";
-  const profiles = source === "recent" ? recent : await listSavedConnections(secrets);
-  if (source === "saved") {
-    profiles.sort((first, second) => first.label.localeCompare(second.label));
-  }
-
   const environments = createEnvironmentSettings(storage);
 
   // Seuls les identifiants sont mémorisés pour retrouver les noms et couleurs actuels.
-  const connections = profiles.slice(0, SIDEBAR_CONNECTION_LIMIT).map((profile) => {
+  return profiles.map((profile) => {
     const { id, label } = profile;
     const { name, color } = environments.get(profile.environment);
     return { id, label, environment: { name, color } };
   });
-
-  return { source, connections };
 }

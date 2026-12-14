@@ -6,7 +6,6 @@ declare function acquireVsCodeApi(): { postMessage(message: ConnectionSidebarReq
 
 const vscode = acquireVsCodeApi();
 const open = document.querySelector<HTMLButtonElement>('#open-connection')!;
-const heading = document.getElementById('sidebar-connections-heading')!;
 const status = document.getElementById('sidebar-connections-status')!;
 const list = document.getElementById('sidebar-connections-list')!;
 const template = document.querySelector<HTMLTemplateElement>('#sidebar-connection')!;
@@ -18,7 +17,7 @@ if (navigator.platform.startsWith('Mac')) {
 open.addEventListener('click', () => vscode.postMessage({ type: 'open-connection' }));
 
 window.addEventListener('message', ({ data }: MessageEvent<ConnectionSidebarReply>) => {
-  if (data.source === 'error') {
+  if ('error' in data) {
     list.replaceChildren();
     status.hidden = false;
     status.textContent = 'Could not load connections.';
@@ -41,10 +40,9 @@ window.addEventListener('message', ({ data }: MessageEvent<ConnectionSidebarRepl
     return item;
   });
 
-  heading.textContent = data.source === 'recent' ? 'Recent connections' : 'Saved connections';
   list.replaceChildren(...items);
   status.hidden = items.length > 0;
-  status.textContent = 'No saved connections yet.';
+  status.textContent = 'No recent connections yet.';
 });
 
 vscode.postMessage({ type: 'load-sidebar-connections' });
