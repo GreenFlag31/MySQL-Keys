@@ -14,6 +14,13 @@ const recordValues = z.array(z.strictObject({
   value: z.string().nullable(),
 }));
 
+export const databaseFavoritesSchema = z.array(identifier);
+export const setDatabaseFavoriteSchema = z.strictObject({
+  type: z.literal('set-database-favorite'),
+  database: identifier,
+  favorite: z.boolean(),
+});
+
 export const tablesRequestSchemas = {
   'list-databases': z.strictObject({
     type: z.literal('list-databases'),

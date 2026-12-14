@@ -13,7 +13,12 @@ export function tablesView(): string {
     <h1>Tables</h1>
 
     <div class="tables-database-picker">
-      <label class="label" for="tables-database">Database</label>
+      <div class="tables-database-heading">
+        <label class="label" for="tables-database">Database</label>
+        <div class="shortcut-hints tables-database-hints">
+          ${shortcut('Toggle favorite', 'Alt', 'Enter')}
+        </div>
+      </div>
       <div id="tables-database-picker" class="combobox" data-auto-highlight="true">
         <input id="tables-database" class="input" type="search" role="combobox" aria-controls="tables-database-options"
           placeholder="Search databases…" autocomplete="off" spellcheck="false" disabled>

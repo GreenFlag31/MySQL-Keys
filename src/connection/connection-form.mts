@@ -241,7 +241,7 @@ function initializeConnectionForm(): void {
         updateStatus(addFeedback, '');
         updateStatus(savedFeedback, '');
         renderSavedConnections();
-        tables.start(data.database);
+        tables.start(data.database, data.favoriteDatabases);
         break;
       case 'connection-target-changed':
         tables.setConnectionTitle(data.title);

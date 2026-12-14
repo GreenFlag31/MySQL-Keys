@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { tablesRequestSchemas } from '../tables/tables-validation';
+import { setDatabaseFavoriteSchema, tablesRequestSchemas } from '../tables/tables-validation';
 import {
   choosePrivateKeySchema,
   connectSavedSchema,
@@ -23,6 +23,7 @@ const requestSchemas = {
   'open-new-tab': openNewTabSchema,
   'save-and-connect': saveAndConnectSchema,
   'save-environment': saveEnvironmentSchema,
+  'set-database-favorite': setDatabaseFavoriteSchema,
   'update-connection': updateConnectionSchema,
   ...tablesRequestSchemas,
 };

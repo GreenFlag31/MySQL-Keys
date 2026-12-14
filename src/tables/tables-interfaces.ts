@@ -1,6 +1,6 @@
 import type { RowDataPacket } from 'mysql2/promise';
 import type { output } from 'zod';
-import type { tablesRequestSchemas } from './tables-validation';
+import type { setDatabaseFavoriteSchema, tablesRequestSchemas } from './tables-validation';
 
 type RequestSchemas = typeof tablesRequestSchemas;
 
@@ -9,6 +9,13 @@ export type PreviewRequest = output<RequestSchemas['preview-table']>;
 export type EditRecordRequest = output<RequestSchemas['edit-record']>;
 export type InsertRecordRequest = output<RequestSchemas['insert-record']>;
 export type DeleteRecordsRequest = output<RequestSchemas['delete-records']>;
+export type SetDatabaseFavoriteRequest = output<typeof setDatabaseFavoriteSchema>;
+
+export interface DatabaseFavoriteSaved {
+  type: 'database-favorite-saved';
+  database: string;
+  favorite: boolean;
+}
 
 export type RecordMutation =
   | Omit<EditRecordRequest, 'requestId' | 'previewId'>

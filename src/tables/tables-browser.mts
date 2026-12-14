@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 
-import type { TableSummary, TablesReply, TablesRequest } from './tables-interfaces.js';
+import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest, TableSummary, TablesReply, TablesRequest } from './tables-interfaces.js';
 import { initializeDatabasePicker } from './tables-databases.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 import { formatQueryDuration } from './tables-format.mjs';
@@ -13,7 +13,7 @@ const SIZE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
 type Screen = 'connections' | 'catalog' | 'records';
 
 export function initializeTables(
-  send: (request: TablesRequest) => void,
+  send: (request: TablesRequest | SetDatabaseFavoriteRequest) => void,
   setConnectionsVisible: (visible: boolean) => void,
   copy: (text: string) => void,
 ) {
@@ -37,10 +37,13 @@ export function initializeTables(
   let database: string | undefined;
   let tables: TableSummary[] | undefined;
 
-  const databasePicker = initializeDatabasePicker(selected => {
-    if (selected !== database) loadTables(selected);
-    if (active === 'catalog') search.focus();
-  });
+  const databasePicker = initializeDatabasePicker(
+    selected => {
+      if (selected !== database) loadTables(selected);
+      if (active === 'catalog') search.focus();
+    },
+    (name, favorite) => send({ type: 'set-database-favorite', database: name, favorite }),
+  );
   const records = initializeRecords(send, () => ++requestId, copy);
 
   function navigate(next: Screen): void {
@@ -66,7 +69,7 @@ export function initializeTables(
     else connections.focus();
   }
 
-  function start(initialDatabase: string): void {
+  function start(initialDatabase: string, favoriteDatabases: string[]): void {
     connected = true;
     database = undefined;
     tables = undefined;
@@ -76,7 +79,7 @@ export function initializeTables(
     search.value = '';
     search.disabled = true;
     search.readOnly = true;
-    databasePicker.setDatabases([]);
+    databasePicker.setDatabases([], favoriteDatabases);
     databasePicker.setSelection('');
     navigate('catalog');
     updateStatus(status, 'Loading databases…');
@@ -111,7 +114,12 @@ export function initializeTables(
     send({ type: 'list-tables', requestId: tableRequest, database });
   }
 
-  function receive(reply: TablesReply): void {
+  function receive(reply: TablesReply | DatabaseFavoriteSaved): void {
+    if (reply.type === 'database-favorite-saved') {
+      databasePicker.setFavorite(reply.database, reply.favorite);
+      return;
+    }
+
     if (reply.requestId === databaseRequest?.id) {
       const { initialDatabase } = databaseRequest;
       databaseRequest = undefined;

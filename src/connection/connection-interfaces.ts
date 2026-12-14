@@ -2,7 +2,7 @@ import type { Connection } from 'mysql2/promise';
 import type { ClientChannel } from 'ssh2';
 import type { input, output } from 'zod';
 import type { Environment, EnvironmentId } from '../environments/environment-interfaces';
-import type { TablesReply, TablesRequest } from '../tables/tables-interfaces';
+import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest, TablesReply, TablesRequest } from '../tables/tables-interfaces';
 import type { CONNECTION_ERROR_MESSAGES } from './connection-errors';
 import type {
   choosePrivateKeySchema,
@@ -32,6 +32,7 @@ export type ConnectionRequest =
   | input<typeof saveAndConnectSchema>
   | input<typeof saveEnvironmentSchema>
   | input<typeof updateConnectionSchema>
+  | SetDatabaseFavoriteRequest
   | TablesRequest;
 export type StoredConnection = output<typeof storedConnectionSchema>;
 export type SshTunnelCredentials = NonNullable<StoredConnection['sshTunnel']>;
@@ -63,6 +64,7 @@ export type ConnectionSidebarReply = { connections: SidebarConnection[] } | { er
 
 export type ConnectionReply =
   | TablesReply
+  | DatabaseFavoriteSaved
   | {
     type: 'connection-settings-loaded';
     environments: Environment[];
@@ -78,7 +80,7 @@ export type ConnectionReply =
   | { type: 'private-key-selected'; form: 'new' | 'edit'; path: string }
   | { type: 'environment-saved'; environment: Environment }
   | { type: 'environment-save-error'; text: string }
-  | { type: 'connected'; id: string; database: string; environment: EnvironmentId }
+  | { type: 'connected'; id: string; database: string; environment: EnvironmentId; favoriteDatabases: string[] }
   | { type: 'connection-target-changed'; title: string }
   | { type: 'disconnected' }
   | { type: 'connection-lost' }

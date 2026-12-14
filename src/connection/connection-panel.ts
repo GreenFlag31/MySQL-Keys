@@ -9,7 +9,8 @@ import {
 } from "vscode";
 import type { Environment } from "../environments/environment-interfaces";
 import { createEnvironmentSettings } from "../environments/environment-settings";
-import type { TablesRequest } from "../tables/tables-interfaces";
+import { createDatabaseFavorites } from "../tables/tables-database-favorites";
+import type { SetDatabaseFavoriteRequest, TablesRequest } from "../tables/tables-interfaces";
 import { createTablesSession } from "../tables/tables-service";
 import { connectionError } from "./connection-errors";
 import type {
@@ -71,6 +72,7 @@ export function openConnectionPanel(
   let session: ActiveConnection | "connecting" | undefined;
   let panelDisposed = false;
   const environments = createEnvironmentSettings(globalState);
+  const databaseFavorites = createDatabaseFavorites(globalState);
   const verifySshHost = createSshHostVerifier(secrets);
 
   async function choosePrivateKey(form: "new" | "edit"): Promise<void> {
@@ -219,7 +221,8 @@ export function openConnectionPanel(
       };
       connection = undefined;
       updateConnectionTitle();
-      postReply({ type: "connected", id, database, environment });
+      const favoriteDatabases = databaseFavorites.load(id);
+      postReply({ type: "connected", id, database, environment, favoriteDatabases });
     } catch (error) {
       postReply({ type: "connect-error", text: connectionError(error) });
     } finally {
@@ -262,6 +265,7 @@ export function openConnectionPanel(
     try {
       await secrets.delete(PROFILE_KEY_PREFIX + id);
       if (typeof session === "object" && session.id === id) closeConnection();
+      void databaseFavorites.clear(id).catch(() => undefined);
       postReply({ type: "connection-deleted", id });
       onSettingsChanged();
     } catch {
@@ -269,6 +273,22 @@ export function openConnectionPanel(
         type: "connection-delete-error",
         text: "Could not delete this connection.",
       });
+    }
+  }
+
+  async function saveDatabaseFavorite({
+    database,
+    favorite,
+  }: SetDatabaseFavoriteRequest): Promise<void> {
+    const active = session;
+    if (typeof active !== "object") return;
+
+    try {
+      await databaseFavorites.save(active.id, database, favorite);
+      // si déco et reco, plus la même vue (plus la même session)
+      if (session === active) postReply({ type: "database-favorite-saved", database, favorite });
+    } catch {
+      void window.showErrorMessage("Could not save this database favorite.");
     }
   }
 
@@ -358,6 +378,8 @@ export function openConnectionPanel(
         return deleteSavedConnection(request.data.id);
       case "disconnect":
         return disconnect();
+      case "set-database-favorite":
+        return saveDatabaseFavorite(request.data);
       case "list-databases":
       case "list-tables":
       case "preview-table":
@@ -379,13 +401,6 @@ export function openConnectionPanel(
     closeConnection();
   });
 
-  webview.html = connectionView(
-    webview,
-    styles,
-    scripts,
-    environmentStyles,
-    tableStyles,
-    basecoat,
-  );
+  webview.html = connectionView(webview, styles, scripts, environmentStyles, tableStyles, basecoat);
   return panel;
 }

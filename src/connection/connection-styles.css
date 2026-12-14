@@ -484,6 +484,10 @@ fieldset {
   color: var(--popover-foreground);
 }
 
+.saved-connection-menu .btn:has(> [data-icon="delete"]) {
+  color: var(--destructive);
+}
+
 .saved-connection-menu-icon {
   position: relative;
   display: grid;

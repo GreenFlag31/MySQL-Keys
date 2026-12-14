@@ -66,7 +66,8 @@ body:has(.tables-screen:not([hidden])) {
   margin-block-start: 0.375rem;
 }
 
-.tables-search:has(input:disabled) .tables-search-hints {
+.tables-search:has(input:disabled) .tables-search-hints,
+.tables-database-picker:has(#tables-database:disabled) .tables-database-hints {
   display: none;
 }
 
@@ -82,12 +83,38 @@ body:has(.tables-screen:not([hidden])) {
   margin-block-end: 0.75rem;
 }
 
+.tables-database-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .tables-database-picker .combobox {
   inline-size: 100%;
 }
 
 .tables-database-picker [role="option"] {
+  gap: 0.375rem;
   cursor: pointer;
+}
+
+.tables-database-picker [role="option"][aria-selected="true"] {
+  padding-inline-end: 1.75rem;
+}
+
+.tables-database-star {
+  flex: none;
+  color: var(--table-muted);
+  font-size: 1rem;
+}
+
+.tables-database-star[data-favorite] {
+  color: var(--vscode-charts-yellow, #a66a18);
+}
+
+.tables-database-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tables-columns,
