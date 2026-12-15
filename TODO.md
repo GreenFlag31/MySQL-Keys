@@ -1,5 +1,5 @@
 # Suite
 
-Rajout de test
+Rajout de tests
 
 # Prochainement

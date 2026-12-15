@@ -67,7 +67,7 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
   let recordPage: RecordPage | undefined;
 
   async function run(request: TablesRequest): Promise<TablesReply> {
-    const { requestId } = request;
+    const { requestId } = request; // compteur d'actions (auto incr) pour les demandes
 
     try {
       switch (request.type) {
