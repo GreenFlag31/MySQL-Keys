@@ -488,9 +488,8 @@ async function saveRecord(
 
   await connection.beginTransaction();
   try {
-    // Relire les colonnes affichées dans le même ordre, y compris si le SELECT n'en montre qu'une partie.
     const selectedColumns = page.columns.map(({ name }) => escapeId(name, true)).join(", ");
-    // Verrouiller la ligne avant l'UPDATE. LIMIT 2 permet de détecter une deuxième correspondance.
+    // Garde fou avec LIMIT 2: une conversion de bigInt en Decimal pourrait donner un where avec plusieurs résultats (cast)
     const [current] = await connection.execute<RowDataPacket[][]>({
       sql: `SELECT ${selectedColumns} FROM ${tableName} WHERE ${where} LIMIT 2 FOR UPDATE`,
       rowsAsArray: true,
@@ -523,16 +522,16 @@ function recordKey(page: EditablePage, row: number) {
   const keys = page.primaryKey.map(({ index }) => record[index] as string | number | Buffer);
   const where = page.primaryKey
     .map(({ name, index }, position) => {
-      const type = page.columns[index].type;
-      const decimal = /^decimal\((\d+,\d+)\)/i.exec(type)?.[1];
-      let parameter = "?";
-      if (Buffer.isBuffer(keys[position])) parameter = "CAST(? AS BINARY)";
-      // Avant MySQL 8.0.22, le type d'un paramètre préparé n'était pas déduit de la colonne.
-      // Si la comparaison passe par DOUBLE, 9007199254740992 et 9007199254740993 peuvent être confondus.
-      else if (/^bigint\b/i.test(type)) parameter = "CAST(? AS DECIMAL(20,0))";
-      else if (decimal) parameter = `CAST(? AS DECIMAL(${decimal}))`;
+      const column = escapeId(name, true);
+      if (Buffer.isBuffer(keys[position])) return `${column} = CAST(? AS BINARY)`;
 
-      return `${escapeId(name, true)} = ${parameter}`;
+      const { type } = page.columns[index];
+      // DECIMAL(20,0) couvre les BIGINT signés et non signés. Un DOUBLE pourrait
+      // confondre deux clés telles que 9007199254740992 et 9007199254740993.
+      const decimal = /^bigint\b/i.test(type) ? "20,0" : /^decimal\((\d+,\d+)\)/i.exec(type)?.[1];
+      if (decimal) return `${column} = CAST(? AS DECIMAL(${decimal}))`;
+
+      return `${column} = ?`;
     })
     .join(" AND ");
 

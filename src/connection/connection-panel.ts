@@ -127,7 +127,7 @@ export function openConnectionPanel(
     // Si le profil actif a été supprimé, sa carte ne permettra plus de se déconnecter.
     if (activeProfileRemoved) closeConnection();
 
-    const environmentSettings = environments.reload();
+    const environmentSettings = environments.list();
     updateConnectionTitle();
 
     postReply({
