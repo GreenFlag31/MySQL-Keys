@@ -2,6 +2,7 @@ import type { Connection } from 'mysql2/promise';
 import type { ClientChannel } from 'ssh2';
 import type { input, output } from 'zod';
 import type { Environment, EnvironmentId } from '../environments/environment-interfaces';
+import type { ConnectionImportReply, ConnectionImportRequest } from '../import/connection-import-interfaces';
 import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest, TablesReply, TablesRequest } from '../tables/tables-interfaces';
 import type { CONNECTION_ERROR_MESSAGES } from './connection-errors';
 import type {
@@ -32,16 +33,17 @@ export type ConnectionRequest =
   | input<typeof saveAndConnectSchema>
   | input<typeof saveEnvironmentSchema>
   | input<typeof updateConnectionSchema>
+  | ConnectionImportRequest
   | SetDatabaseFavoriteRequest
   | TablesRequest;
 export type StoredConnection = output<typeof storedConnectionSchema>;
 export type SshTunnelCredentials = NonNullable<StoredConnection['sshTunnel']>;
 export type VerifySshHost = (host: string, port: number, fingerprint: string) => Promise<void>;
-export type SavedConnection = Omit<StoredConnection, 'password' | 'sshTunnel'> & {
+export type SavedConnection = Omit<StoredConnection, 'password' | 'sshTunnel' | 'tls'> & {
   sshTunnel?: Omit<SshTunnelCredentials, 'passphrase'>;
 };
-export type ConnectionDetails = Omit<StoredConnection, 'id' | 'password'>;
-export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'user' | 'database' | 'password' | 'sshTunnel'>;
+export type ConnectionDetails = Omit<StoredConnection, 'id' | 'password' | 'tls'>;
+export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'user' | 'database' | 'password' | 'sshTunnel' | 'tls'>;
 export type ConnectionErrorCode = keyof typeof CONNECTION_ERROR_MESSAGES;
 export type SshTunnelErrorCode = Extract<ConnectionErrorCode, `SSH_${string}`>;
 
@@ -65,6 +67,7 @@ export type ConnectionSidebarReply = { connections: SidebarConnection[] } | { er
 export type ConnectionReply =
   | TablesReply
   | DatabaseFavoriteSaved
+  | ConnectionImportReply
   | {
     type: 'connection-settings-loaded';
     environments: Environment[];

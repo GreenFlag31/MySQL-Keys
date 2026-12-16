@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { SecretStorage } from "vscode";
 import type {
-  SaveAndConnectRequest,
   SavedConnection,
   StoredConnection,
   UpdateConnectionRequest,
@@ -10,7 +9,7 @@ import { storedConnectionSchema } from "./connection-validation";
 
 export const PROFILE_KEY_PREFIX = "mysqlConnection.profile.";
 
-function savedConnection({ password: _password, sshTunnel, ...profile }: StoredConnection): SavedConnection {
+function savedConnection({ password: _password, tls: _tls, sshTunnel, ...profile }: StoredConnection): SavedConnection {
   if (!sshTunnel) return profile;
 
   const { passphrase: _passphrase, ...tunnelSettings } = sshTunnel;
@@ -19,9 +18,9 @@ function savedConnection({ password: _password, sshTunnel, ...profile }: StoredC
 
 export async function storeConnection(
   secrets: SecretStorage,
-  { type: _type, ...details }: SaveAndConnectRequest,
+  details: Omit<StoredConnection, "id">,
+  id = randomBytes(32).toString("hex"),
 ): Promise<SavedConnection> {
-  const id = randomBytes(32).toString("hex");
   const profile = { id, ...details };
 
   await secrets.store(PROFILE_KEY_PREFIX + id, JSON.stringify(profile));
@@ -40,6 +39,7 @@ export async function updateConnection(
     ...details,
     password: password ?? current.password,
     sshTunnel: sshTunnel && { ...sshTunnel, passphrase: sshTunnel.passphrase ?? current.sshTunnel?.passphrase },
+    tls: current.tls,
   };
   await secrets.store(PROFILE_KEY_PREFIX + id, JSON.stringify(profile));
 

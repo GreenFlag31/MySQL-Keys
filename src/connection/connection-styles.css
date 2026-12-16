@@ -278,7 +278,8 @@ fieldset {
   font-weight: 400;
 }
 
-.actions {
+.connection-actions {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -286,8 +287,17 @@ fieldset {
   margin-block-start: 1.25rem;
 }
 
+#connection-import-open {
+  margin-inline-start: auto;
+}
+
+#connection-feedback {
+  flex-basis: 100%;
+}
+
 /* Après un clic sur un onglet, Ctrl + flèche peut déplacer le focus sans déclencher :focus-visible. */
-#connection-form :is(.input, .select, button[type="submit"]):focus {
+#connection-form :is(.input, .select):focus,
+:is(#connection-submit, #connection-import-open):focus {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }

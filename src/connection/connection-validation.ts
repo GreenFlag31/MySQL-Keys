@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { environmentIdSchema, environmentSchema } from '../environments/environment-validation';
 
 export const profileIdSchema = z.string().regex(/^[a-f0-9]{64}$/);
-const portSchema = z.number().int().min(1).max(65_535);
+export const portSchema = z.number().int().min(1).max(65_535);
 
 const sshTunnelSchema = z.strictObject({
   host: z.string().trim().min(1),
@@ -25,6 +25,11 @@ const connectionDetailsSchema = z.strictObject({
 export const storedConnectionSchema = connectionDetailsSchema.extend({
   id: profileIdSchema,
   password: z.string(),
+  tls: z.strictObject({
+    caPath: z.string().trim().min(1).optional(),
+    certPath: z.string().trim().min(1).optional(),
+    keyPath: z.string().trim().min(1).optional(),
+  }).optional(),
 });
 
 export const saveAndConnectSchema = connectionDetailsSchema.extend({

@@ -9,6 +9,7 @@ import {
 } from "vscode";
 import type { Environment } from "../environments/environment-interfaces";
 import { createEnvironmentSettings } from "../environments/environment-settings";
+import { createConnectionImport } from "../import/connection-import-service";
 import { createDatabaseFavorites } from "../tables/tables-database-favorites";
 import type { SetDatabaseFavoriteRequest, TablesRequest } from "../tables/tables-interfaces";
 import { createTablesSession } from "../tables/tables-service";
@@ -39,13 +40,15 @@ import { connectionView } from "./connection-view";
 const DEFAULT_PANEL_TITLE = "MySQL Connection";
 
 export function openConnectionPanel(
-  { extensionUri, secrets, globalState }: ExtensionContext,
+  { extensionUri, secrets, globalState, globalStorageUri }: ExtensionContext,
   { autoConnectProfileId, onConnectionOpened, onSettingsChanged }: ConnectionPanelOptions,
 ): WebviewPanel {
   const styles = Uri.joinPath(extensionUri, "src", "connection");
   const scripts = Uri.joinPath(extensionUri, "out", "connection");
   const environmentStyles = Uri.joinPath(extensionUri, "src", "environments");
   const environmentScripts = Uri.joinPath(extensionUri, "out", "environments");
+  const importStyles = Uri.joinPath(extensionUri, "src", "import");
+  const importScripts = Uri.joinPath(extensionUri, "out", "import");
   const tableStyles = Uri.joinPath(extensionUri, "src", "tables");
   const tableScripts = Uri.joinPath(extensionUri, "out", "tables");
   const basecoat = Uri.joinPath(extensionUri, "node_modules", "basecoat-css", "dist");
@@ -60,6 +63,8 @@ export function openConnectionPanel(
         scripts,
         environmentStyles,
         environmentScripts,
+        importStyles,
+        importScripts,
         tableStyles,
         tableScripts,
         basecoat,
@@ -74,6 +79,7 @@ export function openConnectionPanel(
   const environments = createEnvironmentSettings(globalState);
   const databaseFavorites = createDatabaseFavorites(globalState);
   const verifySshHost = createSshHostVerifier(secrets);
+  const connectionImport = createConnectionImport(secrets, globalStorageUri.fsPath);
 
   async function choosePrivateKey(form: "new" | "edit"): Promise<void> {
     const [file] =
@@ -158,10 +164,10 @@ export function openConnectionPanel(
   }
 
   async function saveNewConnection(
-    request: SaveAndConnectRequest,
+    { type: _type, ...details }: SaveAndConnectRequest,
   ): Promise<SavedConnection | undefined> {
     try {
-      const profile = await storeConnection(secrets, request);
+      const profile = await storeConnection(secrets, details);
       postReply({ type: "connection-saved", connection: profile });
       return profile;
     } catch {
@@ -354,6 +360,9 @@ export function openConnectionPanel(
           text: "This saved connection could not be found.",
         });
       }
+      if (request.type === "preview-connection-import" || request.type === "import-connections") {
+        postReply({ type: "connection-import-error", text: "Check the selected import source or connections." });
+      }
 
       return;
     }
@@ -369,6 +378,15 @@ export function openConnectionPanel(
         return loadConnectionSettings(autoConnectProfileId);
       case "save-environment":
         return saveEnvironment(request.data.environment);
+      case "preview-connection-import":
+        return connectionImport.preview(environments.list()).then(postReply, () => {
+          postReply({ type: "connection-import-error", text: "Could not read the MySQL extension’s saved connections." });
+        });
+      case "import-connections":
+        return connectionImport.save(request.data.ids).then(reply => {
+          postReply(reply);
+          if (reply.connections.length) onSettingsChanged();
+        });
       case "save-and-connect":
       case "connect-saved":
         return onConnect(request.data);
@@ -401,6 +419,6 @@ export function openConnectionPanel(
     closeConnection();
   });
 
-  webview.html = connectionView(webview, styles, scripts, environmentStyles, tableStyles, basecoat);
+  webview.html = connectionView(webview, styles, scripts, environmentStyles, importStyles, tableStyles, basecoat);
   return panel;
 }

@@ -1,16 +1,26 @@
 import { randomBytes } from 'node:crypto';
 import { Uri, type Webview } from 'vscode';
 import { environmentDialog } from '../environments/environment-view';
+import { connectionImportDialog } from '../import/connection-import-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { tablesView } from '../tables/tables-view';
 import { connectionFields } from './connection-fields-view';
 
-export function connectionView(webview: Webview, styles: Uri, scripts: Uri, environmentStyles: Uri, tableStyles: Uri, basecoat: Uri): string {
+export function connectionView(
+  webview: Webview,
+  styles: Uri,
+  scripts: Uri,
+  environmentStyles: Uri,
+  importStyles: Uri,
+  tableStyles: Uri,
+  basecoat: Uri,
+): string {
   const basecoatStylesheet = webview.asWebviewUri(Uri.joinPath(basecoat, 'basecoat.cdn.min.css'));
   const basecoatRuntime = webview.asWebviewUri(Uri.joinPath(basecoat, 'js', 'basecoat.min.js'));
   const comboboxScript = webview.asWebviewUri(Uri.joinPath(basecoat, 'js', 'combobox.min.js'));
   const stylesheet = webview.asWebviewUri(Uri.joinPath(styles, 'connection-styles.css'));
   const environmentStylesheet = webview.asWebviewUri(Uri.joinPath(environmentStyles, 'environment-styles.css'));
+  const importStylesheet = webview.asWebviewUri(Uri.joinPath(importStyles, 'connection-import-styles.css'));
   const tableStylesheet = webview.asWebviewUri(Uri.joinPath(tableStyles, 'tables-styles.css'));
   const script = webview.asWebviewUri(Uri.joinPath(scripts, 'connection-form.mjs'));
   const styleNonce = randomBytes(16).toString('base64');
@@ -24,6 +34,7 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
   <link rel="stylesheet" href="${basecoatStylesheet}">
   <link rel="stylesheet" href="${stylesheet}">
   <link rel="stylesheet" href="${environmentStylesheet}">
+  <link rel="stylesheet" href="${importStylesheet}">
   <link rel="stylesheet" href="${tableStylesheet}">
   <title>MySQL Connection</title>
 </head>
@@ -47,15 +58,22 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
   <section class="connection-setup">
     <form id="connection-form" autocomplete="off" novalidate>
       ${connectionFields('new')}
-
-      <div class="actions">
-        <button type="submit" class="btn" disabled>Add &amp; Connect</button>
-        <p id="connection-feedback" class="feedback" hidden></p>
-      </div>
     </form>
   </section>
   <div class="connection-illustration">
     <div class="connection-logo"></div>
+  </div>
+
+  <div class="connection-actions">
+    <button type="submit" class="btn" id="connection-submit" form="connection-form" disabled>Add &amp; Connect</button>
+    <button type="button" class="btn" data-variant="outline" id="connection-import-open" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v11m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+      </svg>
+      Import existing data from another extension
+    </button>
+    <p id="connection-feedback" class="feedback" hidden></p>
   </div>
 
   <section class="saved-connections">
@@ -91,6 +109,7 @@ export function connectionView(webview: Webview, styles: Uri, scripts: Uri, envi
       </footer>
     </form>
   </dialog>
+  ${connectionImportDialog()}
   ${environmentDialog()}
 </main>
 ${tablesView()}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { importConnectionsSchema, previewConnectionImportSchema } from '../import/connection-import-validation';
 import { setDatabaseFavoriteSchema, tablesRequestSchemas } from '../tables/tables-validation';
 import {
   choosePrivateKeySchema,
@@ -19,8 +20,10 @@ const requestSchemas = {
   'copy-json': copyJsonSchema,
   'delete-connection': deleteConnectionSchema,
   disconnect: disconnectSchema,
+  'import-connections': importConnectionsSchema,
   'load-connection-settings': loadConnectionSettingsSchema,
   'open-new-tab': openNewTabSchema,
+  'preview-connection-import': previewConnectionImportSchema,
   'save-and-connect': saveAndConnectSchema,
   'save-environment': saveEnvironmentSchema,
   'set-database-favorite': setDatabaseFavoriteSchema,

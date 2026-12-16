@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import { initializeEnvironments } from '../environments/environment-editor.mjs';
+import { initializeConnectionImport } from '../import/connection-import.mjs';
 import { initializeTables } from '../tables/tables-browser.mjs';
 import { updateStatus } from '../tables/tables-feedback.mjs';
 import { createConnectionCard } from './connection-cards.mjs';
@@ -14,7 +15,8 @@ function initializeConnectionForm(): void {
   const screen = document.getElementById('connection-screen')!;
   const form = document.querySelector<HTMLFormElement>('#connection-form')!;
   const fields = form.querySelector('fieldset')!;
-  const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const submitButton = document.querySelector<HTMLButtonElement>('#connection-submit')!;
+  const importButton = document.querySelector<HTMLButtonElement>('#connection-import-open')!;
   const addFeedback = document.getElementById('connection-feedback')!;
   const savedControls = document.querySelector<HTMLFieldSetElement>('#saved-connections-controls')!;
   const savedList = document.getElementById('saved-connections-list')!;
@@ -33,6 +35,7 @@ function initializeConnectionForm(): void {
     request => vscode.postMessage(request),
     () => vscode.postMessage({ type: 'choose-private-key', form: 'edit' }),
   );
+  const receiveImportReply = initializeConnectionImport(importButton, request => vscode.postMessage(request));
   const savedConnections = new Map<string, SavedConnection>();
   let pending: 'add' | 'connect' | 'disconnect' | 'delete' | 'refresh' | undefined;
   let activeProfile: Pick<SavedConnection, 'id' | 'environment'> | undefined;
@@ -48,7 +51,7 @@ function initializeConnectionForm(): void {
 
   function setPending(operation?: typeof pending): void {
     pending = operation;
-    fields.disabled = savedControls.disabled = submitButton.disabled = refresh.disabled = Boolean(operation);
+    fields.disabled = savedControls.disabled = submitButton.disabled = refresh.disabled = importButton.disabled = Boolean(operation);
   }
 
   function loadConnectionSettings(initialWebviewLoad = false): void {
@@ -136,10 +139,10 @@ function initializeConnectionForm(): void {
     if (event.ctrlKey) {
       const activeTab = fields.querySelector('[data-connection-panel][data-active="true"]')!;
       const inputs = Array.from(activeTab.querySelectorAll<HTMLElement>('input:enabled, select:enabled'));
-      const formStops = [...inputs, submitButton];
+      const formStops = [...inputs, submitButton, importButton];
       const current = formStops.findIndex(control => control === focused);
       if (current >= 0) next = [...formStops, actions[0]][current + step];
-      else if (!down && savedList.contains(focused)) next = submitButton;
+      else if (!down && savedList.contains(focused)) next = formStops.at(-1);
       else if (down && navigationStart) next = formStops[0];
     } else {
       const current = actions.findIndex(action => action === focused);
@@ -208,6 +211,20 @@ function initializeConnectionForm(): void {
         connectionFields.reset();
         savedConnections.set(data.connection.id, data.connection);
         renderSavedConnections();
+        break;
+      case 'connections-imported': {
+        receiveImportReply(data);
+        const count = data.connections.length;
+        if (!count) break;
+
+        for (const profile of data.connections) savedConnections.set(profile.id, profile);
+        renderSavedConnections();
+        updateStatus(savedFeedback, `Imported ${count} connection${count === 1 ? '' : 's'}.`);
+        break;
+      }
+      case 'connection-import-preview':
+      case 'connection-import-error':
+        receiveImportReply(data);
         break;
       case 'connection-updated':
         savedConnections.set(data.connection.id, data.connection);
