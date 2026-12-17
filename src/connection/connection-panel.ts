@@ -361,7 +361,7 @@ export function openConnectionPanel(
         });
       }
       if (request.type === "preview-connection-import" || request.type === "import-connections") {
-        postReply({ type: "connection-import-error", text: "Check the selected import source or connections." });
+        postReply({ type: "connection-import-error", text: "Invalid connection import request." });
       }
 
       return;
@@ -379,7 +379,7 @@ export function openConnectionPanel(
       case "save-environment":
         return saveEnvironment(request.data.environment);
       case "preview-connection-import":
-        return connectionImport.preview(environments.list()).then(postReply, () => {
+        return connectionImport.preview(environments.get).then(postReply, () => {
           postReply({ type: "connection-import-error", text: "Could not read the MySQL extension’s saved connections." });
         });
       case "import-connections":

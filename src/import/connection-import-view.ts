@@ -5,12 +5,10 @@ export function connectionImportDialog(): string {
     <form>
       <header><h2>Import connections</h2></header>
       <section>
-        <label class="connection-import-source">
+        <p class="connection-import-source">
           <span>Source extension</span>
-          <select id="connection-import-source" class="select">
-            <option value="${CWEIJAN_EXTENSION_ID}" selected>MySQL — ${CWEIJAN_EXTENSION_ID}</option>
-          </select>
-        </label>
+          <strong>MySQL — ${CWEIJAN_EXTENSION_ID}</strong>
+        </p>
         <p id="connection-import-summary" class="feedback" hidden></p>
         <div id="connection-import-results" hidden>
           <div class="connection-import-table">

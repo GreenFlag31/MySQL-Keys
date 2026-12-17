@@ -1,40 +1,48 @@
-import { createDecipheriv, createHash } from 'node:crypto';
-import { resolve } from 'node:path';
-import type { SecretStorage } from 'vscode';
-import type { SavedConnection, StoredConnection } from '../connection/connection-interfaces';
-import { listSavedConnections, storeConnection } from '../connection/connection-service';
-import { storedConnectionSchema } from '../connection/connection-validation';
-import type { Environment } from '../environments/environment-interfaces';
-import type { ConnectionImportPreview, ConnectionImportRow, ConnectionsImported } from './connection-import-interfaces';
+import { createDecipheriv, createHash } from "node:crypto";
+import { resolve } from "node:path";
+import type { SecretStorage } from "vscode";
+import type { SavedConnection, StoredConnection } from "../connection/connection-interfaces";
+import { listSavedConnections, storeConnection } from "../connection/connection-service";
+import { storedConnectionSchema } from "../connection/connection-validation";
+import type { Environment, EnvironmentId } from "../environments/environment-interfaces";
+import type {
+  ConnectionImportPreview,
+  ConnectionImportRow,
+  ConnectionsImported,
+} from "./connection-import-interfaces";
 import {
   CWEIJAN_EXTENSION_ID,
   cweijanMementoSchema,
   cweijanProfileSchema,
   cweijanProfileTypeSchema,
   cweijanSshKeySchema,
-} from './connection-import-validation';
+} from "./connection-import-validation";
 
-const CWEIJAN_PASSWORD_PREFIX = 'dbclient_a$';
+const CWEIJAN_PASSWORD_PREFIX = "dbclient_a$";
 
-function decodePassword(password = ''): string {
+function decodePassword(password = ""): string {
   if (!password.startsWith(CWEIJAN_PASSWORD_PREFIX)) return password;
 
   // MySQL 8.4.2 utilise une clé et un IV fixes pour ce format de Memento.
-  const decipher = createDecipheriv('aes-128-cbc', 'BDFHJLNPpnljhfdb', 'qeO9xrUlSC7bK2s3');
-  const encrypted = Buffer.from(password.slice(CWEIJAN_PASSWORD_PREFIX.length), 'base64');
-  return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString('utf8');
+  const decipher = createDecipheriv("aes-128-cbc", "BDFHJLNPpnljhfdb", "qeO9xrUlSC7bK2s3");
+  const encrypted = Buffer.from(password.slice(CWEIJAN_PASSWORD_PREFIX.length), "base64");
+  return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
 }
 
 async function readCweijanProfiles(globalStoragePath: string): Promise<Record<string, unknown>> {
-  const { DatabaseSync } = await import('node:sqlite');
-  const database = new DatabaseSync(resolve(globalStoragePath, '..', 'state.vscdb'), { readOnly: true });
+  const { DatabaseSync } = await import("node:sqlite");
+  const database = new DatabaseSync(resolve(globalStoragePath, "..", "state.vscdb"), {
+    readOnly: true,
+  });
 
   try {
     // Un Memento global occupe une seule ligne ItemTable, nommée d’après l’identifiant de l’extension.
-    const row = database.prepare('SELECT value FROM ItemTable WHERE key = ?').get(CWEIJAN_EXTENSION_ID);
+    const row = database
+      .prepare("SELECT value FROM ItemTable WHERE key = ?")
+      .get(CWEIJAN_EXTENSION_ID);
     if (!row) return {};
 
-    return cweijanMementoSchema.parse(JSON.parse(String(row.value)))['database.connections'];
+    return cweijanMementoSchema.parse(JSON.parse(String(row.value)))["database.connections"];
   } finally {
     database.close();
   }
@@ -43,7 +51,8 @@ async function readCweijanProfiles(globalStoragePath: string): Promise<Record<st
 function toImportCandidate(
   id: string,
   value: unknown,
-  environments: Environment[],
+  defaultEnvironment: Environment,
+  readOnlyEnvironment: Environment | undefined,
 ) {
   const parsed = cweijanProfileSchema.safeParse(value);
   if (!parsed.success) return;
@@ -51,12 +60,11 @@ function toImportCandidate(
   const profile = parsed.data;
   if (profile.useHTTPProxy || profile.useSocksProxy) return;
 
-  const environment = profile.readonly
-    ? environments.find(({ id, readOnly }) => id === 'PROD' && readOnly) ?? environments.find(({ readOnly }) => readOnly)
-    : environments.find(({ id }) => id === 'DEV');
+  // Un profil en lecture seule doit retrouver cette protection dans son nouvel environnement.
+  const environment = profile.readonly ? readOnlyEnvironment : defaultEnvironment;
   if (!environment) return;
 
-  let sshTunnel: StoredConnection['sshTunnel'];
+  let sshTunnel: StoredConnection["sshTunnel"];
   if (profile.usingSSH) {
     const ssh = cweijanSshKeySchema.safeParse(profile.ssh);
     if (!ssh.success) return;
@@ -72,14 +80,16 @@ function toImportCandidate(
     host: profile.host,
     port: profile.port,
     user: profile.user,
-    database: profile.database ?? '',
-    password: profile.savePassword === 'Never' ? '' : profile.password ?? '',
+    database: profile.database ?? "",
+    password: profile.savePassword === "Never" ? "" : (profile.password ?? ""),
     sshTunnel,
-    tls: profile.useSSL ? {
-      caPath: profile.caPath || undefined,
-      certPath: profile.clientCertPath || undefined,
-      keyPath: profile.clientKeyPath || undefined,
-    } : undefined,
+    tls: profile.useSSL
+      ? {
+          caPath: profile.caPath || undefined,
+          certPath: profile.clientCertPath || undefined,
+          keyPath: profile.clientKeyPath || undefined,
+        }
+      : undefined,
   });
   if (result.success) return { profile: result.data, environment };
 }
@@ -87,7 +97,10 @@ function toImportCandidate(
 function connectionTarget({ host, port, user, database, sshTunnel }: SavedConnection): string {
   // Deux alias pour le même compte MySQL pointent vers la même cible, sauf s’ils passent par des tunnels différents.
   return JSON.stringify([
-    host.toLowerCase(), port, user, database,
+    host.toLowerCase(),
+    port,
+    user,
+    database,
     sshTunnel && [sshTunnel.host.toLowerCase(), sshTunnel.port, sshTunnel.user],
   ]);
 }
@@ -95,12 +108,22 @@ function connectionTarget({ host, port, user, database, sshTunnel }: SavedConnec
 export function createConnectionImport(secrets: SecretStorage, globalStoragePath: string) {
   const candidates = new Map<string, StoredConnection>();
 
-  async function preview(environments: Environment[]): Promise<ConnectionImportPreview> {
+  async function preview(
+    getEnvironment: (id: EnvironmentId) => Environment,
+  ): Promise<ConnectionImportPreview> {
     candidates.clear();
     const profiles = await readCweijanProfiles(globalStoragePath);
     const savedConnections = await listSavedConnections(secrets);
+
     const savedIds = new Set(savedConnections.map(({ id }) => id));
     const savedTargets = new Set(savedConnections.map(connectionTarget));
+    const defaultEnvironment = getEnvironment("DEV");
+    const readOnlyEnvironment = [
+      getEnvironment("PROD"),
+      defaultEnvironment,
+      getEnvironment("ACC"),
+    ].find(({ readOnly }) => readOnly);
+
     const rows: ConnectionImportRow[] = [];
     let unsupported = 0;
     let alreadySaved = 0;
@@ -110,19 +133,22 @@ export function createConnectionImport(secrets: SecretStorage, globalStoragePath
 
       // MySQL Keys utilise le SHA-256 de « extensionSource:cléDuProfilMemento » comme identifiant.
       // Chaque aperçu recalcule la même valeur et retrouve le profil enregistré, même s’il a été renommé.
-      const id = createHash('sha256').update(`${CWEIJAN_EXTENSION_ID}:${sourceKey}`).digest('hex');
+      const id = createHash("sha256").update(`${CWEIJAN_EXTENSION_ID}:${sourceKey}`).digest("hex");
       if (savedIds.has(id)) {
         alreadySaved++;
         continue;
       }
 
-      const candidate = toImportCandidate(id, value, environments);
+      const candidate = toImportCandidate(id, value, defaultEnvironment, readOnlyEnvironment);
       if (!candidate) {
         unsupported++;
         continue;
       }
 
-      const { profile, environment: { name, color } } = candidate;
+      const {
+        profile,
+        environment: { name, color },
+      } = candidate;
       if (savedTargets.has(connectionTarget(profile))) {
         alreadySaved++;
         continue;
@@ -134,8 +160,13 @@ export function createConnectionImport(secrets: SecretStorage, globalStoragePath
     }
 
     rows.sort((first, second) => first.label.localeCompare(second.label));
-    const defaultEnvironmentName = environments.find(({ id }) => id === 'DEV')?.name ?? 'DEV';
-    return { type: 'connection-import-preview', rows, defaultEnvironmentName, unsupported, alreadySaved };
+    return {
+      type: "connection-import-preview",
+      rows,
+      defaultEnvironmentName: defaultEnvironment.name,
+      unsupported,
+      alreadySaved,
+    };
   }
 
   async function save(ids: string[]): Promise<ConnectionsImported> {
@@ -148,7 +179,11 @@ export function createConnectionImport(secrets: SecretStorage, globalStoragePath
 
       const { id: _id, password, ...details } = profile;
       try {
-        const connection = await storeConnection(secrets, { ...details, password: decodePassword(password) }, id);
+        const connection = await storeConnection(
+          secrets,
+          { ...details, password: decodePassword(password) },
+          id,
+        );
         connections.push(connection);
         candidates.delete(id);
       } catch {
@@ -156,7 +191,7 @@ export function createConnectionImport(secrets: SecretStorage, globalStoragePath
       }
     }
 
-    return { type: 'connections-imported', connections, failed };
+    return { type: "connections-imported", connections, failed };
   }
 
   return { preview, save };

@@ -102,6 +102,7 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
         case "insert-record":
         case "delete-records": {
           if (isReadOnly()) throw new Error("This environment is read-only.");
+          // vérifie que l'identifiant correspond à la page conservée
           if (recordPage?.requestId !== request.previewId) {
             throw new Error("Reload the page before changing records.");
           }
