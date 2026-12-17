@@ -102,8 +102,7 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
         case "insert-record":
         case "delete-records": {
           if (isReadOnly()) throw new Error("This environment is read-only.");
-          // vérifie que l'identifiant correspond à la page conservée
-          if (recordPage?.requestId !== request.previewId) {
+          if (!recordPage) {
             throw new Error("Reload the page before changing records.");
           }
 
@@ -262,7 +261,6 @@ async function loadPreview(connection: Connection, request: PreviewRequest) {
     queryDurationMs,
   };
   const recordPage: RecordPage = {
-    requestId,
     tableName,
     insertColumns: insertRestriction ? undefined : insertColumns,
     editable: rowWriteRestriction ? undefined : { columns, primaryKey, rows, displayedRows },
@@ -324,8 +322,9 @@ async function usesOpenTable(
         field.table === originalFields[0].table &&
         field.orgName === fields[index].name,
     )
-  )
+  ) {
     return false;
+  }
 
   // La requête est seulement préparée pour vérifier le nom réel de la table derrière un alias.
   const baseFields = await describeQuery(

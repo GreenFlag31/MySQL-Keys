@@ -42,20 +42,17 @@ export const tablesRequestSchemas = {
   'edit-record': z.strictObject({
     type: z.literal('edit-record'),
     requestId,
-    previewId: requestId,
     row: recordIndex,
     changes: recordValues.min(1),
   }),
   'insert-record': z.strictObject({
     type: z.literal('insert-record'),
     requestId,
-    previewId: requestId,
     values: recordValues,
   }),
   'delete-records': z.strictObject({
     type: z.literal('delete-records'),
     requestId,
-    previewId: requestId,
     rows: z.array(recordIndex).min(1).max(RECORDS_PAGE_SIZE),
   }),
 };

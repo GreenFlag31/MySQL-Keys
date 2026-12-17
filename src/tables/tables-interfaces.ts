@@ -18,9 +18,9 @@ export interface DatabaseFavoriteSaved {
 }
 
 export type RecordMutation =
-  | Omit<EditRecordRequest, 'requestId' | 'previewId'>
-  | Omit<InsertRecordRequest, 'requestId' | 'previewId'>
-  | Omit<DeleteRecordsRequest, 'requestId' | 'previewId'>;
+  | Omit<EditRecordRequest, 'requestId'>
+  | Omit<InsertRecordRequest, 'requestId'>
+  | Omit<DeleteRecordsRequest, 'requestId'>;
 
 export type TablesReply =
   | TablePreview
@@ -101,7 +101,6 @@ export interface EditablePage {
 }
 
 export interface RecordPage {
-  requestId: number;
   tableName: string;
   insertColumns?: InsertColumn[];
   editable?: EditablePage;
