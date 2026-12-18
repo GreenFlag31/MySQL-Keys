@@ -26,6 +26,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const remove = document.querySelector<HTMLButtonElement>('#records-delete')!;
   const selectedCount = document.getElementById('records-selected-count')!;
   const status = document.getElementById('tables-preview-status')!;
+  const rowRestriction = document.getElementById('records-row-restriction')!;
   const summary = document.getElementById('records-summary')!;
   const recordCount = document.getElementById('records-count')!;
   const refreshed = document.querySelector<HTMLTimeElement>('#records-refreshed')!;
@@ -81,6 +82,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     grid.hidden = true;
     summary.hidden = true;
     updateStatus(status, '');
+    updateStatus(rowRestriction, '');
     dialogs.reset();
     updateControls();
   }
@@ -126,6 +128,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     tableNames = tables.map(({ name }) => name);
     title.textContent = table;
     databaseName.textContent = database;
+    add.textContent = `＋ Add to ${table}`;
     defaultSql = 'SELECT * FROM `' + table.replaceAll('`', '``') + '`;';
     activeSql = '';
     if (editor) editor.open(defaultSql);
@@ -176,7 +179,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     for (const checkbox of rowCheckboxes) checkbox.disabled = deletionBlocked;
 
     const restriction = readOnly ? 'This environment is read-only.' : needsRefresh ? 'Reload the results first.' : '';
-    add.title = restriction || result?.insertRestriction || 'Add one record to this table';
+    add.title = restriction || result?.insertRestriction || (target ? `Add one record to ${target.table}` : '');
     remove.title = restriction || result?.rowWriteRestriction || 'Delete the selected records on this page';
     selectedCount.hidden = count === 0;
     selectedCount.textContent = `(${count})`;
@@ -225,6 +228,8 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   }
 
   function render(reply: TablePreview): void {
+    if (!target) return;
+
     dialogs.closeMenu();
     const header = document.createElement('tr');
     const pageSelection = createSelectionCell('th', 'Select all records on this page');
@@ -280,8 +285,8 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     grid.scrollTop = 0;
     pageNumber.textContent = `Page ${reply.page + 1}`;
     recordCount.textContent = reply.tableTotalRows === null
-      ? 'Total unavailable'
-      : `Total ${NUMBER_FORMAT.format(BigInt(reply.tableTotalRows))}`;
+      ? `Total in ${target.table} unavailable`
+      : `Total in ${target.table} · ${NUMBER_FORMAT.format(BigInt(reply.tableTotalRows))}`;
 
     const refreshedAt = new Date(reply.refreshedAt);
     refreshed.dateTime = refreshedAt.toISOString();
@@ -291,6 +296,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
 
     summary.hidden = false;
     updateStatus(status, '');
+    updateStatus(rowRestriction, reply.rowWriteRestriction);
   }
 
   function startRefreshedTimer(): void {

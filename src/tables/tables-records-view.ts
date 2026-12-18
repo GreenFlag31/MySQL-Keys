@@ -64,6 +64,7 @@ export function recordsView(): string {
       <tbody id="tables-preview-rows"></tbody>
     </table>
   </div>
+  <p id="records-row-restriction" class="feedback records-row-restriction" hidden></p>
 
   <div id="record-menu" class="dropdown-menu record-menu" popover="manual" data-vscode-context='{"preventDefaultContextMenuItems":true}'>
     <div role="menu">

@@ -24,6 +24,7 @@ import type {
   TablesRequest,
 } from "./tables-interfaces";
 import { countRecords, loadDefaultRecordsPage, queryRecordsPage } from "./tables-pagination";
+import { hasSingleTableSource } from "./tables-query-source";
 import { RECORDS_PAGE_SIZE as PAGE_SIZE } from "./tables-validation";
 
 const BINARY_TYPES = new Set([
@@ -226,10 +227,10 @@ async function loadPreview(connection: Connection, request: PreviewRequest) {
   const isInnoDB = metadata[0]?.engine === "InnoDB";
   let rowWriteRestriction = "";
   if (!selectsTableRows)
-    rowWriteRestriction = "The results must contain columns from a single row of the open table.";
+    rowWriteRestriction = `To edit or delete rows, select columns by their original names from ${table} as the only source.`;
   else if (!primaryKey.length || primaryKey.some((key) => key.index < 0))
-    rowWriteRestriction = "A visible primary key is required.";
-  else if (!isInnoDB) rowWriteRestriction = "An InnoDB table is required.";
+    rowWriteRestriction = "Include all primary key columns in the result to edit or delete rows.";
+  else if (!isInnoDB) rowWriteRestriction = "Editing and deleting rows require an InnoDB table.";
 
   const { columns: insertColumns, restriction: insertRestriction } = describeInsert(
     metadata,
@@ -311,7 +312,9 @@ async function usesOpenTable(
   table: string,
   fields: FieldPacket[],
 ): Promise<boolean> {
-  // Le SELECT d'origine distingue les alias d'une auto-jointure.
+  // SELECT o.* FROM orders o JOIN invoices i ... peut ne renvoyer que des champs de orders.
+  if (!hasSingleTableSource(sql)) return false;
+
   const originalFields = await describeQuery(connection, sql);
   if (originalFields.length !== fields.length) return false;
   if (
