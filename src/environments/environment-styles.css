@@ -47,16 +47,24 @@
   white-space: nowrap;
 }
 
-.saved-connection-environment {
+.environment-badge {
   min-inline-size: 0;
   max-inline-size: 100%;
+  min-block-size: 1.25rem;
+  block-size: auto;
+  padding-block: 0.125rem;
   white-space: normal;
   overflow-wrap: anywhere;
   border: 1px solid color-mix(in srgb, var(--environment-color) 50%, var(--border));
   background: transparent;
   color: color-mix(in srgb, var(--environment-color) 69%, var(--foreground));
   font-size: 0.6875rem;
-  line-height: 1.35;
+  line-height: 1.25;
+}
+
+.dialog-heading > .environment-badge {
+  max-inline-size: 45%;
+  margin-inline-start: auto;
 }
 
 .environment-dialog > form {

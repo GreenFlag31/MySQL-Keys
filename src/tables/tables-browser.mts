@@ -1,5 +1,7 @@
 /// <reference lib="dom" />
 
+import { renderEnvironmentBadge } from '../environments/environment-badge.mjs';
+import type { Environment } from '../environments/environment-interfaces.js';
 import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest, TableSummary, TablesReply, TablesRequest } from './tables-interfaces.js';
 import { initializeCatalogActions } from './tables-catalog-actions.mjs';
 import { initializeCreateDialog } from './tables-create-dialog.mjs';
@@ -30,6 +32,7 @@ export function initializeTables(
   const duration = document.getElementById('tables-duration')!;
   const results = document.getElementById('tables-results')!;
   const list = document.getElementById('tables-list')!;
+  const environmentBadges = screen.querySelectorAll<HTMLElement>('[data-dialog-environment]');
 
   let active: Screen = 'connections';
   let requestId = 0;
@@ -327,10 +330,12 @@ export function initializeTables(
     receive,
     copied: records.copied,
     setConnectionTitle: records.setConnectionTitle,
-    setReadOnly(value: boolean) {
-      records.setReadOnly(value);
-      creation.setReadOnly(value);
-      actions.setReadOnly(value);
+    setEnvironment(environment?: Environment) {
+      for (const badge of environmentBadges) renderEnvironmentBadge(badge, environment);
+      const readOnly = environment?.readOnly ?? false;
+      records.setReadOnly(readOnly);
+      creation.setReadOnly(readOnly);
+      actions.setReadOnly(readOnly);
     },
   };
 }

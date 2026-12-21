@@ -35,6 +35,7 @@ function initializeConnectionForm(): void {
   const editor = initializeConnectionEditor(
     request => vscode.postMessage(request),
     () => vscode.postMessage({ type: 'choose-private-key', form: 'edit' }),
+    environments.get,
   );
   const receiveImportReply = initializeConnectionImport(importButton, request => vscode.postMessage(request));
   const savedConnections = new Map<string, SavedConnection>();
@@ -84,7 +85,7 @@ function initializeConnectionForm(): void {
         edit: editor.open,
         disconnect,
         remove: candidate => {
-          if (!pending) deletion.open(candidate, candidate.id === activeProfile?.id);
+          if (!pending) deletion.open(candidate, environment, candidate.id === activeProfile?.id);
         },
       })];
     });
@@ -96,7 +97,7 @@ function initializeConnectionForm(): void {
     activeProfile = undefined;
     navigation.hidden = true;
     environments.setActive();
-    tables.setReadOnly(false);
+    tables.setEnvironment();
     tables.reset();
     renderSavedConnections();
   }
@@ -181,6 +182,7 @@ function initializeConnectionForm(): void {
     switch (data.type) {
       case 'connection-settings-loaded':
         environments.load(data.environments);
+        editor.refreshEnvironmentBadge();
         if (data.connections) {
           savedConnections.clear();
           for (const profile of data.connections) savedConnections.set(profile.id, profile);
@@ -190,7 +192,7 @@ function initializeConnectionForm(): void {
           clearActiveConnection();
           updateStatus(savedFeedback, 'The active connection was disconnected because its saved profile was removed.');
         } else {
-          if (activeProfile) tables.setReadOnly(environments.get(activeProfile.environment)?.readOnly ?? false);
+          if (activeProfile) tables.setEnvironment(environments.get(activeProfile.environment));
           renderSavedConnections();
         }
 
@@ -204,8 +206,9 @@ function initializeConnectionForm(): void {
         break;
       case 'environment-saved':
         environments.saved(data.environment);
+        editor.refreshEnvironmentBadge();
         renderSavedConnections();
-        if (data.environment.id === activeProfile?.environment) tables.setReadOnly(data.environment.readOnly);
+        if (data.environment.id === activeProfile?.environment) tables.setEnvironment(data.environment);
         break;
       case 'environment-save-error':
         environments.saveError(data.text);
@@ -259,7 +262,7 @@ function initializeConnectionForm(): void {
         activeProfile = data;
         navigation.hidden = false;
         environments.setActive(data.environment);
-        tables.setReadOnly(environments.get(data.environment)?.readOnly ?? false);
+        tables.setEnvironment(environments.get(data.environment));
         setPending();
         updateStatus(addFeedback, '');
         updateStatus(savedFeedback, '');

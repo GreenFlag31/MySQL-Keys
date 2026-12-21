@@ -1,5 +1,7 @@
 /// <reference lib="dom" />
 
+import { renderEnvironmentBadge } from '../environments/environment-badge.mjs';
+import type { Environment } from '../environments/environment-interfaces.js';
 import { updateStatus } from '../tables/tables-feedback.mjs';
 import { initializeConnectionFields } from './connection-fields.mjs';
 import type { SavedConnection, UpdateConnectionRequest } from './connection-interfaces.js';
@@ -7,6 +9,7 @@ import type { SavedConnection, UpdateConnectionRequest } from './connection-inte
 export function initializeConnectionEditor(
   save: (request: UpdateConnectionRequest) => void,
   choosePrivateKey: () => void,
+  getEnvironment: (id: string) => Environment | undefined,
 ) {
   const dialog = document.querySelector<HTMLDialogElement>('#connection-editor')!;
   const form = document.querySelector<HTMLFormElement>('#connection-edit-form')!;
@@ -16,9 +19,15 @@ export function initializeConnectionEditor(
   const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const cancel = document.querySelector<HTMLButtonElement>('#connection-edit-cancel')!;
   const target = document.getElementById('connection-edit-target')!;
+  const environment = form.querySelector<HTMLSelectElement>('[name="environment"]')!;
+  const badge = dialog.querySelector<HTMLElement>('[data-dialog-environment]')!;
   const feedback = document.getElementById('connection-edit-feedback')!;
   const connectionFields = initializeConnectionFields(form, choosePrivateKey);
   let editingId: string | undefined;
+
+  function refreshEnvironmentBadge(): void {
+    renderEnvironmentBadge(badge, getEnvironment(environment.value));
+  }
 
   function setSaving(saving: boolean): void {
     fields.disabled = submit.disabled = cancel.disabled = saving;
@@ -34,6 +43,7 @@ export function initializeConnectionEditor(
       password.placeholder = 'Saved password';
     }
   });
+  environment.addEventListener('change', refreshEnvironmentBadge);
 
   cancel.addEventListener('click', () => dialog.close());
   dialog.addEventListener('cancel', event => {
@@ -69,10 +79,12 @@ export function initializeConnectionEditor(
       }
 
       connectionFields.reset(sshTunnel);
+      refreshEnvironmentBadge();
       setSaving(false);
       updateStatus(feedback, '');
       dialog.showModal();
     },
+    refreshEnvironmentBadge,
     setPrivateKeyPath(path: string) {
       if (dialog.open) connectionFields.setPrivateKeyPath(path);
     },

@@ -71,7 +71,7 @@ export function tablesView(): string {
     <dialog id="tables-create-dialog" class="dialog tables-create-dialog">
       <form>
         ${dialogHeading('add', `<h2 id="tables-create-title"></h2>
-          <p id="tables-create-target" class="dialog-identifier" hidden></p>`)}
+          <p id="tables-create-target" class="dialog-identifier" hidden></p>`, { environment: true })}
         <section>
           <div id="tables-create-sql" class="sql-editor">
             <textarea class="textarea" rows="5" wrap="off" spellcheck="false" autocomplete="off" maxlength="${MAX_QUERY_LENGTH}"></textarea>

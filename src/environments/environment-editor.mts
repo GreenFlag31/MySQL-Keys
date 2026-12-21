@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 
+import { renderEnvironmentBadge } from './environment-badge.mjs';
 import type { Environment, EnvironmentId } from './environment-interfaces.js';
 
 export function initializeEnvironments(save: (environment: Environment) => void) {
@@ -14,7 +15,7 @@ export function initializeEnvironments(save: (environment: Environment) => void)
   const readOnly = form.querySelector<HTMLInputElement>('[name="readOnly"]')!;
   const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const cancel = document.querySelector<HTMLButtonElement>('#environment-cancel')!;
-  const target = document.getElementById('environment-edit-target')!;
+  const badge = dialog.querySelector<HTMLElement>('[data-dialog-environment]')!;
   const feedback = document.getElementById('environment-feedback')!;
   const banner = document.querySelector<HTMLElement>('[data-environment-banner]')!;
   const bannerName = banner.querySelector<HTMLElement>('[data-environment-name]')!;
@@ -43,7 +44,7 @@ export function initializeEnvironments(save: (environment: Environment) => void)
       if (!current) return;
 
       editingId = current.id;
-      target.textContent = current.name;
+      renderEnvironmentBadge(badge, current);
       name.value = current.name;
       name.setCustomValidity('');
       readOnly.checked = current.readOnly;
@@ -79,7 +80,7 @@ export function initializeEnvironments(save: (environment: Environment) => void)
   });
 
   return {
-    get: (id: EnvironmentId) => environments.get(id),
+    get: (id: string) => environments.get(id),
     load(list: Environment[]) {
       for (const environment of list) environments.set(environment.id, environment);
       for (const { select, editButton } of selectors) {

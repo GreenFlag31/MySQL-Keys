@@ -20,8 +20,7 @@ export function environmentDialog(): string {
 
   return `<dialog id="environment-dialog" class="dialog environment-dialog">
   <form id="environment-form" autocomplete="off">
-    ${dialogHeading('environment', `<h2>Edit environment</h2>
-      <p id="environment-edit-target"></p>`)}
+    ${dialogHeading('environment', '<h2>Edit environment</h2>', { environment: true })}
     <section>
       <fieldset id="environment-fields">
         <label class="environment-name-field">

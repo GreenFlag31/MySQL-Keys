@@ -14,7 +14,7 @@ export function catalogActionsView(): string {
 <dialog id="tables-metadata" class="dialog tables-metadata-dialog">
   <div>
     ${dialogHeading('table', `<h2 id="tables-metadata-target" class="dialog-identifier"></h2>
-      <p><span id="tables-metadata-kind"></span> · <code id="tables-metadata-database"></code></p>`)}
+      <p><span id="tables-metadata-kind"></span> · <code id="tables-metadata-database"></code></p>`, { environment: true })}
     <section class="scrollbar scrollbar-thin">
       <p id="tables-metadata-status" class="feedback" hidden></p>
       <div id="tables-metadata-content" hidden>
@@ -36,7 +36,7 @@ export function catalogActionsView(): string {
 <dialog id="tables-delete-dialog" class="dialog tables-delete-dialog">
   <form>
     ${dialogHeading('delete', `<h2 id="tables-delete-title"></h2>
-      <p><code id="tables-delete-target"></code></p>`)}
+      <p><code id="tables-delete-target"></code></p>`, { environment: true })}
     <section><p id="tables-delete-message"></p></section>
     <footer>
       <p id="tables-delete-status" class="feedback" hidden></p>

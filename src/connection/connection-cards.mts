@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import type { SavedConnection } from './connection-interfaces.js';
+import { renderEnvironmentBadge } from '../environments/environment-badge.mjs';
 import type { Environment } from '../environments/environment-interfaces.js';
 
 export function createConnectionCard(
@@ -29,13 +30,8 @@ export function createConnectionCard(
   name.textContent = profile.label;
 
   const badge = document.createElement('span');
-  badge.className = 'badge saved-connection-environment';
-  badge.dataset.environmentColor = environment.color;
-  badge.textContent = environment.name;
-  if (environment.readOnly) {
-    badge.append(' 🔒');
-    badge.title = 'Read-only environment';
-  }
+  badge.className = 'badge environment-badge';
+  renderEnvironmentBadge(badge, environment);
   identity.append(name, badge);
 
   const menuToggle = document.createElement('button');

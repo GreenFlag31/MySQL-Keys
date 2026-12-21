@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 
+import { renderEnvironmentBadge } from '../environments/environment-badge.mjs';
 import { updateStatus } from '../tables/tables-feedback.mjs';
 import type { ConnectionImportReply, ConnectionImportRequest, ConnectionImportRow } from './connection-import-interfaces.js';
 
@@ -53,9 +54,8 @@ export function initializeConnectionImport(
     row.insertCell().textContent = database || '—';
 
     const badge = document.createElement('span');
-    badge.className = 'badge saved-connection-environment';
-    badge.dataset.environmentColor = environment.color;
-    badge.textContent = environment.name;
+    badge.className = 'badge environment-badge';
+    renderEnvironmentBadge(badge, environment);
     row.insertCell().append(badge);
 
     const remove = removeTemplate.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;

@@ -79,7 +79,7 @@ export function recordsView(): string {
   <dialog id="record-json" class="dialog record-dialog">
     <div>
       ${dialogHeading('code', `<h2>Record as JSON</h2>
-        <p id="record-json-target"></p>`)}
+        <p id="record-json-target"></p>`, { environment: true })}
       <section class="scrollbar scrollbar-thin"><pre id="record-json-content"></pre></section>
       <footer>
         <p id="record-copy-status" class="feedback" hidden></p>
@@ -92,7 +92,7 @@ export function recordsView(): string {
   <dialog id="record-editor" class="dialog record-dialog">
     <form id="record-edit-form">
       ${dialogHeading('table', `<h2 id="record-editor-title">Edit record</h2>
-        <p id="record-edit-target"></p>`)}
+        <p id="record-edit-target"></p>`, { environment: true })}
       <section id="record-edit-fields" class="scrollbar scrollbar-thin"></section>
       <footer>
         <p id="record-edit-status" class="feedback" hidden></p>
@@ -108,7 +108,7 @@ export function recordsView(): string {
   <dialog id="record-delete-dialog" class="dialog record-dialog">
     <form id="record-delete-form">
       ${dialogHeading('delete', `<h2 id="record-delete-title">Delete selected records</h2>
-        <p id="record-delete-target"></p>`)}
+        <p id="record-delete-target"></p>`, { environment: true })}
       <section class="scrollbar scrollbar-thin">
         <p id="record-delete-message"></p>
         <p id="record-delete-key" hidden><code></code></p>

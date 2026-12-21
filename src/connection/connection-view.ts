@@ -101,7 +101,7 @@ export function connectionView(
   <dialog id="connection-editor" class="dialog connection-editor">
     <form id="connection-edit-form" autocomplete="off" novalidate>
       ${dialogHeading('edit', `<h2>Edit connection</h2>
-        <p id="connection-edit-target"></p>`)}
+        <p id="connection-edit-target"></p>`, { environment: true })}
       <section>${connectionFields('edit')}</section>
       <footer>
         <p id="connection-edit-feedback" class="feedback" hidden></p>
@@ -113,7 +113,7 @@ export function connectionView(
   <dialog id="connection-delete-dialog" class="dialog connection-delete-dialog">
     <form>
       ${dialogHeading('delete', `<h2>Delete connection</h2>
-        <p id="connection-delete-target"></p>`)}
+        <p id="connection-delete-target"></p>`, { environment: true })}
       <section>
         <p>Permanently delete this profile and its saved credentials?</p>
         <p id="connection-delete-active" hidden>This will disconnect the active session in this tab.</p>
