@@ -70,8 +70,8 @@ export function recordsView(): string {
 
   <div id="record-menu" class="dropdown-menu tables-context-menu" popover="manual" data-vscode-context='{"preventDefaultContextMenuItems":true}'>
     <div role="menu">
-      <button type="button" role="menuitem" id="record-edit">✎ Edit</button>
       <button type="button" role="menuitem" id="record-view-json">{ } View as JSON</button>
+      <button type="button" role="menuitem" id="record-edit">✎ Edit</button>
       <button type="button" role="menuitem" id="record-delete" data-variant="destructive">${uiIcon('delete')} Delete</button>
     </div>
   </div>

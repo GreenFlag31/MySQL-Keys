@@ -2,6 +2,10 @@
   max-inline-size: min(52rem, calc(100% - 2rem));
 }
 
+#connection-import-source {
+  inline-size: 100%;
+}
+
 .connection-import > form > section {
   display: flex;
   flex-direction: column;

@@ -541,6 +541,10 @@ body:has(.tables-screen:not([hidden])) {
   inline-size: min(54rem, calc(100vw - 3rem));
 }
 
+#tables-metadata-content {
+  padding-block-end: 0.5rem;
+}
+
 .tables-metadata-summary {
   display: flex;
   gap: 1.75rem;
@@ -614,6 +618,18 @@ body:has(.tables-screen:not([hidden])) {
 
 .tables-metadata-grid td:first-child {
   font-weight: 600;
+}
+
+:is(#tables-metadata-columns, #tables-metadata-indexes) td:first-child {
+  font-weight: 500;
+}
+
+.tables-metadata-grid td:first-child > strong {
+  font-weight: 700;
+}
+
+.tables-metadata-referenced-table {
+  color: var(--table-accent);
 }
 
 .tables-metadata-details {

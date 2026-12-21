@@ -5,6 +5,7 @@ export const CWEIJAN_EXTENSION_ID = 'cweijan.vscode-mysql-client2';
 
 export const previewConnectionImportSchema = z.strictObject({
   type: z.literal('preview-connection-import'),
+  source: z.string().pipe(z.literal(CWEIJAN_EXTENSION_ID)).optional(),
 });
 
 export const importConnectionsSchema = z.strictObject({

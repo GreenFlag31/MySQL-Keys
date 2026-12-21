@@ -10,6 +10,7 @@ export function initializeConnectionImport(
 ) {
   const dialog = document.querySelector<HTMLDialogElement>('#connection-import')!;
   const form = dialog.querySelector('form')!;
+  const source = form.querySelector<HTMLSelectElement>('#connection-import-source')!;
   const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   const cancel = form.querySelector<HTMLButtonElement>('#connection-import-cancel')!;
   const summary = form.querySelector<HTMLElement>('#connection-import-summary')!;
@@ -29,6 +30,7 @@ export function initializeConnectionImport(
     submit.textContent = previewed ? `Import ${count} connection${count === 1 ? '' : 's'}` : 'Import';
     submit.disabled = busy || (previewed && count === 0);
     cancel.disabled = busy;
+    source.disabled = busy || previewed;
 
     for (const button of body.querySelectorAll('button')) button.disabled = busy;
   }
@@ -99,7 +101,7 @@ export function initializeConnectionImport(
     }
 
     updateStatus(feedback, 'Looking for saved connections…');
-    send({ type: 'preview-connection-import' });
+    send({ type: 'preview-connection-import', source: source.value });
   });
 
   return function receive(reply: ConnectionImportReply): void {

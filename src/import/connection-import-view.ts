@@ -6,8 +6,11 @@ export function connectionImportDialog(): string {
   return `<dialog id="connection-import" class="dialog connection-import">
     <form>
       ${dialogHeading('import', `<h2>Import connections</h2>
-        <p>Source · MySQL <code>${CWEIJAN_EXTENSION_ID}</code></p>`)}
+        <p><label for="connection-import-source">Source</label></p>`)}
       <section>
+        <select id="connection-import-source" class="select">
+          <option value="${CWEIJAN_EXTENSION_ID}">MySQL — ${CWEIJAN_EXTENSION_ID}</option>
+        </select>
         <p id="connection-import-summary" class="feedback" hidden></p>
         <div id="connection-import-results" hidden>
           <div class="connection-import-table">

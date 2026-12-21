@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 
-import type { CatalogActionRequest, CatalogTable, TableMetadata, TableMetadataColumn, TablesReply } from './tables-interfaces.js';
+import type { CatalogActionRequest, CatalogTable, TableForeignKey, TableMetadata, TableMetadataColumn, TablesReply } from './tables-interfaces.js';
 import { initializeContextMenu } from './tables-context-menu.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 import { submitOnCtrlEnter } from './tables-form.mjs';
@@ -68,19 +68,22 @@ export function initializeCatalogActions(
     metadataSummary.hidden = !engine && !collation;
 
     renderRows(columns, metadata.columns.map(column => [
-      column.name,
+      metadataName(column.name, column.primary),
       column.type,
       column.nullable ? 'Yes' : 'No',
       column.defaultValue === null ? '—' : column.defaultValue || "''",
       columnDetails(column),
     ]));
     renderRows(indexes, metadata.indexes.map(index => [
-      index.name, index.type, index.unique ? 'Yes' : 'No', index.parts.join(', '),
+      metadataName(index.name, index.name === 'PRIMARY'),
+      index.type,
+      index.unique ? 'Yes' : 'No',
+      index.parts.join(', '),
     ]));
     renderRows(foreignKeys, metadata.foreignKeys.map(key => [
       key.name,
       key.columns.join(', '),
-      `${displayTable(key.referencedDatabase, key.referencedTable)} (${key.referencedColumns.join(', ')})`,
+      foreignKeyReference(key),
     ]));
     metadataContent.hidden = false;
   }
@@ -193,6 +196,14 @@ export function initializeCatalogActions(
   };
 }
 
+function metadataName(name: string, emphasized: boolean): string | HTMLElement {
+  if (!emphasized) return name;
+
+  const label = document.createElement('strong');
+  label.textContent = name;
+  return label;
+}
+
 function columnDetails(column: TableMetadataColumn): string | HTMLElement {
   if (!column.primary) return column.extra || '—';
 
@@ -205,7 +216,16 @@ function columnDetails(column: TableMetadataColumn): string | HTMLElement {
   return details;
 }
 
-function renderRows(section: HTMLElement, rows: (string | HTMLElement)[][]): void {
+function foreignKeyReference(key: TableForeignKey): DocumentFragment {
+  const reference = document.createDocumentFragment();
+  const table = document.createElement('span');
+  table.className = 'tables-metadata-referenced-table';
+  table.textContent = displayIdentifier(key.referencedTable);
+  reference.append(`${displayIdentifier(key.referencedDatabase)}.`, table, ` (${key.referencedColumns.join(', ')})`);
+  return reference;
+}
+
+function renderRows(section: HTMLElement, rows: (string | Node)[][]): void {
   section.hidden = rows.length === 0;
   section.querySelector('tbody')!.replaceChildren(...rows.map(values => {
     const row = document.createElement('tr');
@@ -215,5 +235,9 @@ function renderRows(section: HTMLElement, rows: (string | HTMLElement)[][]): voi
 }
 
 function displayTable(database: string, table: string): string {
-  return [database, table].map(part => '`' + part.replaceAll('`', '``') + '`').join('.');
+  return `${displayIdentifier(database)}.${displayIdentifier(table)}`;
+}
+
+function displayIdentifier(identifier: string): string {
+  return '`' + identifier.replaceAll('`', '``') + '`';
 }
