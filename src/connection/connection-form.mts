@@ -5,6 +5,7 @@ import { initializeConnectionImport } from '../import/connection-import.mjs';
 import { initializeTables } from '../tables/tables-browser.mjs';
 import { updateStatus } from '../tables/tables-feedback.mjs';
 import { createConnectionCard } from './connection-cards.mjs';
+import { initializeConnectionDeleteDialog } from './connection-delete-dialog.mjs';
 import { initializeConnectionEditor } from './connection-editor.mjs';
 import { initializeConnectionFields } from './connection-fields.mjs';
 import type { ConnectionReply, ConnectionWebviewApi, SavedConnection } from './connection-interfaces.js';
@@ -40,6 +41,15 @@ function initializeConnectionForm(): void {
   let pending: 'add' | 'connect' | 'disconnect' | 'delete' | 'refresh' | undefined;
   let activeProfile: Pick<SavedConnection, 'id' | 'environment'> | undefined;
 
+  const deletion = initializeConnectionDeleteDialog(id => {
+    if (pending) return false;
+
+    setPending('delete');
+    updateStatus(savedFeedback, '');
+    vscode.postMessage({ type: 'delete-connection', id });
+    return true;
+  });
+
   const tables = initializeTables(
     message => vscode.postMessage(message),
     visible => {
@@ -73,7 +83,9 @@ function initializeConnectionForm(): void {
         open: profile => connectSaved(profile.id, profile.label),
         edit: editor.open,
         disconnect,
-        remove: deleteSaved,
+        remove: candidate => {
+          if (!pending) deletion.open(candidate, candidate.id === activeProfile?.id);
+        },
       })];
     });
     savedList.replaceChildren(...cards);
@@ -108,14 +120,6 @@ function initializeConnectionForm(): void {
     setPending('disconnect');
     updateStatus(savedFeedback, 'Disconnecting…');
     vscode.postMessage({ type: 'disconnect' });
-  }
-
-  function deleteSaved(profile: SavedConnection): void {
-    if (pending) return;
-
-    setPending('delete');
-    updateStatus(savedFeedback, '');
-    vscode.postMessage({ type: 'delete-connection', id: profile.id });
   }
 
   newTab.addEventListener('click', () => vscode.postMessage({ type: 'open-new-tab' }));
@@ -239,15 +243,17 @@ function initializeConnectionForm(): void {
         else editor.setPrivateKeyPath(data.path);
         break;
       case 'connection-deleted':
+        deletion.deleted();
         savedConnections.delete(data.id);
         if (!savedConnections.size) updateStatus(savedStatus, 'No saved connections yet.');
         if (data.id === activeProfile?.id) clearActiveConnection();
         else renderSavedConnections();
         setPending();
+        (savedList.querySelector<HTMLButtonElement>('.saved-connection-action') ?? refresh).focus({ preventScroll: true });
         break;
       case 'connection-delete-error':
-        updateStatus(savedFeedback, data.text, true);
         setPending();
+        deletion.failed(data.text);
         break;
       case 'connected':
         activeProfile = data;

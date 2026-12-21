@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Uri, type Webview } from 'vscode';
+import { dialogHeading } from '../dialog-view';
 import { environmentDialog } from '../environments/environment-view';
 import { uiIcon } from '../icons-view';
 import { connectionImportDialog } from '../import/connection-import-view';
@@ -26,7 +27,7 @@ export function connectionView(
   const script = webview.asWebviewUri(Uri.joinPath(scripts, 'connection-form.mjs'));
   const styleNonce = randomBytes(16).toString('base64');
 
-  return /* html */ `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -68,10 +69,7 @@ export function connectionView(
   <div class="connection-actions">
     <button type="submit" class="btn" id="connection-submit" form="connection-form" disabled>Add &amp; Connect</button>
     <button type="button" class="btn" data-variant="outline" id="connection-import-open" disabled>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3v11m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
-      </svg>
+      ${uiIcon('import')}
       Import existing data from another extension
     </button>
     <p id="connection-feedback" class="feedback" hidden></p>
@@ -102,12 +100,28 @@ export function connectionView(
 
   <dialog id="connection-editor" class="dialog connection-editor">
     <form id="connection-edit-form" autocomplete="off" novalidate>
-      <header><h2>Edit connection</h2></header>
+      ${dialogHeading('edit', `<h2>Edit connection</h2>
+        <p id="connection-edit-target"></p>`)}
       <section>${connectionFields('edit')}</section>
       <footer>
         <p id="connection-edit-feedback" class="feedback" hidden></p>
         <button type="button" id="connection-edit-cancel" class="btn" data-variant="outline">Cancel</button>
         <button type="submit" class="btn">Save changes</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="connection-delete-dialog" class="dialog connection-delete-dialog">
+    <form>
+      ${dialogHeading('delete', `<h2>Delete connection</h2>
+        <p id="connection-delete-target"></p>`)}
+      <section>
+        <p>Permanently delete this profile and its saved credentials?</p>
+        <p id="connection-delete-active" hidden>This will disconnect the active session in this tab.</p>
+      </section>
+      <footer>
+        <p id="connection-delete-feedback" class="feedback" hidden></p>
+        <button type="button" class="btn" data-variant="outline" id="connection-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
+        <button type="submit" class="btn" data-variant="destructive" id="connection-delete-confirm">${uiIcon('delete')} Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
       </footer>
     </form>
   </dialog>

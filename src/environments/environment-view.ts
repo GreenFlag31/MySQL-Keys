@@ -1,7 +1,8 @@
+import { dialogHeading } from '../dialog-view';
 import { environmentColorSchema } from './environment-validation';
 
 export function environmentBanner(): string {
-  return /* html */ `<div class="environment-banner" data-environment-banner hidden>
+  return `<div class="environment-banner" data-environment-banner hidden>
   <div class="environment-identity">
     <span class="environment-dot"></span>
     <span class="environment-label">Environment</span>
@@ -12,14 +13,15 @@ export function environmentBanner(): string {
 }
 
 export function environmentDialog(): string {
-  const colors = environmentColorSchema.options.map(color => /* html */ `<label class="environment-color-option" data-environment-color="${color}">
+  const colors = environmentColorSchema.options.map(color => `<label class="environment-color-option" data-environment-color="${color}">
     <input type="radio" name="color" value="${color}" required>
     <span>${color}</span>
   </label>`).join('');
 
-  return /* html */ `<dialog id="environment-dialog" class="dialog environment-dialog">
+  return `<dialog id="environment-dialog" class="dialog environment-dialog">
   <form id="environment-form" autocomplete="off">
-    <header><h2>Edit environment</h2></header>
+    ${dialogHeading('environment', `<h2>Edit environment</h2>
+      <p id="environment-edit-target"></p>`)}
     <section>
       <fieldset id="environment-fields">
         <label class="environment-name-field">

@@ -18,6 +18,7 @@ export function initializeRecordDialogs(
   const remove = document.querySelector<HTMLButtonElement>('#record-delete')!;
   const jsonDialog = document.querySelector<HTMLDialogElement>('#record-json')!;
   const json = document.getElementById('record-json-content')!;
+  const jsonTarget = document.getElementById('record-json-target')!;
   const copyStatus = document.getElementById('record-copy-status')!;
   const copyButton = document.querySelector<HTMLButtonElement>('#record-copy')!;
   const editor = document.querySelector<HTMLDialogElement>('#record-editor')!;
@@ -33,6 +34,7 @@ export function initializeRecordDialogs(
   const deleteForm = document.querySelector<HTMLFormElement>('#record-delete-form')!;
   const deleteTitle = document.getElementById('record-delete-title')!;
   const deleteTarget = document.getElementById('record-delete-target')!;
+  const deleteMessage = document.getElementById('record-delete-message')!;
   const deleteKey = document.getElementById('record-delete-key')!;
   const deleteKeyText = deleteKey.querySelector('code')!;
   const deleteStatus = document.getElementById('record-delete-status')!;
@@ -59,6 +61,7 @@ export function initializeRecordDialogs(
 
   function viewJson(record: TablePreview['rows'][number]): void {
     closeMenu();
+    jsonTarget.textContent = getTarget();
     json.replaceChildren(highlightJson(record.json));
     updateStatus(copyStatus, '');
     jsonDialog.showModal();
@@ -123,9 +126,10 @@ export function initializeRecordDialogs(
     rowsToDelete = rows;
     const count = rows.length;
     deleteTitle.textContent = count === 1 ? 'Delete record' : 'Delete selected records';
-    deleteTarget.textContent = count === 1
-      ? `Delete this record from ${getTarget()}?`
-      : `Delete ${count} selected records from ${getTarget()}?`;
+    deleteTarget.textContent = getTarget();
+    deleteMessage.textContent = count === 1
+      ? 'Permanently delete this record?'
+      : `Permanently delete ${count} selected records?`;
     deleteKey.hidden = count !== 1;
     deleteKeyText.textContent = count === 1 ? result.rows[rows[0]].primaryKey.join(', ') : '';
     updateStatus(deleteStatus, '');

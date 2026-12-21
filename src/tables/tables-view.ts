@@ -1,3 +1,4 @@
+import { dialogHeading } from '../dialog-view';
 import { environmentBanner } from '../environments/environment-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { catalogActionsView } from './tables-catalog-actions-view';
@@ -5,7 +6,7 @@ import { recordsView } from './tables-records-view';
 import { MAX_QUERY_LENGTH } from './tables-validation';
 
 export function tablesView(): string {
-  return /* html */ `<main id="tables-screen" class="tables-screen" hidden>
+  return `<main id="tables-screen" class="tables-screen" hidden>
   ${environmentBanner()}
   <section id="tables-catalog" class="tables-catalog">
     <header class="tables-navigation">
@@ -69,10 +70,8 @@ export function tablesView(): string {
 
     <dialog id="tables-create-dialog" class="dialog tables-create-dialog">
       <form>
-        <header>
-          <h2 id="tables-create-title"></h2>
-          <p id="tables-create-target" hidden></p>
-        </header>
+        ${dialogHeading('add', `<h2 id="tables-create-title"></h2>
+          <p id="tables-create-target" class="dialog-identifier" hidden></p>`)}
         <section>
           <div id="tables-create-sql" class="sql-editor">
             <textarea class="textarea" rows="5" wrap="off" spellcheck="false" autocomplete="off" maxlength="${MAX_QUERY_LENGTH}"></textarea>

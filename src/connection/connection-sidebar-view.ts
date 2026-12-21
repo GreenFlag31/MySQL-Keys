@@ -6,7 +6,7 @@ export function connectionSidebarView(webview: Webview, styles: Uri, environment
   const environmentStylesheet = webview.asWebviewUri(Uri.joinPath(environmentStyles, 'environment-styles.css'));
   const script = webview.asWebviewUri(Uri.joinPath(scripts, 'connection-sidebar.mjs'));
 
-  return /* html */ `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">

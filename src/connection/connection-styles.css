@@ -61,6 +61,57 @@ label:has(> :is(input[type="checkbox"], input[type="radio"]):enabled) {
   flex: none;
 }
 
+.dialog .dialog-heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.dialog-heading-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--vscode-textLink-foreground, LinkText);
+}
+
+.dialog-heading-icon:has([data-icon="delete"]) {
+  color: var(--destructive);
+}
+
+.dialog-heading-icon .ui-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.dialog-heading h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.dialog-heading p {
+  margin: 0.125rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.dialog-identifier {
+  font-family: var(--vscode-editor-font-family, Consolas, monospace);
+}
+
+.dialog > * > footer {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--border);
+}
+
 .btn:not([data-variant]):not(:disabled):hover {
   background-color: var(--vscode-button-hoverBackground, var(--primary));
 }
@@ -263,7 +314,8 @@ fieldset {
   font-weight: 400;
 }
 
-.connection-editor > form {
+.connection-editor > form,
+.connection-delete-dialog > form {
   max-inline-size: 34rem;
 }
 
@@ -272,8 +324,18 @@ fieldset {
   overflow: auto;
 }
 
-#connection-edit-feedback {
+#connection-edit-feedback,
+#connection-delete-feedback {
   margin-inline-end: auto;
+}
+
+.connection-delete-dialog section > p {
+  margin: 0;
+}
+
+#connection-delete-active {
+  margin-block-start: 0.375rem;
+  color: var(--muted-foreground);
 }
 
 .optional {

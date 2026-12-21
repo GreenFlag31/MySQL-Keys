@@ -1,7 +1,7 @@
 export function connectionFields(mode: 'new' | 'edit'): string {
   const editing = mode === 'edit';
 
-  return /* html */ `<fieldset class="connection-fields">
+  return `<fieldset class="connection-fields">
   <div class="connection-tabs">
     <button type="button" class="connection-tab" data-connection-tab="database" data-active="true">
       <span class="connection-tab-icon">▤</span> Database
@@ -47,7 +47,7 @@ export function connectionFields(mode: 'new' | 'edit'): string {
             <span>Passphrase <span class="optional">Optional</span></span>
             <input name="sshPassphrase" class="input" type="password"${editing ? ' placeholder="Saved passphrase" disabled' : ''}>
           </label>
-          ${editing ? /* html */ `<label class="change-password">
+          ${editing ? `<label class="change-password">
             <input name="changeSshPassphrase" type="checkbox" class="input">
             Change passphrase
           </label>` : ''}
@@ -61,7 +61,7 @@ export function connectionFields(mode: 'new' | 'edit'): string {
 function databaseFields(mode: 'new' | 'edit'): string {
   const editing = mode === 'edit';
 
-  return /* html */ `
+  return `
   <div class="profile-fields">
     <label>
       Connection name
@@ -95,7 +95,7 @@ function databaseFields(mode: 'new' | 'edit'): string {
         Password
         <input name="password" class="input" type="password"${editing ? ' placeholder="Saved password" disabled' : ''}>
       </label>
-      ${editing ? /* html */ `<label class="change-password">
+      ${editing ? `<label class="change-password">
         <input name="changePassword" type="checkbox" class="input">
         Change password
       </label>` : ''}

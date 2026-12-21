@@ -15,6 +15,7 @@ export function initializeConnectionEditor(
   const changePassword = form.querySelector<HTMLInputElement>('[name="changePassword"]')!;
   const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const cancel = document.querySelector<HTMLButtonElement>('#connection-edit-cancel')!;
+  const target = document.getElementById('connection-edit-target')!;
   const feedback = document.getElementById('connection-edit-feedback')!;
   const connectionFields = initializeConnectionFields(form, choosePrivateKey);
   let editingId: string | undefined;
@@ -58,6 +59,7 @@ export function initializeConnectionEditor(
   return {
     open({ id, sshTunnel, ...details }: SavedConnection) {
       editingId = id;
+      target.textContent = details.label;
       form.reset();
       password.disabled = true;
       password.placeholder = 'Saved password';

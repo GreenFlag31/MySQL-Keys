@@ -14,6 +14,7 @@ export function initializeEnvironments(save: (environment: Environment) => void)
   const readOnly = form.querySelector<HTMLInputElement>('[name="readOnly"]')!;
   const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const cancel = document.querySelector<HTMLButtonElement>('#environment-cancel')!;
+  const target = document.getElementById('environment-edit-target')!;
   const feedback = document.getElementById('environment-feedback')!;
   const banner = document.querySelector<HTMLElement>('[data-environment-banner]')!;
   const bannerName = banner.querySelector<HTMLElement>('[data-environment-name]')!;
@@ -42,6 +43,7 @@ export function initializeEnvironments(save: (environment: Environment) => void)
       if (!current) return;
 
       editingId = current.id;
+      target.textContent = current.name;
       name.value = current.name;
       name.setCustomValidity('');
       readOnly.checked = current.readOnly;

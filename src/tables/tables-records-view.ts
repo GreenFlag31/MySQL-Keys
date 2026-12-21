@@ -1,9 +1,10 @@
+import { dialogHeading } from '../dialog-view';
 import { uiIcon } from '../icons-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { MAX_QUERY_LENGTH } from './tables-validation';
 
 export function recordsView(): string {
-  return /* html */ `<section id="tables-preview" class="records" hidden>
+  return `<section id="tables-preview" class="records" hidden>
   <header class="tables-navigation">
     <button type="button" class="btn" data-variant="ghost" data-size="sm" id="tables-back" title="Back to tables (Ctrl+Left)">← Tables ${shortcutKeys('Ctrl', '←')}</button>
   </header>
@@ -77,7 +78,8 @@ export function recordsView(): string {
 
   <dialog id="record-json" class="dialog record-dialog">
     <div>
-      <header><h2>Record as JSON</h2></header>
+      ${dialogHeading('code', `<h2>Record as JSON</h2>
+        <p id="record-json-target"></p>`)}
       <section class="scrollbar scrollbar-thin"><pre id="record-json-content"></pre></section>
       <footer>
         <p id="record-copy-status" class="feedback" hidden></p>
@@ -89,10 +91,8 @@ export function recordsView(): string {
 
   <dialog id="record-editor" class="dialog record-dialog">
     <form id="record-edit-form">
-      <header>
-        <h2 id="record-editor-title">Edit record</h2>
-        <p id="record-edit-target"></p>
-      </header>
+      ${dialogHeading('table', `<h2 id="record-editor-title">Edit record</h2>
+        <p id="record-edit-target"></p>`)}
       <section id="record-edit-fields" class="scrollbar scrollbar-thin"></section>
       <footer>
         <p id="record-edit-status" class="feedback" hidden></p>
@@ -107,11 +107,12 @@ export function recordsView(): string {
 
   <dialog id="record-delete-dialog" class="dialog record-dialog">
     <form id="record-delete-form">
-      <header>
-        <h2 id="record-delete-title">Delete selected records</h2>
-        <p id="record-delete-target"></p>
+      ${dialogHeading('delete', `<h2 id="record-delete-title">Delete selected records</h2>
+        <p id="record-delete-target"></p>`)}
+      <section class="scrollbar scrollbar-thin">
+        <p id="record-delete-message"></p>
         <p id="record-delete-key" hidden><code></code></p>
-      </header>
+      </section>
       <footer>
         <p id="record-delete-status" class="feedback" hidden></p>
         <button type="button" class="btn" data-variant="outline" id="record-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>

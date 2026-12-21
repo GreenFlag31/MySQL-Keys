@@ -1,15 +1,13 @@
+import { dialogHeading } from '../dialog-view';
 import { uiIcon } from '../icons-view';
 import { CWEIJAN_EXTENSION_ID } from './connection-import-validation';
 
 export function connectionImportDialog(): string {
-  return /* html */ `<dialog id="connection-import" class="dialog connection-import">
+  return `<dialog id="connection-import" class="dialog connection-import">
     <form>
-      <header><h2>Import connections</h2></header>
+      ${dialogHeading('import', `<h2>Import connections</h2>
+        <p>Source · MySQL <code>${CWEIJAN_EXTENSION_ID}</code></p>`)}
       <section>
-        <p class="connection-import-source">
-          <span>Source extension</span>
-          <strong>MySQL — ${CWEIJAN_EXTENSION_ID}</strong>
-        </p>
         <p id="connection-import-summary" class="feedback" hidden></p>
         <div id="connection-import-results" hidden>
           <div class="connection-import-table">

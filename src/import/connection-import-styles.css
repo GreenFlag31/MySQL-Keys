@@ -1,11 +1,5 @@
 .connection-import > form {
   max-inline-size: min(52rem, calc(100% - 2rem));
-  gap: 1rem;
-}
-
-.connection-import h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
 }
 
 .connection-import > form > section {
@@ -14,27 +8,6 @@
   gap: 0.75rem;
   min-block-size: 0;
   overflow: auto;
-}
-
-.connection-import > form > footer {
-  padding-block-start: 0.875rem;
-  border-block-start: 1px solid var(--border);
-}
-
-.connection-import-source {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--foreground) 3%, transparent);
-}
-
-.connection-import-source span {
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-  font-weight: 500;
 }
 
 #connection-import-results {

@@ -1,8 +1,9 @@
+import { dialogHeading } from '../dialog-view';
 import { uiIcon } from '../icons-view';
 import { shortcutKeys } from '../shortcuts-view';
 
 export function catalogActionsView(): string {
-  return /* html */ `<div id="tables-context-menu" class="dropdown-menu tables-context-menu" popover="manual"
+  return `<div id="tables-context-menu" class="dropdown-menu tables-context-menu" popover="manual"
   data-vscode-context='{"preventDefaultContextMenuItems":true}'>
   <div role="menu">
     <button type="button" role="menuitem" id="tables-view-metadata">${uiIcon('table')} View metadata</button>
@@ -12,13 +13,8 @@ export function catalogActionsView(): string {
 
 <dialog id="tables-metadata" class="dialog tables-metadata-dialog">
   <div>
-    <header class="tables-metadata-header">
-      <span class="tables-metadata-symbol">${uiIcon('table')}</span>
-      <div>
-        <h2 id="tables-metadata-target"></h2>
-        <p><span id="tables-metadata-kind"></span> · <code id="tables-metadata-database"></code></p>
-      </div>
-    </header>
+    ${dialogHeading('table', `<h2 id="tables-metadata-target" class="dialog-identifier"></h2>
+      <p><span id="tables-metadata-kind"></span> · <code id="tables-metadata-database"></code></p>`)}
     <section class="scrollbar scrollbar-thin">
       <p id="tables-metadata-status" class="feedback" hidden></p>
       <div id="tables-metadata-content" hidden>
@@ -39,11 +35,9 @@ export function catalogActionsView(): string {
 
 <dialog id="tables-delete-dialog" class="dialog tables-delete-dialog">
   <form>
-    <header>
-      <h2 id="tables-delete-title"></h2>
-      <p><code id="tables-delete-target"></code></p>
-      <p id="tables-delete-message"></p>
-    </header>
+    ${dialogHeading('delete', `<h2 id="tables-delete-title"></h2>
+      <p><code id="tables-delete-target"></code></p>`)}
+    <section><p id="tables-delete-message"></p></section>
     <footer>
       <p id="tables-delete-status" class="feedback" hidden></p>
       <button type="button" class="btn" data-variant="outline" id="tables-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
@@ -54,7 +48,7 @@ export function catalogActionsView(): string {
 }
 
 function metadataTable(id: string, title: string, headings: string[]): string {
-  return /* html */ `<div id="tables-metadata-${id}" class="tables-metadata-section" hidden>
+  return `<div id="tables-metadata-${id}" class="tables-metadata-section" hidden>
   <h3>${title}</h3>
   <div class="tables-metadata-grid">
     <table class="table">

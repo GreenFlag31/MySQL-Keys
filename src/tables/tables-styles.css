@@ -541,41 +541,6 @@ body:has(.tables-screen:not([hidden])) {
   inline-size: min(54rem, calc(100vw - 3rem));
 }
 
-.tables-metadata-dialog .tables-metadata-header {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.tables-metadata-symbol {
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  color: var(--table-accent);
-}
-
-.tables-metadata-symbol .ui-icon {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
-}
-
-#tables-metadata-target {
-  margin: 0;
-  font: 600 1.125rem/1.35 var(--table-mono);
-}
-
-.tables-metadata-header p {
-  margin: 0.125rem 0 0;
-  color: var(--table-muted);
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
-}
-
 .tables-metadata-summary {
   display: flex;
   gap: 1.75rem;
@@ -668,14 +633,9 @@ body:has(.tables-screen:not([hidden])) {
   white-space: nowrap;
 }
 
-.tables-metadata-dialog > * > footer {
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--border);
-}
-
-#tables-metadata-target,
-#tables-delete-target {
-  overflow-wrap: anywhere;
+#tables-delete-message,
+#record-delete-message {
+  margin: 0;
 }
 
 .tables-create-dialog .sql-editor :is(.textarea, .cm-editor) {
@@ -686,7 +646,6 @@ body:has(.tables-screen:not([hidden])) {
   max-block-size: 50vh;
 }
 
-#tables-create-target,
 #tables-create-status {
   overflow-wrap: anywhere;
 }
@@ -704,9 +663,8 @@ body:has(.tables-screen:not([hidden])) {
   max-block-size: 65vh;
 }
 
-#record-edit-target,
-#record-delete-target,
 #record-delete-key {
+  margin: 0.5rem 0 0;
   overflow-wrap: anywhere;
 }
 
