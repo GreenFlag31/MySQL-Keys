@@ -1,10 +1,20 @@
 /// <reference lib="dom" />
 
-import { acceptCompletion, autocompletion, closeCompletion, completionKeymap, currentCompletions, ifNotIn } from '@codemirror/autocomplete';
+import {
+  acceptCompletion,
+  autocompletion,
+  closeCompletion,
+  completionKeymap,
+  currentCompletions,
+  ifNotIn,
+  nextSnippetField,
+  snippet,
+  snippetKeymap,
+} from '@codemirror/autocomplete';
 import { history, historyKeymap, insertNewlineAndIndent, selectAll } from '@codemirror/commands';
 import { MySQL, schemaCompletionSource, sql } from '@codemirror/lang-sql';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
-import { Compartment, EditorState } from '@codemirror/state';
+import { Compartment, EditorState, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
@@ -40,6 +50,8 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
     syntaxHighlighting(SQL_HIGHLIGHT_STYLE),
     placeholder(input.placeholder),
     autocompletion({ defaultKeymap: false }),
+    // Échap reste disponible pour fermer la modale pendant la saisie du modèle.
+    snippetKeymap.of([{ key: 'Tab', run: nextSnippetField }]),
     history(),
     keymap.of([
       ...completionKeymap.filter(binding => binding.key !== 'Enter'),
@@ -51,12 +63,18 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
     ]),
   ];
 
+  const editorExtensions = (locked: boolean) => [
+    extensions,
+    schema.of([]),
+    readOnly.of(EditorState.readOnly.of(locked)),
+  ];
+
   const view = new EditorView({
     parent: field,
     state: EditorState.create({
       doc: input.value,
       selection: { anchor: input.selectionStart, head: input.selectionEnd },
-      extensions: [extensions, schema.of([]), readOnly.of(EditorState.readOnly.of(input.readOnly))],
+      extensions: editorExtensions(input.readOnly),
     }),
   });
 
@@ -76,13 +94,28 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
       });
     },
     open(value: string) {
-      // Changer de table efface aussi l'historique de saisie de la table précédente.
+      // Une nouvelle requête efface l'historique de saisie de l'éditeur précédent.
       const doc = view.state.toText(value);
       view.setState(EditorState.create({
         doc,
         selection: { anchor: doc.length },
-        extensions: [extensions, schema.of([]), readOnly.of(EditorState.readOnly.of(false))],
+        extensions: editorExtensions(false),
       }));
+    },
+    openSnippet(template: string) {
+      const state = EditorState.create({ extensions: editorExtensions(false) });
+      snippet(template)({
+        state,
+        dispatch({ changes, selection, effects }) {
+          // Annuler la saisie doit restaurer le modèle, sans vider l'éditeur.
+          view.setState(state.update({
+            changes,
+            selection,
+            effects,
+            annotations: Transaction.addToHistory.of(false),
+          }).state);
+        },
+      }, null, 0, 0);
     },
     setReadOnly(value: boolean) {
       if (value === view.state.readOnly) return;

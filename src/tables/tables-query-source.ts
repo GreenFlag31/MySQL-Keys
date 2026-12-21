@@ -2,6 +2,18 @@ const SQL_TOKENS = /\/\*[\s\S]*?\*\/|--(?=[\x00-\x20\x7f])[^\r\n]*|#[^\r\n]*|`(?
 const TABLE_SOURCE_END = new Set(["WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "FOR", "LOCK"]);
 const MULTI_SOURCE_OPERATORS = new Set(["JOIN", "STRAIGHT_JOIN", "UNION", "INTERSECT", "EXCEPT"]);
 
+export function getCreateTarget(sql: string): string | undefined {
+  let create = false;
+  for (const [token] of sql.matchAll(SQL_TOKENS)) {
+    // MySQL exécute le contenu de certains commentaires, par exemple /*! CREATE TABLE ... */.
+    if (/^\/\*M?!/i.test(token)) return;
+    if (token.startsWith("/*") || token.startsWith("--") || token.startsWith("#")) continue;
+    if (create) return token.toUpperCase();
+    if (token.toUpperCase() !== "CREATE") return;
+    create = true;
+  }
+}
+
 export function hasSingleTableSource(sql: string): boolean {
   const topLevel: string[] = [];
   let depth = 0;

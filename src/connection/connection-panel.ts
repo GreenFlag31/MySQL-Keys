@@ -400,6 +400,8 @@ export function openConnectionPanel(
         return saveDatabaseFavorite(request.data);
       case "list-databases":
       case "list-tables":
+      case "create-database":
+      case "create-table":
       case "preview-table":
       case "edit-record":
       case "insert-record":

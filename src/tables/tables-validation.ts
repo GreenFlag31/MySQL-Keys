@@ -6,7 +6,8 @@ export const RECORDS_PAGE_SIZE = 50;
 
 // L'extension renvoie ce numéro pour que la webview retrouve la demande en attente.
 const requestId = z.number().int().positive();
-const identifier = z.string().min(1).refine(name => !name.includes('\0'));
+const identifier = z.string().min(1);
+const query = z.string().trim().max(MAX_QUERY_LENGTH);
 const page = z.union([z.number().int().nonnegative().max(MAX_PREVIEW_PAGE), z.literal('last')]);
 const recordIndex = z.number().int().nonnegative().max(RECORDS_PAGE_SIZE - 1);
 const recordValues = z.array(z.strictObject({
@@ -31,13 +32,24 @@ export const tablesRequestSchemas = {
     requestId,
     database: identifier,
   }),
+  'create-database': z.strictObject({
+    type: z.literal('create-database'),
+    requestId,
+    sql: query,
+  }),
+  'create-table': z.strictObject({
+    type: z.literal('create-table'),
+    requestId,
+    database: identifier,
+    sql: query,
+  }),
   'preview-table': z.strictObject({
     type: z.literal('preview-table'),
     requestId,
     database: identifier,
     table: identifier,
     page,
-    sql: z.string().trim().max(MAX_QUERY_LENGTH).refine(sql => !sql.includes('\0')),
+    sql: query,
   }),
   'edit-record': z.strictObject({
     type: z.literal('edit-record'),

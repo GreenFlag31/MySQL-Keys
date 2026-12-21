@@ -5,6 +5,7 @@ import type { setDatabaseFavoriteSchema, tablesRequestSchemas } from './tables-v
 type RequestSchemas = typeof tablesRequestSchemas;
 
 export type TablesRequest = output<RequestSchemas[keyof RequestSchemas]>;
+export type CreateSchemaRequest = output<RequestSchemas['create-database' | 'create-table']>;
 export type PreviewRequest = output<RequestSchemas['preview-table']>;
 export type EditRecordRequest = output<RequestSchemas['edit-record']>;
 export type InsertRecordRequest = output<RequestSchemas['insert-record']>;
@@ -26,6 +27,7 @@ export type TablesReply =
   | TablePreview
   | { type: 'databases-loaded'; requestId: number; databases: string[] }
   | { type: 'tables-loaded'; requestId: number; tables: TableSummary[]; queryDurationMs: number }
+  | { type: 'schema-created'; requestId: number }
   | { type: 'record-saved'; requestId: number }
   | { type: 'records-deleted'; requestId: number }
   | { type: 'tables-error'; requestId: number; text: string };

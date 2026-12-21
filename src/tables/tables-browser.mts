@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest, TableSummary, TablesReply, TablesRequest } from './tables-interfaces.js';
+import { initializeCreateDialog } from './tables-create-dialog.mjs';
 import { initializeDatabasePicker } from './tables-databases.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 import { formatQueryDuration } from './tables-format.mjs';
@@ -45,6 +46,10 @@ export function initializeTables(
     (name, favorite) => send({ type: 'set-database-favorite', database: name, favorite }),
   );
   const records = initializeRecords(send, () => ++requestId, copy);
+  const creation = initializeCreateDialog(send, () => ++requestId, type => {
+    if (type === 'create-database') loadDatabases(databaseRequest?.initialDatabase ?? '');
+    else if (database) loadTables(database);
+  });
 
   function navigate(next: Screen): void {
     active = next;
@@ -81,8 +86,13 @@ export function initializeTables(
     search.readOnly = true;
     databasePicker.setDatabases([], favoriteDatabases);
     databasePicker.setSelection('');
+    creation.reset();
     navigate('catalog');
-    updateStatus(status, 'Loading databases…');
+    loadDatabases(initialDatabase);
+  }
+
+  function loadDatabases(initialDatabase: string): void {
+    if (!database) updateStatus(status, 'Loading databases…');
     databaseRequest = { id: ++requestId, initialDatabase };
     send({ type: 'list-databases', requestId: databaseRequest.id });
   }
@@ -96,11 +106,13 @@ export function initializeTables(
     list.replaceChildren();
     records.setConnectionTitle('');
     records.clear();
+    creation.reset();
     navigate('connections');
   }
 
   function loadTables(nextDatabase: string): void {
     database = nextDatabase;
+    creation.setDatabase(database);
     tables = undefined;
     summary.hidden = true;
     results.hidden = true;
@@ -119,6 +131,7 @@ export function initializeTables(
       databasePicker.setFavorite(reply.database, reply.favorite);
       return;
     }
+    if (creation.receive(reply)) return;
 
     if (reply.requestId === databaseRequest?.id) {
       const { initialDatabase } = databaseRequest;
@@ -127,6 +140,8 @@ export function initializeTables(
       if (reply.type === 'databases-loaded') {
         databasePicker.setDatabases(reply.databases);
         search.disabled = reply.databases.length === 0;
+        if (database) return;
+
         const preferred = reply.databases.includes(initialDatabase) ? initialDatabase
           : reply.databases.length === 1 ? reply.databases[0] : undefined;
         if (preferred) {
@@ -281,7 +296,10 @@ export function initializeTables(
     receive,
     copied: records.copied,
     setConnectionTitle: records.setConnectionTitle,
-    setReadOnly: records.setReadOnly,
+    setReadOnly(value: boolean) {
+      records.setReadOnly(value);
+      creation.setReadOnly(value);
+    },
   };
 }
 

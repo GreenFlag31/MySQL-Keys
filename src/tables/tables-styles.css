@@ -71,8 +71,21 @@ body:has(.tables-screen:not([hidden])) {
   display: none;
 }
 
-.tables-catalog h1 {
+.tables-catalog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-block-end: 1rem;
+  gap: 1rem;
+}
+
+.tables-catalog-heading h1 {
+  margin: 0;
+}
+
+.tables-create-actions {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .tables-database-picker {
@@ -223,17 +236,20 @@ body:has(.tables-screen:not([hidden])) {
   margin-inline-start: auto;
 }
 
-.records-actions .btn:disabled {
+:is(.records-actions, .tables-create-actions) .btn:disabled {
   pointer-events: auto;
 }
 
 #records-sql {
   flex: 1;
   min-inline-size: 0;
+}
+
+.sql-editor {
   font: 0.8125rem/1.125rem var(--table-mono);
 }
 
-#records-sql > .textarea {
+.sql-editor > .textarea {
   inline-size: 100%;
   min-block-size: 2rem;
   padding-block: 0.375rem;
@@ -241,7 +257,7 @@ body:has(.tables-screen:not([hidden])) {
   font: inherit;
 }
 
-#records-sql .cm-editor {
+.sql-editor .cm-editor {
   min-block-size: 2rem;
   max-block-size: 12rem;
   border: 1px solid var(--input);
@@ -250,56 +266,56 @@ body:has(.tables-screen:not([hidden])) {
   color: var(--vscode-input-foreground, FieldText);
 }
 
-#records-sql .cm-editor.cm-focused {
+.sql-editor .cm-editor.cm-focused {
   outline: 1px solid var(--ring);
   outline-offset: -1px;
 }
 
-#records-sql :is(.cm-scroller, .cm-tooltip-autocomplete > ul) {
+.sql-editor :is(.cm-scroller, .cm-tooltip-autocomplete > ul) {
   font: inherit;
 }
 
-#records-sql .cm-content {
+.sql-editor .cm-content {
   padding: 0.375rem;
   caret-color: currentColor;
 }
 
-#records-sql .cm-placeholder {
+.sql-editor .cm-placeholder {
   color: var(--vscode-input-placeholderForeground, GrayText);
 }
 
-#records-sql .cm-tooltip-autocomplete {
+.sql-editor .cm-tooltip-autocomplete {
   border-color: var(--vscode-editorSuggestWidget-border, var(--border));
   background: var(--vscode-editorSuggestWidget-background, var(--card));
   color: var(--vscode-editorSuggestWidget-foreground, var(--foreground));
 }
 
-#records-sql .cm-tooltip-autocomplete li[aria-selected] {
+.sql-editor .cm-tooltip-autocomplete li[aria-selected] {
   background: var(--vscode-editorSuggestWidget-selectedBackground, var(--accent));
   color: var(--vscode-editorSuggestWidget-selectedForeground, var(--accent-foreground));
 }
 
-#records-sql .sql-keyword {
+.sql-editor .sql-keyword {
   color: light-dark(#0000a0, #c586c0);
 }
 
-#records-sql .sql-string {
+.sql-editor .sql-string {
   color: light-dark(#a31515, #ce9178);
 }
 
-#records-sql .sql-number {
+.sql-editor .sql-number {
   color: light-dark(#098658, #b5cea8);
 }
 
-#records-sql .sql-type {
+.sql-editor .sql-type {
   color: light-dark(#267f99, #4ec9b0);
 }
 
-#records-sql .sql-comment {
+.sql-editor .sql-comment {
   color: light-dark(#386c2f, #8aaa79);
 }
 
-.records-run-icon {
+.sql-run-icon {
   display: grid;
   place-items: center;
   inline-size: 1em;
@@ -307,21 +323,21 @@ body:has(.tables-screen:not([hidden])) {
   line-height: 1;
 }
 
-.records-run-icon::before {
+.sql-run-icon::before {
   content: "▸";
 }
 
-[data-loading] > .records-run-icon::before {
+[data-loading] > .sql-run-icon::before {
   inline-size: 0.75em;
   block-size: 0.75em;
   border: 1px solid currentColor;
   border-inline-end-color: transparent;
   border-radius: 50%;
-  animation: records-spin 0.7s linear infinite;
+  animation: sql-run-spin 0.7s linear infinite;
   content: "";
 }
 
-@keyframes records-spin {
+@keyframes sql-run-spin {
   to { transform: rotate(1turn); }
 }
 
@@ -516,9 +532,26 @@ body:has(.tables-screen:not([hidden])) {
   pointer-events: auto;
 }
 
-.record-dialog > * {
+:is(.record-dialog, .tables-create-dialog) > * {
   inline-size: min(44rem, calc(100vw - 3rem));
   max-inline-size: none;
+}
+
+.tables-create-dialog .sql-editor :is(.textarea, .cm-editor) {
+  min-block-size: 9rem;
+}
+
+.tables-create-dialog .cm-editor {
+  max-block-size: 50vh;
+}
+
+#tables-create-target,
+#tables-create-status {
+  overflow-wrap: anywhere;
+}
+
+#tables-create-status {
+  margin-inline-end: auto;
 }
 
 .record-dialog > * > section {

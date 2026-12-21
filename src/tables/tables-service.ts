@@ -24,7 +24,7 @@ import type {
   TablesRequest,
 } from "./tables-interfaces";
 import { countRecords, loadDefaultRecordsPage, queryRecordsPage } from "./tables-pagination";
-import { hasSingleTableSource } from "./tables-query-source";
+import { getCreateTarget, hasSingleTableSource } from "./tables-query-source";
 import { RECORDS_PAGE_SIZE as PAGE_SIZE } from "./tables-validation";
 
 const BINARY_TYPES = new Set([
@@ -92,6 +92,27 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
             requestId,
             ...(await listTables(connection, request.database)),
           };
+        case "create-database": {
+          if (isReadOnly()) throw new Error("This environment is read-only.");
+
+          const target = getCreateTarget(request.sql);
+          if (target !== "DATABASE" && target !== "SCHEMA") {
+            throw new Error("Enter a CREATE DATABASE statement.");
+          }
+
+          await connection.query(request.sql);
+          return { type: "schema-created", requestId };
+        }
+        case "create-table": {
+          if (isReadOnly()) throw new Error("This environment is read-only.");
+          if (getCreateTarget(request.sql) !== "TABLE") {
+            throw new Error("Enter a CREATE TABLE statement.");
+          }
+
+          await connection.query(`USE ${escapeId(request.database, true)}`);
+          await connection.query(request.sql);
+          return { type: "schema-created", requestId };
+        }
         case "preview-table": {
           const { reply, page } = isReadOnly()
             ? await loadReadOnlyPreview(connection, request)

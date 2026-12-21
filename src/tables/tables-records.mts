@@ -5,6 +5,7 @@ import { updateStatus } from './tables-feedback.mjs';
 import { formatQueryDuration } from './tables-format.mjs';
 import { initializeRecordDialogs } from './tables-record-dialogs.mjs';
 import type { createSqlEditor } from './tables-sql-editor.mjs';
+import { submitSqlOnShortcut } from './tables-sql-form.mjs';
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
 const RELATIVE_TIME_LIMIT_MINUTES = 60;
@@ -335,11 +336,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     load(0, isDefault ? '' : sql);
   });
   screen.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || !event.ctrlKey || event.defaultPrevented || event.isComposing || dialogs.modalOpen()) return;
-    if (event.shiftKey || event.altKey || event.metaKey) return;
-
-    event.preventDefault();
-    if (!event.repeat && !run.disabled) form.requestSubmit();
+    if (!dialogs.modalOpen()) submitSqlOnShortcut(event, form, run);
   });
   screen.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || dialogs.modalOpen()) return;

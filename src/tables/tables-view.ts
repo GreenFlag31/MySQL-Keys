@@ -1,6 +1,7 @@
 import { environmentBanner } from '../environments/environment-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { recordsView } from './tables-records-view';
+import { MAX_QUERY_LENGTH } from './tables-validation';
 
 export function tablesView(): string {
   return /* html */ `<main id="tables-screen" class="tables-screen" hidden>
@@ -10,7 +11,13 @@ export function tablesView(): string {
       <button type="button" class="btn" data-variant="ghost" data-size="sm" id="tables-connections">← Connections ${shortcutKeys('Ctrl', '←')}</button>
       <button type="button" class="btn" data-variant="ghost" data-size="sm" id="tables-forward" hidden>${shortcutKeys('Ctrl', '→')} Records →</button>
     </header>
-    <h1>Tables</h1>
+    <div class="tables-catalog-heading">
+      <h1>Tables</h1>
+      <div class="tables-create-actions">
+        <button type="button" class="btn" data-variant="outline" data-size="sm" id="tables-create-database" disabled>＋ Create database</button>
+        <button type="button" class="btn" data-variant="outline" data-size="sm" id="tables-create-table" title="Select a database first." disabled>＋ Create table</button>
+      </div>
+    </div>
 
     <div class="tables-database-picker">
       <div class="tables-database-heading">
@@ -55,6 +62,25 @@ export function tablesView(): string {
       </div>
       <ul id="tables-list" class="tables-list"></ul>
     </div>
+
+    <dialog id="tables-create-dialog" class="dialog tables-create-dialog">
+      <form>
+        <header>
+          <h2 id="tables-create-title"></h2>
+          <p id="tables-create-target" hidden></p>
+        </header>
+        <section>
+          <div id="tables-create-sql" class="sql-editor">
+            <textarea class="textarea" rows="5" wrap="off" spellcheck="false" autocomplete="off" maxlength="${MAX_QUERY_LENGTH}"></textarea>
+          </div>
+        </section>
+        <footer>
+          <p id="tables-create-status" class="feedback" hidden></p>
+          <button type="button" class="btn" data-variant="outline" id="tables-create-cancel">Cancel ${shortcutKeys('Esc')}</button>
+          <button type="submit" class="btn" title="Run query (Ctrl+Enter)"><span class="sql-run-icon"></span>Run ${shortcutKeys('Ctrl', 'Enter')}</button>
+        </footer>
+      </form>
+    </dialog>
   </section>
 
   ${recordsView()}
