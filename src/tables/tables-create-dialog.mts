@@ -3,7 +3,7 @@
 import type { CreateSchemaRequest, TablesReply } from './tables-interfaces.js';
 import { updateStatus } from './tables-feedback.mjs';
 import type { createSqlEditor } from './tables-sql-editor.mjs';
-import { submitSqlOnShortcut } from './tables-sql-form.mjs';
+import { submitOnCtrlEnter } from './tables-form.mjs';
 
 const TEMPLATES = {
   'create-database': createTemplate(
@@ -117,7 +117,7 @@ export function initializeCreateDialog(
   dialog.addEventListener('cancel', event => {
     if (pending) event.preventDefault();
   });
-  form.addEventListener('keydown', event => submitSqlOnShortcut(event, form, run));
+  form.addEventListener('keydown', event => submitOnCtrlEnter(event, form, run));
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!dialog.open || run.disabled) return;

@@ -43,6 +43,19 @@ export const tablesRequestSchemas = {
     database: identifier,
     sql: query,
   }),
+  'table-metadata': z.strictObject({
+    type: z.literal('table-metadata'),
+    requestId,
+    database: identifier,
+    table: identifier,
+  }),
+  'delete-table': z.strictObject({
+    type: z.literal('delete-table'),
+    requestId,
+    database: identifier,
+    table: identifier,
+    kind: z.enum(['table', 'view']),
+  }),
   'preview-table': z.strictObject({
     type: z.literal('preview-table'),
     requestId,

@@ -23,6 +23,7 @@ import type {
   TablesReply,
   TablesRequest,
 } from "./tables-interfaces";
+import { listColumns, loadTableMetadata, qualifyTable } from "./tables-metadata-service";
 import { countRecords, loadDefaultRecordsPage, queryRecordsPage } from "./tables-pagination";
 import { getCreateTarget, hasSingleTableSource } from "./tables-query-source";
 import { RECORDS_PAGE_SIZE as PAGE_SIZE } from "./tables-validation";
@@ -112,6 +113,21 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
           await connection.query(`USE ${escapeId(request.database, true)}`);
           await connection.query(request.sql);
           return { type: "schema-created", requestId };
+        }
+        case "table-metadata":
+          return {
+            type: "table-metadata-loaded",
+            requestId,
+            metadata: await loadTableMetadata(connection, request.database, request.table),
+          };
+        case "delete-table": {
+          if (isReadOnly()) throw new Error("This environment is read-only.");
+
+          const tableName = qualifyTable(request.database, request.table);
+          const object = request.kind === "view" ? "VIEW" : "TABLE";
+          await connection.query(`DROP ${object} ${tableName}`);
+          if (recordPage?.tableName === tableName) recordPage = undefined;
+          return { type: "table-deleted", requestId };
         }
         case "preview-table": {
           const { reply, page } = isReadOnly()
@@ -217,8 +233,7 @@ async function listTables(connection: Connection, database: string) {
 
 async function loadPreview(connection: Connection, request: PreviewRequest) {
   const { requestId, database, table, sql } = request;
-  // `sales.eu`.`orders` cible bien une base nommée « sales.eu ».
-  const tableName = `${escapeId(database, true)}.${escapeId(table, true)}`;
+  const tableName = qualifyTable(database, table);
   const metadata = await listColumns(connection, database, table);
   const columnsByName = new Map(metadata.map((column) => [column.name, column]));
   const keyColumns = metadata
@@ -359,30 +374,6 @@ async function usesOpenTable(
     baseFields.length === fields.length &&
     baseFields.every((field) => field.schema === database && field.orgTable === table)
   );
-}
-
-async function listColumns(
-  connection: Connection,
-  database: string,
-  table: string,
-): Promise<ColumnRow[]> {
-  const [rows] = await connection.execute<ColumnRow[]>(
-    `
-    SELECT c.COLUMN_NAME AS name, c.COLUMN_TYPE AS type, c.IS_NULLABLE AS nullable,
-           c.COLUMN_DEFAULT AS defaultValue, c.EXTRA AS extra,
-           k.ORDINAL_POSITION AS primaryPosition, t.ENGINE AS engine
-    FROM INFORMATION_SCHEMA.COLUMNS c
-    JOIN INFORMATION_SCHEMA.TABLES t
-      ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME
-    LEFT JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE k
-      ON k.TABLE_SCHEMA = c.TABLE_SCHEMA AND k.TABLE_NAME = c.TABLE_NAME
-     AND k.COLUMN_NAME = c.COLUMN_NAME AND k.CONSTRAINT_NAME = 'PRIMARY'
-    WHERE c.TABLE_SCHEMA = ? AND c.TABLE_NAME = ?
-    ORDER BY c.ORDINAL_POSITION
-  `,
-    [database, table],
-  );
-  return rows;
 }
 
 function describeInsert(metadata: ColumnRow[], isInnoDB: boolean) {

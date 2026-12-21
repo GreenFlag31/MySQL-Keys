@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest, TableSummary, TablesReply, TablesRequest } from './tables-interfaces.js';
+import { initializeCatalogActions } from './tables-catalog-actions.mjs';
 import { initializeCreateDialog } from './tables-create-dialog.mjs';
 import { initializeDatabasePicker } from './tables-databases.mjs';
 import { updateStatus } from './tables-feedback.mjs';
@@ -46,6 +47,12 @@ export function initializeTables(
     (name, favorite) => send({ type: 'set-database-favorite', database: name, favorite }),
   );
   const records = initializeRecords(send, () => ++requestId, copy);
+  const actions = initializeCatalogActions(send, () => ++requestId, () => {
+    if (!database) return;
+
+    loadTables(database, search.value);
+    focusCatalog();
+  });
   const creation = initializeCreateDialog(send, () => ++requestId, type => {
     if (type === 'create-database') loadDatabases(databaseRequest?.initialDatabase ?? '');
     else if (database) loadTables(database);
@@ -61,6 +68,7 @@ export function initializeTables(
 
     if (next !== 'catalog') {
       databasePicker.close();
+      actions.closeMenu();
       return;
     }
 
@@ -86,6 +94,7 @@ export function initializeTables(
     search.readOnly = true;
     databasePicker.setDatabases([], favoriteDatabases);
     databasePicker.setSelection('');
+    actions.reset();
     creation.reset();
     navigate('catalog');
     loadDatabases(initialDatabase);
@@ -106,17 +115,19 @@ export function initializeTables(
     list.replaceChildren();
     records.setConnectionTitle('');
     records.clear();
+    actions.reset();
     creation.reset();
     navigate('connections');
   }
 
-  function loadTables(nextDatabase: string): void {
+  function loadTables(nextDatabase: string, searchTerm = ''): void {
+    actions.closeMenu();
     database = nextDatabase;
     creation.setDatabase(database);
     tables = undefined;
     summary.hidden = true;
     results.hidden = true;
-    search.value = '';
+    search.value = searchTerm;
     search.readOnly = false;
     list.replaceChildren();
     records.clear();
@@ -132,6 +143,7 @@ export function initializeTables(
       return;
     }
     if (creation.receive(reply)) return;
+    if (actions.receive(reply)) return;
 
     if (reply.requestId === databaseRequest?.id) {
       const { initialDatabase } = databaseRequest;
@@ -174,6 +186,7 @@ export function initializeTables(
   function renderTableList(): void {
     if (!tables) return;
 
+    actions.closeMenu();
     const term = search.value.trim().toLocaleLowerCase();
     const matches = tables.filter(table => table.name.toLocaleLowerCase().includes(term));
 
@@ -208,6 +221,21 @@ export function initializeTables(
 
       button.append(name, count, size);
       button.addEventListener('focus', () => selectRow(button));
+      button.addEventListener('contextmenu', event => {
+        if (!database) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        selectRow(button);
+        actions.openMenu({ database, table: table.name, kind: table.kind }, button, { x: event.clientX, y: event.clientY });
+      });
+      button.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowRight' || !database || event.isComposing || event.defaultPrevented) return;
+        if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+
+        event.preventDefault();
+        if (!event.repeat) actions.openMenu({ database, table: table.name, kind: table.kind }, button);
+      });
       button.addEventListener('click', () => {
         if (!database || !tables) return;
 
@@ -255,9 +283,12 @@ export function initializeTables(
   document.addEventListener('keydown', event => {
     if (!connected || document.querySelector('dialog:modal') || event.isComposing) return;
 
-    if (active === 'records' && event.key === 'Escape' && records.closeOpenMenu()) {
-      event.preventDefault();
-      return;
+    if (event.key === 'Escape') {
+      const closed = active === 'catalog' ? actions.closeMenu() : active === 'records' && records.closeOpenMenu();
+      if (closed) {
+        event.preventDefault();
+        return;
+      }
     }
     if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -299,6 +330,7 @@ export function initializeTables(
     setReadOnly(value: boolean) {
       records.setReadOnly(value);
       creation.setReadOnly(value);
+      actions.setReadOnly(value);
     },
   };
 }

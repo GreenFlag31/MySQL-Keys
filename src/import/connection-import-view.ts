@@ -1,3 +1,4 @@
+import { uiIcon } from '../icons-view';
 import { CWEIJAN_EXTENSION_ID } from './connection-import-validation';
 
 export function connectionImportDialog(): string {
@@ -33,10 +34,7 @@ export function connectionImportDialog(): string {
         <p id="connection-import-feedback" class="feedback" hidden></p>
         <template id="connection-import-remove-template">
           <button type="button" class="btn connection-import-remove" data-variant="ghost" data-size="icon-sm">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>
-            </svg>
+            ${uiIcon('delete')}
           </button>
         </template>
       </section>

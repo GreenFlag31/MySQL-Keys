@@ -1,3 +1,4 @@
+import { uiIcon } from '../icons-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { MAX_QUERY_LENGTH } from './tables-validation';
 
@@ -14,7 +15,7 @@ export function recordsView(): string {
     <div class="records-actions">
       <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-add" disabled>＋ Add record</button>
       <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-delete" disabled>
-        🗑︎ Delete selected <span id="records-selected-count" hidden></span>
+        ${uiIcon('delete')} Delete selected <span id="records-selected-count" hidden></span>
       </button>
     </div>
   </div>
@@ -66,11 +67,11 @@ export function recordsView(): string {
   </div>
   <p id="records-row-restriction" class="feedback records-row-restriction" hidden></p>
 
-  <div id="record-menu" class="dropdown-menu record-menu" popover="manual" data-vscode-context='{"preventDefaultContextMenuItems":true}'>
+  <div id="record-menu" class="dropdown-menu tables-context-menu" popover="manual" data-vscode-context='{"preventDefaultContextMenuItems":true}'>
     <div role="menu">
       <button type="button" role="menuitem" id="record-edit">✎ Edit</button>
       <button type="button" role="menuitem" id="record-view-json">{ } View as JSON</button>
-      <button type="button" role="menuitem" id="record-delete" data-variant="destructive">🗑︎ Delete</button>
+      <button type="button" role="menuitem" id="record-delete" data-variant="destructive">${uiIcon('delete')} Delete</button>
     </div>
   </div>
 
@@ -114,7 +115,7 @@ export function recordsView(): string {
       <footer>
         <p id="record-delete-status" class="feedback" hidden></p>
         <button type="button" class="btn" data-variant="outline" id="record-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
-        <button type="submit" class="btn" data-variant="destructive" id="record-delete-confirm">Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
+        <button type="submit" class="btn" data-variant="destructive" id="record-delete-confirm">${uiIcon('delete')} Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
       </footer>
     </form>
   </dialog>

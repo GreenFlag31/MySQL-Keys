@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Uri, type Webview } from 'vscode';
 import { environmentDialog } from '../environments/environment-view';
+import { uiIcon } from '../icons-view';
 import { connectionImportDialog } from '../import/connection-import-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { tablesView } from '../tables/tables-view';
@@ -96,6 +97,7 @@ export function connectionView(
       </div>
       <ul id="saved-connections-list" class="saved-connections-list"></ul>
     </fieldset>
+    <template id="saved-connection-menu-icons">${uiIcon('edit')}${uiIcon('disconnect')}${uiIcon('delete')}</template>
   </section>
 
   <dialog id="connection-editor" class="dialog connection-editor">

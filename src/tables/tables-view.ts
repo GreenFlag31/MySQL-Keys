@@ -1,5 +1,6 @@
 import { environmentBanner } from '../environments/environment-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
+import { catalogActionsView } from './tables-catalog-actions-view';
 import { recordsView } from './tables-records-view';
 import { MAX_QUERY_LENGTH } from './tables-validation';
 
@@ -42,6 +43,7 @@ export function tablesView(): string {
         ${shortcut('Move focus', 'Ctrl', '↑ / ↓')}
         ${shortcut('Browse tables', '↑', '↓')}
         ${shortcut('Select', 'Enter')}
+        ${shortcut('Table actions', '→')}
       </div>
     </div>
 
@@ -60,8 +62,10 @@ export function tablesView(): string {
         <span>Est. rows</span>
         <span>Size</span>
       </div>
-      <ul id="tables-list" class="tables-list"></ul>
+      <ul id="tables-list" class="tables-list" data-vscode-context='{"preventDefaultContextMenuItems":true}'></ul>
     </div>
+
+    ${catalogActionsView()}
 
     <dialog id="tables-create-dialog" class="dialog tables-create-dialog">
       <form>

@@ -402,6 +402,8 @@ export function openConnectionPanel(
       case "list-tables":
       case "create-database":
       case "create-table":
+      case "table-metadata":
+      case "delete-table":
       case "preview-table":
       case "edit-record":
       case "insert-record":

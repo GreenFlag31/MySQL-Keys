@@ -6,6 +6,8 @@ type RequestSchemas = typeof tablesRequestSchemas;
 
 export type TablesRequest = output<RequestSchemas[keyof RequestSchemas]>;
 export type CreateSchemaRequest = output<RequestSchemas['create-database' | 'create-table']>;
+export type CatalogActionRequest = output<RequestSchemas['table-metadata' | 'delete-table']>;
+export type CatalogTable = Pick<output<RequestSchemas['delete-table']>, 'database' | 'table' | 'kind'>;
 export type PreviewRequest = output<RequestSchemas['preview-table']>;
 export type EditRecordRequest = output<RequestSchemas['edit-record']>;
 export type InsertRecordRequest = output<RequestSchemas['insert-record']>;
@@ -28,6 +30,8 @@ export type TablesReply =
   | { type: 'databases-loaded'; requestId: number; databases: string[] }
   | { type: 'tables-loaded'; requestId: number; tables: TableSummary[]; queryDurationMs: number }
   | { type: 'schema-created'; requestId: number }
+  | { type: 'table-metadata-loaded'; requestId: number; metadata: TableMetadata }
+  | { type: 'table-deleted'; requestId: number }
   | { type: 'record-saved'; requestId: number }
   | { type: 'records-deleted'; requestId: number }
   | { type: 'tables-error'; requestId: number; text: string };
@@ -37,6 +41,38 @@ export interface TableSummary {
   kind: 'table' | 'view';
   rowCount: number | null;
   sizeBytes: number | null;
+}
+
+export interface TableMetadata {
+  engine: string | null;
+  collation: string | null;
+  columns: TableMetadataColumn[];
+  indexes: TableIndex[];
+  foreignKeys: TableForeignKey[];
+}
+
+export interface TableMetadataColumn {
+  name: string;
+  type: string;
+  nullable: boolean;
+  defaultValue: string | null;
+  primary: boolean;
+  extra: string;
+}
+
+export interface TableIndex {
+  name: string;
+  type: string;
+  unique: boolean;
+  parts: string[];
+}
+
+export interface TableForeignKey {
+  name: string;
+  columns: string[];
+  referencedDatabase: string;
+  referencedTable: string;
+  referencedColumns: string[];
 }
 
 export interface RecordColumn {
@@ -91,6 +127,25 @@ export interface ColumnRow extends RowDataPacket {
   extra: string;
   primaryPosition: number | null;
   engine: string | null;
+  collation: string | null;
+}
+
+export interface IndexRow extends RowDataPacket {
+  Key_name: string;
+  Index_type: string;
+  Non_unique: number | string;
+  Seq_in_index: number | string;
+  Column_name: string | null;
+  Sub_part: number | string | null;
+  Expression?: string | null;
+}
+
+export interface ForeignKeyRow extends RowDataPacket {
+  name: string;
+  columnName: string;
+  referencedDatabase: string;
+  referencedTable: string;
+  referencedColumn: string;
 }
 
 export type MySqlValue = string | number | Buffer | null | bigint | object;

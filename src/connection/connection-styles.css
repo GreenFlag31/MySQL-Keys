@@ -57,6 +57,10 @@ label:has(> :is(input[type="checkbox"], input[type="radio"]):enabled) {
   cursor: default;
 }
 
+.ui-icon {
+  flex: none;
+}
+
 .btn:not([data-variant]):not(:disabled):hover {
   background-color: var(--vscode-button-hoverBackground, var(--primary));
 }
@@ -496,36 +500,6 @@ fieldset {
 
 .saved-connection-menu .btn:has(> [data-icon="delete"]) {
   color: var(--destructive);
-}
-
-.saved-connection-menu-icon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
-  font-size: 0.875rem;
-  line-height: 1;
-}
-
-.saved-connection-menu-icon[data-icon="disconnect"]::before {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 0.0625rem;
-  inline-size: 0.4375rem;
-  block-size: 0.625rem;
-  transform: translateY(-50%);
-  border: 1px solid currentColor;
-  border-inline-end: 0;
-  border-radius: 0.125rem 0 0 0.125rem;
-  content: "";
-}
-
-.saved-connection-menu-icon[data-icon="disconnect"]::after {
-  justify-self: end;
-  font-size: 0.625rem;
-  content: "→";
 }
 
 .connection-illustration {

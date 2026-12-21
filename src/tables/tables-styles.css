@@ -499,7 +499,7 @@ body:has(.tables-screen:not([hidden])) {
   outline-offset: -1px;
 }
 
-.record-menu {
+.tables-context-menu {
   position: fixed;
   inset: auto;
   min-inline-size: 10rem;
@@ -512,29 +512,170 @@ body:has(.tables-screen:not([hidden])) {
   box-shadow: 0 0.375rem 1rem var(--vscode-widget-shadow, #0003);
 }
 
-.record-menu:not(:popover-open) {
+.tables-context-menu:not(:popover-open) {
   display: none;
 }
 
-.record-menu [role="menu"] {
+.tables-context-menu [role="menu"] {
   inline-size: 100%;
 }
 
-.record-menu button {
+.tables-context-menu button {
   justify-content: start;
   inline-size: 100%;
   cursor: pointer;
 }
 
-.record-menu button:disabled {
+.tables-context-menu button:disabled {
   cursor: default;
   opacity: 0.5;
   pointer-events: auto;
 }
 
-:is(.record-dialog, .tables-create-dialog) > * {
+:is(.record-dialog, .tables-create-dialog, .tables-delete-dialog, .tables-metadata-dialog) > * {
   inline-size: min(44rem, calc(100vw - 3rem));
   max-inline-size: none;
+}
+
+.tables-metadata-dialog > * {
+  inline-size: min(54rem, calc(100vw - 3rem));
+}
+
+.tables-metadata-dialog .tables-metadata-header {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tables-metadata-symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--table-accent);
+}
+
+.tables-metadata-symbol .ui-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+#tables-metadata-target {
+  margin: 0;
+  font: 600 1.125rem/1.35 var(--table-mono);
+}
+
+.tables-metadata-header p {
+  margin: 0.125rem 0 0;
+  color: var(--table-muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.tables-metadata-summary {
+  display: flex;
+  gap: 1.75rem;
+  margin: 0 0 1rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+}
+
+.tables-metadata-summary > div {
+  display: grid;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+
+.tables-metadata-summary dt {
+  color: var(--table-muted);
+  font-size: 0.75rem;
+}
+
+.tables-metadata-summary dd {
+  margin: 0;
+  font-family: var(--table-mono);
+  overflow-wrap: anywhere;
+}
+
+.tables-metadata-section + .tables-metadata-section {
+  margin-block-start: 1.125rem;
+}
+
+.tables-metadata-section h3 {
+  margin: 0 0 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tables-metadata-grid {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.tables-metadata-grid thead {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--table-muted);
+  font-size: 0.75rem;
+}
+
+.tables-metadata-grid tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--foreground) 2.5%, transparent);
+}
+
+.tables-metadata-grid :is(th, td) {
+  padding: 0.4375rem 0.75rem;
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.tables-metadata-grid td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tables-metadata-grid td:first-child,
+#tables-metadata-columns :is(td:nth-child(2), td:nth-child(4)),
+#tables-metadata-indexes td:last-child,
+#tables-metadata-keys td:not(:first-child) {
+  font-family: var(--table-mono);
+}
+
+.tables-metadata-grid td:first-child {
+  font-weight: 600;
+}
+
+.tables-metadata-details {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.tables-metadata-primary {
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--table-accent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tables-metadata-dialog > * > footer {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--border);
+}
+
+#tables-metadata-target,
+#tables-delete-target {
+  overflow-wrap: anywhere;
 }
 
 .tables-create-dialog .sql-editor :is(.textarea, .cm-editor) {
@@ -554,10 +695,13 @@ body:has(.tables-screen:not([hidden])) {
   margin-inline-end: auto;
 }
 
-.record-dialog > * > section {
+:is(.record-dialog, .tables-metadata-dialog) > * > section {
   min-block-size: 0;
-  max-block-size: 65vh;
   overflow: auto;
+}
+
+.record-dialog > * > section {
+  max-block-size: 65vh;
 }
 
 #record-edit-target,
@@ -625,6 +769,7 @@ body:has(.tables-screen:not([hidden])) {
 
 #record-copy-status,
 #record-edit-status,
-#record-delete-status {
+#record-delete-status,
+#tables-delete-status {
   margin-inline-end: auto;
 }

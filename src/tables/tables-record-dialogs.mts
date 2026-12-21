@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import type { EditRecordRequest, InsertColumn, RecordMutation, TablePreview } from './tables-interfaces.js';
+import { initializeContextMenu } from './tables-context-menu.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 
 type FieldValue = EditRecordRequest['changes'][number];
@@ -12,7 +13,7 @@ export function initializeRecordDialogs(
 ) {
   const grid = document.getElementById('tables-preview-grid')!;
   const menu = document.getElementById('record-menu')!;
-  const menuActions = Array.from(menu.querySelectorAll('button'));
+  const showMenu = initializeContextMenu(menu);
   const edit = document.querySelector<HTMLButtonElement>('#record-edit')!;
   const remove = document.querySelector<HTMLButtonElement>('#record-delete')!;
   const jsonDialog = document.querySelector<HTMLDialogElement>('#record-json')!;
@@ -82,15 +83,10 @@ export function initializeRecordDialogs(
     remove.title = restriction;
     edit.disabled = remove.disabled || !result.columns.some(column => column.editable);
     edit.title = restriction || (edit.disabled ? 'There are no editable columns in these results.' : '');
-    if (!menu.matches(':popover-open')) menu.showPopover();
-
     // Au clavier, le menu part du bord visible de la grille, même après un défilement horizontal.
     const x = pointer?.x ?? grid.getBoundingClientRect().left;
     const y = pointer?.y ?? row.getBoundingClientRect().bottom;
-    menu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - menu.offsetWidth - 4))}px`;
-    menu.style.top = `${Math.max(4, Math.min(y, window.innerHeight - menu.offsetHeight - 4))}px`;
-
-    if (!pointer) menuActions.find(button => !button.disabled)?.focus({ preventScroll: true });
+    showMenu(x, y, !pointer);
   }
 
   function openEditor(result: TablePreview, row?: number): void {
@@ -151,18 +147,6 @@ export function initializeRecordDialogs(
     if (grid.scrollTop !== menuSelection.scrollTop || grid.scrollLeft !== menuSelection.scrollLeft) closeMenu();
   });
   window.addEventListener('resize', closeMenu);
-  menu.addEventListener('keydown', event => {
-    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-
-    const actions = menuActions.filter(button => !button.disabled);
-    const current = actions.findIndex(button => button === event.target);
-    if (current < 0) return;
-
-    event.preventDefault();
-    const step = event.key === 'ArrowDown' ? 1 : -1;
-    actions[(current + step + actions.length) % actions.length].focus({ preventScroll: true });
-  });
   menu.querySelector('#record-view-json')!.addEventListener('click', () => {
     if (menuSelection) viewJson(menuSelection.result.rows[menuSelection.row]);
   });
