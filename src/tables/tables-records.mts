@@ -1,10 +1,10 @@
 /// <reference lib="dom" />
 
+import { initializeRefreshedTime } from '../results/results-refreshed-time.mjs';
 import type { PreviewRequest, RecordMutation, TablePreview, TablesReply, TablesRequest, TableSummary } from './tables-interfaces.js';
 import { updateStatus } from './tables-feedback.mjs';
 import { formatQueryDuration } from './tables-format.mjs';
 import { initializeRecordDialogs } from './tables-record-dialogs.mjs';
-import { initializeRefreshedTime } from './tables-refreshed-time.mjs';
 import type { createSqlEditor } from './tables-sql-editor.mjs';
 import { submitOnCtrlEnter } from './tables-form.mjs';
 

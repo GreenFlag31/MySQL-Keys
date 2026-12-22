@@ -49,6 +49,8 @@ export function openConnectionPanel(
   const environmentScripts = Uri.joinPath(extensionUri, "out", "environments");
   const importStyles = Uri.joinPath(extensionUri, "src", "import");
   const importScripts = Uri.joinPath(extensionUri, "out", "import");
+  const resultsStyles = Uri.joinPath(extensionUri, "src", "results");
+  const resultsScripts = Uri.joinPath(extensionUri, "out", "results");
   const tableStyles = Uri.joinPath(extensionUri, "src", "tables");
   const tableScripts = Uri.joinPath(extensionUri, "out", "tables");
   const basecoat = Uri.joinPath(extensionUri, "node_modules", "basecoat-css", "dist");
@@ -65,6 +67,8 @@ export function openConnectionPanel(
         environmentScripts,
         importStyles,
         importScripts,
+        resultsStyles,
+        resultsScripts,
         tableStyles,
         tableScripts,
         basecoat,
@@ -423,6 +427,6 @@ export function openConnectionPanel(
     closeConnection();
   });
 
-  webview.html = connectionView(webview, styles, scripts, environmentStyles, importStyles, tableStyles, basecoat);
+  webview.html = connectionView(webview, styles, scripts, environmentStyles, importStyles, resultsStyles, tableStyles, basecoat);
   return panel;
 }

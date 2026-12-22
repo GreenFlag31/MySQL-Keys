@@ -12,7 +12,7 @@ export function initializeRefreshedTime(time: HTMLTimeElement) {
 
     const minutes = Math.max(0, Math.floor((Date.now() - refreshedAt) / 60_000));
     const absolute = minutes >= RELATIVE_TIME_LIMIT_MINUTES;
-    const label = absolute ? time.title : formatRelativeAge(minutes);
+    const label = absolute ? `at ${time.title}` : formatRelativeAge(minutes);
     const text = `Updated ${label}`;
     if (time.textContent !== text) time.textContent = text;
     if (absolute) window.clearInterval(timer);

@@ -2,6 +2,7 @@
 
 import { initializeEnvironments } from '../environments/environment-editor.mjs';
 import { initializeConnectionImport } from '../import/connection-import.mjs';
+import { initializeRefreshedTime } from '../results/results-refreshed-time.mjs';
 import { initializeTables } from '../tables/tables-browser.mjs';
 import { updateStatus } from '../tables/tables-feedback.mjs';
 import { createConnectionCard } from './connection-cards.mjs';
@@ -12,6 +13,8 @@ import type { ConnectionReply, ConnectionWebviewApi, SavedConnection } from './c
 
 declare function acquireVsCodeApi(): ConnectionWebviewApi;
 
+const NUMBER_FORMAT = new Intl.NumberFormat();
+
 function initializeConnectionForm(): void {
   const screen = document.getElementById('connection-screen')!;
   const form = document.querySelector<HTMLFormElement>('#connection-form')!;
@@ -21,12 +24,16 @@ function initializeConnectionForm(): void {
   const addFeedback = document.getElementById('connection-feedback')!;
   const savedControls = document.querySelector<HTMLFieldSetElement>('#saved-connections-controls')!;
   const savedList = document.getElementById('saved-connections-list')!;
+  const savedSummary = document.getElementById('saved-connections-summary')!;
+  const savedCount = document.getElementById('saved-connections-count')!;
+  const refreshed = initializeRefreshedTime(screen.querySelector<HTMLTimeElement>('#saved-connections-refreshed')!);
   const savedStatus = document.getElementById('saved-connections-status')!;
   const savedFeedback = document.getElementById('saved-connections-feedback')!;
   const navigation = document.getElementById('connection-navigation')!;
   const newTab = document.querySelector<HTMLButtonElement>('#connection-new-tab')!;
   const refresh = document.querySelector<HTMLButtonElement>('#connection-refresh')!;
 
+  refreshed.setVisible(!screen.hidden);
   const vscode = acquireVsCodeApi();
   const environments = initializeEnvironments(environment => vscode.postMessage({ type: 'save-environment', environment }));
   const connectionFields = initializeConnectionFields(form, () => {
@@ -55,6 +62,7 @@ function initializeConnectionForm(): void {
     message => vscode.postMessage(message),
     visible => {
       screen.hidden = !visible;
+      refreshed.setVisible(visible);
       if (visible) savedList.querySelector<HTMLButtonElement>('[data-active="true"] .saved-connection-action')?.focus();
     },
     text => vscode.postMessage({ type: 'copy-json', text }),
@@ -90,6 +98,7 @@ function initializeConnectionForm(): void {
       })];
     });
     savedList.replaceChildren(...cards);
+    savedCount.textContent = `Total ${NUMBER_FORMAT.format(savedConnections.size)}`;
     if (cards.length) savedStatus.hidden = true;
   }
 
@@ -127,12 +136,23 @@ function initializeConnectionForm(): void {
   refresh.addEventListener('click', () => loadConnectionSettings());
 
   document.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-    if (event.defaultPrevented || event.isComposing || screen.hidden || pending) return;
+    if (event.key !== 'F4' && event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    if (event.defaultPrevented || event.isComposing || screen.hidden) return;
     if (event.shiftKey || event.altKey || event.metaKey) return;
+    if (document.querySelector('dialog:modal')) return;
+
+    if (event.key === 'F4') {
+      if (event.ctrlKey) return;
+
+      // F4 sert aussi à parcourir les résultats de recherche de VS Code.
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) refresh.click();
+      return;
+    }
 
     const focused = document.activeElement;
-    if (!focused || document.querySelector('dialog:modal')) return;
+    if (!focused || pending) return;
 
     // Un clic sur un onglet laisse le focus sur son bouton.
     const navigationStart = focused === document.body || (fields.contains(focused) && focused.matches('[data-connection-tab]'));
@@ -186,6 +206,8 @@ function initializeConnectionForm(): void {
         if (data.connections) {
           savedConnections.clear();
           for (const profile of data.connections) savedConnections.set(profile.id, profile);
+          refreshed.set(Date.now());
+          savedSummary.hidden = false;
         }
 
         if (data.activeProfileRemoved) {

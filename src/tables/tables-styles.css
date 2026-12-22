@@ -208,7 +208,6 @@ body:has(.tables-screen:not([hidden])) {
 
 .records-heading,
 .records-query,
-.query-toolbar,
 .records-pagination {
   display: flex;
   align-items: center;
@@ -342,28 +341,8 @@ body:has(.tables-screen:not([hidden])) {
 }
 
 /* Le bilan des tables garde sa propre ligne quand un message s’affiche en dessous. */
-.query-toolbar,
 #tables-summary {
   min-block-size: 2rem;
-}
-
-.query-toolbar {
-  justify-content: space-between;
-  margin-block: 0.375rem;
-}
-
-.query-summary:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: var(--table-muted);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.query-total {
-  color: var(--foreground);
-  font-weight: 500;
 }
 
 .records-pagination {

@@ -48,10 +48,10 @@ export function tablesView(): string {
       </div>
     </div>
 
-    <div class="query-toolbar">
+    <div class="results-toolbar">
       <div>
-        <div id="tables-summary" class="query-summary" hidden>
-          <span id="tables-count" class="query-total" title="Tables and views in this database" hidden></span>
+        <div id="tables-summary" class="results-summary" hidden>
+          <span id="tables-count" class="results-total" title="Tables and views in this database" hidden></span>
           <span>◷ <time id="tables-refreshed"></time></span>
           <span id="tables-query-timing" title="MySQL round trip for the table list query" hidden>⏱ Query <span id="tables-duration"></span></span>
         </div>

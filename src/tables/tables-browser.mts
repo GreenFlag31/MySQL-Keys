@@ -2,6 +2,7 @@
 
 import { renderEnvironmentBadge } from '../environments/environment-badge.mjs';
 import type { Environment } from '../environments/environment-interfaces.js';
+import { initializeRefreshedTime } from '../results/results-refreshed-time.mjs';
 import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest, TableSummary, TablesReply, TablesRequest } from './tables-interfaces.js';
 import { initializeCatalogActions } from './tables-catalog-actions.mjs';
 import { initializeCreateDialog } from './tables-create-dialog.mjs';
@@ -9,7 +10,6 @@ import { initializeDatabasePicker } from './tables-databases.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 import { formatQueryDuration } from './tables-format.mjs';
 import { initializeRecords } from './tables-records.mjs';
-import { initializeRefreshedTime } from './tables-refreshed-time.mjs';
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
 const SIZE_FORMAT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });

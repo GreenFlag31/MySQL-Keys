@@ -41,10 +41,10 @@ export function recordsView(): string {
     ${shortcut('Record actions', '→')}
   </div>
 
-  <div class="query-toolbar">
+  <div class="results-toolbar">
     <div>
-      <div id="records-summary" class="query-summary" hidden>
-        <span id="records-count" class="query-total"></span>
+      <div id="records-summary" class="results-summary" hidden>
+        <span id="records-count" class="results-total"></span>
         <span>◷ <time id="records-refreshed"></time></span>
         <span title="MySQL round trip for the page query">⏱ Query <span id="records-duration"></span></span>
       </div>

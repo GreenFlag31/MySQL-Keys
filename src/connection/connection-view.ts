@@ -14,6 +14,7 @@ export function connectionView(
   scripts: Uri,
   environmentStyles: Uri,
   importStyles: Uri,
+  resultsStyles: Uri,
   tableStyles: Uri,
   basecoat: Uri,
 ): string {
@@ -23,6 +24,7 @@ export function connectionView(
   const stylesheet = webview.asWebviewUri(Uri.joinPath(styles, 'connection-styles.css'));
   const environmentStylesheet = webview.asWebviewUri(Uri.joinPath(environmentStyles, 'environment-styles.css'));
   const importStylesheet = webview.asWebviewUri(Uri.joinPath(importStyles, 'connection-import-styles.css'));
+  const resultsStylesheet = webview.asWebviewUri(Uri.joinPath(resultsStyles, 'results-styles.css'));
   const tableStylesheet = webview.asWebviewUri(Uri.joinPath(tableStyles, 'tables-styles.css'));
   const script = webview.asWebviewUri(Uri.joinPath(scripts, 'connection-form.mjs'));
   const styleNonce = randomBytes(16).toString('base64');
@@ -37,6 +39,7 @@ export function connectionView(
   <link rel="stylesheet" href="${stylesheet}">
   <link rel="stylesheet" href="${environmentStylesheet}">
   <link rel="stylesheet" href="${importStylesheet}">
+  <link rel="stylesheet" href="${resultsStylesheet}">
   <link rel="stylesheet" href="${tableStylesheet}">
   <title>MySQL Connection</title>
 </head>
@@ -78,21 +81,27 @@ export function connectionView(
   <section class="saved-connections">
     <div class="saved-connections-heading">
       <h2>Saved connections</h2>
-      <div class="saved-connections-actions">
-        <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
-        <button type="button" class="btn" data-variant="ghost" data-size="sm" id="connection-refresh" title="Reload saved connections and environments" disabled>
-          <span class="connection-command-icon">⟳</span> Refresh
-        </button>
-      </div>
+      <div id="connection-navigation" class="shortcut-hints" hidden>${shortcut('Tables', 'Ctrl', '→')}</div>
     </div>
-    <p id="saved-connections-status" class="feedback">Loading saved connections…</p>
+    <div class="shortcut-hints saved-connections-shortcuts">
+      ${shortcut('Move focus', 'Ctrl', '↑ / ↓')}
+      ${shortcut('Browse connections', '↑', '↓')}
+      ${shortcut('Connect', 'Enter')}
+    </div>
+    <div class="results-toolbar">
+      <div>
+        <div id="saved-connections-summary" class="results-summary" hidden>
+          <span id="saved-connections-count" class="results-total"></span>
+          <span>◷ <time id="saved-connections-refreshed"></time></span>
+        </div>
+        <p id="saved-connections-status" class="feedback">Loading saved connections…</p>
+      </div>
+      <button type="button" class="btn" data-variant="outline" data-size="sm" id="connection-refresh" title="Reload saved connections and environments" disabled>
+        ⟳ Refresh ${shortcutKeys('F4')}
+      </button>
+    </div>
     <p id="saved-connections-feedback" class="feedback" hidden></p>
     <fieldset id="saved-connections-controls">
-      <div class="shortcut-hints saved-connections-shortcuts">
-        ${shortcut('Move focus', 'Ctrl', '↑ / ↓')}
-        ${shortcut('Browse connections', '↑', '↓')}
-        ${shortcut('Connect', 'Enter')}
-      </div>
       <ul id="saved-connections-list" class="saved-connections-list"></ul>
     </fieldset>
     <template id="saved-connection-menu-icons">${uiIcon('edit')}${uiIcon('disconnect')}${uiIcon('delete')}</template>
