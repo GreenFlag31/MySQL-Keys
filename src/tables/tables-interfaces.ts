@@ -27,8 +27,8 @@ export type RecordMutation =
 
 export type TablesReply =
   | TablePreview
-  | { type: 'databases-loaded'; requestId: number; databases: string[] }
-  | { type: 'tables-loaded'; requestId: number; tables: TableSummary[]; queryDurationMs: number }
+  | { type: 'databases-loaded'; requestId: number; databases: string[]; refreshedAt: number }
+  | { type: 'tables-loaded'; requestId: number; tables: TableSummary[]; refreshedAt: number; queryDurationMs: number }
   | { type: 'schema-created'; requestId: number }
   | { type: 'table-metadata-loaded'; requestId: number; metadata: TableMetadata }
   | { type: 'table-deleted'; requestId: number }

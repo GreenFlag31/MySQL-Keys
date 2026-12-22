@@ -28,6 +28,9 @@ export function recordsView(): string {
     </div>
     <button type="submit" class="btn" data-size="sm" title="Run SELECT (Ctrl+Enter)"><span class="sql-run-icon"></span>Run</button>
     <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-reset-sql">Reset</button>
+    <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-refresh" disabled>
+      ⟳ Refresh ${shortcutKeys('F4')}
+    </button>
   </form>
   <div class="shortcut-hints records-query-hints">
     ${shortcut('Run query', 'Ctrl', 'Enter')}

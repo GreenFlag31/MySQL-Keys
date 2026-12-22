@@ -84,6 +84,7 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
             type: "databases-loaded",
             requestId,
             databases: rows.map((row) => row.name),
+            refreshedAt: Date.now(),
           };
         }
         case "list-tables":
@@ -92,6 +93,7 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
             type: "tables-loaded",
             requestId,
             ...(await listTables(connection, request.database)),
+            refreshedAt: Date.now(),
           };
         case "create-database": {
           if (isReadOnly()) throw new Error("This environment is read-only.");

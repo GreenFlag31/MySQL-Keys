@@ -51,11 +51,15 @@ export function tablesView(): string {
     <div class="query-toolbar">
       <div>
         <div id="tables-summary" class="query-summary" hidden>
-          <span id="tables-count" class="query-total" title="Tables and views in this database"></span>
-          <span title="MySQL round trip for the table list query">⏱ Query <span id="tables-duration"></span></span>
+          <span id="tables-count" class="query-total" title="Tables and views in this database" hidden></span>
+          <span>◷ <time id="tables-refreshed"></time></span>
+          <span id="tables-query-timing" title="MySQL round trip for the table list query" hidden>⏱ Query <span id="tables-duration"></span></span>
         </div>
         <p id="tables-status" class="feedback" hidden></p>
       </div>
+      <button type="button" class="btn" data-variant="outline" data-size="sm" id="tables-refresh" disabled>
+        ⟳ Refresh ${shortcutKeys('F4')}
+      </button>
     </div>
     <div id="tables-results" hidden>
       <div class="tables-columns">

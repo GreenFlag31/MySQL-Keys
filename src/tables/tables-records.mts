@@ -4,11 +4,11 @@ import type { PreviewRequest, RecordMutation, TablePreview, TablesReply, TablesR
 import { updateStatus } from './tables-feedback.mjs';
 import { formatQueryDuration } from './tables-format.mjs';
 import { initializeRecordDialogs } from './tables-record-dialogs.mjs';
+import { initializeRefreshedTime } from './tables-refreshed-time.mjs';
 import type { createSqlEditor } from './tables-sql-editor.mjs';
 import { submitOnCtrlEnter } from './tables-form.mjs';
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
-const RELATIVE_TIME_LIMIT_MINUTES = 60;
 
 type PendingRequest =
   | { id: number; type: 'preview-table'; sql: string; afterDelete: boolean }
@@ -23,6 +23,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const fallbackQuery = queryField.querySelector('textarea')!;
   const run = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const reset = document.querySelector<HTMLButtonElement>('#records-reset-sql')!;
+  const refresh = document.querySelector<HTMLButtonElement>('#records-refresh')!;
   const add = document.querySelector<HTMLButtonElement>('#records-add')!;
   const remove = document.querySelector<HTMLButtonElement>('#records-delete')!;
   const selectedCount = document.getElementById('records-selected-count')!;
@@ -30,7 +31,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const rowRestriction = document.getElementById('records-row-restriction')!;
   const summary = document.getElementById('records-summary')!;
   const recordCount = document.getElementById('records-count')!;
-  const refreshed = document.querySelector<HTMLTimeElement>('#records-refreshed')!;
+  const refreshed = initializeRefreshedTime(document.querySelector<HTMLTimeElement>('#records-refreshed')!);
   const duration = document.getElementById('records-duration')!;
   const grid = document.getElementById('tables-preview-grid')!;
   const columns = document.getElementById('tables-preview-columns')!;
@@ -51,7 +52,6 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   let editor: ReturnType<typeof createSqlEditor> | undefined;
   let loadingEditor = false;
   let pending: PendingRequest | undefined;
-  let refreshedTimer: number | undefined;
   let readOnly = false;
   let needsRefresh = false;
   let selectPage: HTMLInputElement | undefined;
@@ -71,7 +71,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   );
 
   function clear(): void {
-    window.clearInterval(refreshedTimer);
+    refreshed.clear();
     pending = undefined;
     result = undefined;
     needsRefresh = false;
@@ -150,6 +150,10 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     });
   }
 
+  function reload(): void {
+    load(result?.page ?? 0, activeSql);
+  }
+
   function updateControls(): void {
     const busy = Boolean(pending);
     const loading = pending?.type === 'preview-table';
@@ -159,6 +163,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     if (editor) editor.setReadOnly(busy);
     else fallbackQuery.readOnly = busy;
     reset.disabled = busy;
+    refresh.disabled = busy || !target;
     pagination.hidden = !result;
     first.disabled = previous.disabled = busy || !result?.page;
     next.disabled = last.disabled = busy || !result?.hasNext;
@@ -289,33 +294,12 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
       ? `Total in ${target.table} unavailable`
       : `Total in ${target.table} · ${NUMBER_FORMAT.format(BigInt(reply.tableTotalRows))}`;
 
-    const refreshedAt = new Date(reply.refreshedAt);
-    refreshed.dateTime = refreshedAt.toISOString();
-    refreshed.title = refreshedAt.toLocaleString();
-    startRefreshedTimer();
+    refreshed.set(reply.refreshedAt);
     duration.textContent = formatQueryDuration(reply.queryDurationMs);
 
     summary.hidden = false;
     updateStatus(status, '');
     updateStatus(rowRestriction, reply.rowWriteRestriction);
-  }
-
-  function startRefreshedTimer(): void {
-    window.clearInterval(refreshedTimer);
-    if (!result || screen.hidden) return;
-
-    const { refreshedAt } = result;
-    function update(): void {
-      const age = Math.floor((Date.now() - refreshedAt) / 60_000);
-      const absolute = age >= RELATIVE_TIME_LIMIT_MINUTES;
-      const label = absolute ? refreshed.title : formatRelativeAge(age);
-      const text = `Updated ${label}`;
-      if (refreshed.textContent !== text) refreshed.textContent = text;
-      if (absolute) window.clearInterval(refreshedTimer);
-    }
-
-    refreshedTimer = window.setInterval(update, 1_000);
-    update();
   }
 
   function focusRecord(row: HTMLTableRowElement): void {
@@ -375,6 +359,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     else setFallbackQuery(defaultSql);
     load(0, '');
   });
+  refresh.addEventListener('click', reload);
   first.addEventListener('click', () => load(0, activeSql));
   previous.addEventListener('click', () => {
     if (result?.page) load(result.page - 1, activeSql);
@@ -414,11 +399,12 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   return {
     open,
     clear,
+    reload,
     receive,
     hasTable: () => Boolean(target),
     setVisible(visible: boolean) {
       screen.hidden = !visible;
-      startRefreshedTimer();
+      refreshed.setVisible(visible);
       if (visible) {
         focusQuery();
         void loadQueryEditor();
@@ -450,10 +436,4 @@ function createSelectionCell(tag: 'th' | 'td', title: string) {
   checkbox.title = title;
   cell.append(checkbox);
   return { cell, checkbox };
-}
-
-function formatRelativeAge(minutes: number): string {
-  if (minutes <= 0) return 'right now';
-
-  return `${minutes} ${minutes === 1 ? 'min' : 'mins'} ago`;
 }

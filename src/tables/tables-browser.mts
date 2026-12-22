@@ -9,6 +9,7 @@ import { initializeDatabasePicker } from './tables-databases.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 import { formatQueryDuration } from './tables-format.mjs';
 import { initializeRecords } from './tables-records.mjs';
+import { initializeRefreshedTime } from './tables-refreshed-time.mjs';
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
 const SIZE_FORMAT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
@@ -26,9 +27,12 @@ export function initializeTables(
   const search = screen.querySelector<HTMLInputElement>('#tables-search')!;
   const connections = screen.querySelector<HTMLButtonElement>('#tables-connections')!;
   const forward = screen.querySelector<HTMLButtonElement>('#tables-forward')!;
+  const refresh = screen.querySelector<HTMLButtonElement>('#tables-refresh')!;
   const status = document.getElementById('tables-status')!;
   const summary = document.getElementById('tables-summary')!;
   const tableCount = document.getElementById('tables-count')!;
+  const refreshed = initializeRefreshedTime(screen.querySelector<HTMLTimeElement>('#tables-refreshed')!);
+  const queryTiming = document.getElementById('tables-query-timing')!;
   const duration = document.getElementById('tables-duration')!;
   const results = document.getElementById('tables-results')!;
   const list = document.getElementById('tables-list')!;
@@ -36,7 +40,7 @@ export function initializeTables(
 
   let active: Screen = 'connections';
   let requestId = 0;
-  let databaseRequest: { id: number; initialDatabase: string } | undefined;
+  let databaseRequest: { id: number; initialDatabase: string; refreshTables: boolean } | undefined;
   let tableRequest: number | undefined;
   let connected = false;
   let database: string | undefined;
@@ -67,6 +71,7 @@ export function initializeTables(
     screen.hidden = next === 'connections';
     screen.dataset.screen = next;
     catalog.hidden = next !== 'catalog';
+    refreshed.setVisible(next === 'catalog');
     records.setVisible(next === 'records');
 
     if (next !== 'catalog') {
@@ -88,11 +93,9 @@ export function initializeTables(
   function start(initialDatabase: string, favoriteDatabases: string[]): void {
     connected = true;
     database = undefined;
-    tables = undefined;
-    list.replaceChildren();
+    clearTableList();
+    refreshed.clear();
     summary.hidden = true;
-    results.hidden = true;
-    search.value = '';
     search.disabled = true;
     search.readOnly = true;
     databasePicker.setDatabases([], favoriteDatabases);
@@ -103,41 +106,66 @@ export function initializeTables(
     loadDatabases(initialDatabase);
   }
 
-  function loadDatabases(initialDatabase: string): void {
+  function loadDatabases(initialDatabase: string, refreshTables = false): void {
     if (!database) updateStatus(status, 'Loading databases…');
-    databaseRequest = { id: ++requestId, initialDatabase };
+    databaseRequest = { id: ++requestId, initialDatabase, refreshTables };
+    updateCatalogControls();
     send({ type: 'list-databases', requestId: databaseRequest.id });
+  }
+
+  function updateCatalogControls(): void {
+    refresh.disabled = !connected || databaseRequest !== undefined || tableRequest !== undefined;
+    // Pendant le rechargement, les anciennes tables restent affichées jusqu’à la réponse.
+    results.inert = databaseRequest?.refreshTables === true;
+    forward.disabled = results.inert;
+  }
+
+  function reload(): void {
+    if (refresh.disabled) return;
+
+    loadDatabases('', true);
   }
 
   function reset(): void {
     connected = false;
     database = undefined;
-    tables = undefined;
     databaseRequest = undefined;
-    tableRequest = undefined;
-    list.replaceChildren();
+    clearTableList();
+    updateCatalogControls();
+    refreshed.clear();
     records.setConnectionTitle('');
-    records.clear();
     actions.reset();
     creation.reset();
     navigate('connections');
   }
 
   function loadTables(nextDatabase: string, searchTerm = ''): void {
-    actions.closeMenu();
     database = nextDatabase;
     creation.setDatabase(database);
+    clearTableList(searchTerm);
+    search.readOnly = false;
+    updateStatus(status, 'Loading tables…');
+    tableRequest = ++requestId;
+    updateCatalogControls();
+    send({ type: 'list-tables', requestId: tableRequest, database });
+  }
+
+  function clearTableList(searchTerm = ''): void {
+    actions.closeMenu();
+    tableRequest = undefined;
     tables = undefined;
-    summary.hidden = true;
+    tableCount.hidden = true;
+    queryTiming.hidden = true;
     results.hidden = true;
     search.value = searchTerm;
-    search.readOnly = false;
     list.replaceChildren();
     records.clear();
     forward.hidden = true;
-    updateStatus(status, 'Loading tables…');
-    tableRequest = ++requestId;
-    send({ type: 'list-tables', requestId: tableRequest, database });
+  }
+
+  function showRefreshedTime(timestamp: number): void {
+    refreshed.set(timestamp);
+    summary.hidden = false;
   }
 
   function receive(reply: TablesReply | DatabaseFavoriteSaved): void {
@@ -149,13 +177,29 @@ export function initializeTables(
     if (actions.receive(reply)) return;
 
     if (reply.requestId === databaseRequest?.id) {
-      const { initialDatabase } = databaseRequest;
+      const { initialDatabase, refreshTables } = databaseRequest;
       databaseRequest = undefined;
+      updateCatalogControls();
 
       if (reply.type === 'databases-loaded') {
         databasePicker.setDatabases(reply.databases);
         search.disabled = reply.databases.length === 0;
-        if (database) return;
+        if (database && reply.databases.includes(database)) {
+          if (refreshTables) {
+            loadTables(database, search.value);
+            if (active === 'catalog') focusCatalog();
+          }
+          return;
+        }
+
+        if (database) {
+          database = undefined;
+          databasePicker.setSelection('');
+          creation.setDatabase(undefined);
+          clearTableList();
+          search.readOnly = true;
+          updateCatalogControls();
+        }
 
         const preferred = reply.databases.includes(initialDatabase) ? initialDatabase
           : reply.databases.length === 1 ? reply.databases[0] : undefined;
@@ -163,6 +207,7 @@ export function initializeTables(
           databasePicker.setSelection(preferred);
           loadTables(preferred);
         } else {
+          showRefreshedTime(reply.refreshedAt);
           updateStatus(status, reply.databases.length ? 'Select a database to view its tables.' : 'No databases available.');
         }
         if (active === 'catalog') focusCatalog();
@@ -172,11 +217,16 @@ export function initializeTables(
       return;
     }
     if (reply.requestId === tableRequest) {
+      tableRequest = undefined;
+      updateCatalogControls();
+
       if (reply.type === 'tables-loaded') {
         tables = reply.tables;
         tableCount.textContent = `Total ${NUMBER_FORMAT.format(tables.length)}`;
+        tableCount.hidden = false;
         duration.textContent = formatQueryDuration(reply.queryDurationMs);
-        summary.hidden = false;
+        queryTiming.hidden = false;
+        showRefreshedTime(reply.refreshedAt);
         renderTableList();
       } else if (reply.type === 'tables-error') {
         updateStatus(status, reply.text, true);
@@ -262,6 +312,7 @@ export function initializeTables(
   }
 
   connections.addEventListener('click', () => navigate('connections'));
+  refresh.addEventListener('click', reload);
   forward.addEventListener('click', () => {
     if (records.hasTable()) navigate('records');
   });
@@ -286,6 +337,19 @@ export function initializeTables(
   document.addEventListener('keydown', event => {
     if (!connected || document.querySelector('dialog:modal') || event.isComposing) return;
 
+    if (event.key === 'F4' && active !== 'connections') {
+      if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+
+      // F4 sert aussi à parcourir les résultats de recherche de VS Code.
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat) return;
+
+      if (active === 'catalog') reload();
+      else records.reload();
+      return;
+    }
+
     if (event.key === 'Escape') {
       const closed = active === 'catalog' ? actions.closeMenu() : active === 'records' && records.closeOpenMenu();
       if (closed) {
@@ -302,7 +366,7 @@ export function initializeTables(
       if (active === 'records') navigate('catalog');
       else if (active === 'catalog') navigate('connections');
     } else if (active === 'connections') navigate('catalog');
-    else if (active === 'catalog' && records.hasTable()) navigate('records');
+    else if (active === 'catalog' && !forward.disabled && records.hasTable()) navigate('records');
   });
   search.addEventListener('input', renderTableList);
   search.addEventListener('keydown', event => {
