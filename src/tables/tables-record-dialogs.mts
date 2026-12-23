@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 
-import type { EditRecordRequest, InsertColumn, RecordMutation, TablePreview } from './tables-interfaces.js';
+import type { EditRecordRequest, InsertColumn, RecordMutation, RecordQueryOperation, TablePreview } from './tables-interfaces.js';
 import { initializeContextMenu } from './tables-context-menu.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 
@@ -14,6 +14,7 @@ export function initializeRecordDialogs(
   copy: (text: string) => void,
   submit: (mutation: RecordMutation) => boolean,
   getTarget: () => string,
+  runConfirmedQuery: (sql: string) => void,
 ) {
   const grid = document.getElementById('tables-preview-grid')!;
   const menu = document.getElementById('record-menu')!;
@@ -44,6 +45,12 @@ export function initializeRecordDialogs(
   const deleteStatus = document.getElementById('record-delete-status')!;
   const deleteConfirm = document.querySelector<HTMLButtonElement>('#record-delete-confirm')!;
   const deleteCancel = document.querySelector<HTMLButtonElement>('#record-delete-cancel')!;
+  const queryDialog = document.querySelector<HTMLDialogElement>('#record-query-dialog')!;
+  const queryForm = document.querySelector<HTMLFormElement>('#record-query-confirmation')!;
+  const queryConfirm = document.querySelector<HTMLButtonElement>('#record-query-confirm')!;
+  const queryTarget = document.getElementById('record-query-target')!;
+  const queryWarning = document.getElementById('record-query-warning')!;
+  const queryText = document.getElementById('record-query-text')!;
   let readOnly = false;
   let menuSelection: {
     result: TablePreview;
@@ -55,6 +62,7 @@ export function initializeRecordDialogs(
   let editedRow: number | undefined;
   let readChanges: (() => FieldValue | undefined)[] = [];
   let rowsToDelete: number[] = [];
+  let queryToConfirm = '';
 
   function closeMenu(): void {
     const returnFocus = menu.contains(document.activeElement) ? menuSelection?.returnFocus : undefined;
@@ -147,6 +155,19 @@ export function initializeRecordDialogs(
     deleteCancel.disabled = deleting;
   }
 
+  function openQueryConfirmation(sql: string, operation: RecordQueryOperation, context: string): void {
+    if (readOnly) return;
+
+    closeMenu();
+    queryToConfirm = sql;
+    queryTarget.textContent = context;
+    queryWarning.textContent = operation === 'DELETE'
+      ? 'This DELETE may permanently remove every row from its target.'
+      : 'This UPDATE may change every row in its target.';
+    queryText.textContent = sql;
+    queryDialog.showModal();
+  }
+
   document.addEventListener('pointerdown', event => {
     if (menuSelection && !menu.contains(event.target as Node)) closeMenu();
   });
@@ -228,12 +249,22 @@ export function initializeRecordDialogs(
     setDeleting(true);
     updateStatus(deleteStatus, 'Deleting…');
   });
+  document.getElementById('record-query-cancel')!.addEventListener('click', () => queryDialog.close());
+  bindSubmitShortcut(queryForm, queryConfirm);
+  queryForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!queryDialog.open || readOnly) return;
+
+    queryDialog.close();
+    runConfirmedQuery(queryToConfirm);
+  });
 
   return {
     viewJson,
     openMenu,
     openEditor,
     openDelete,
+    openQueryConfirmation,
     closeMenu,
     setReadOnly(value: boolean) {
       if (value === readOnly) return;
@@ -242,10 +273,11 @@ export function initializeRecordDialogs(
       closeMenu();
       if (readOnly && !cancel.disabled) editor.close();
       if (readOnly && !deleteCancel.disabled) deleteDialog.close();
+      if (readOnly) queryDialog.close();
       saveButton.disabled = readOnly || cancel.disabled;
       deleteConfirm.disabled = readOnly || deleteCancel.disabled;
     },
-    modalOpen: () => jsonDialog.open || editor.open || deleteDialog.open,
+    modalOpen: () => jsonDialog.open || editor.open || deleteDialog.open || queryDialog.open,
     closeOpenMenu() {
       if (!menuSelection) return false;
       closeMenu();
@@ -258,6 +290,9 @@ export function initializeRecordDialogs(
     deleted() {
       setDeleting(false);
       deleteDialog.close();
+      queryDialog.close();
+      queryToConfirm = '';
+      queryText.textContent = '';
     },
     mutationError(type: RecordMutation['type'], text: string) {
       if (type === 'delete-records') {

@@ -26,7 +26,7 @@ import type {
 } from "./tables-interfaces";
 import { listColumns, loadTableMetadata, qualifyTable } from "./tables-metadata-service";
 import { countRecords, loadDefaultRecordsPage, queryRecordsPage } from "./tables-pagination";
-import { getCreateTarget, hasSingleTableSource } from "./tables-query-source";
+import { getCreateTarget, getRecordMutation, hasSingleTableSource } from "./tables-query-source";
 import { RECORDS_PAGE_SIZE as PAGE_SIZE } from "./tables-validation";
 
 const BINARY_TYPES = new Set([
@@ -144,6 +144,19 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
           return { type: "table-deleted", requestId };
         }
         case "preview-table": {
+          const mutation = request.mutation && getRecordMutation(request.sql);
+          if (mutation) {
+            if (isReadOnly()) throw new Error("This environment is read-only.");
+            if (!mutation.hasWhere && request.mutation !== "confirmed") {
+              return { type: "record-query-confirmation-required", requestId, operation: mutation.operation };
+            }
+
+            await connection.query(`USE ${escapeId(request.database, true)}`);
+            const [result] = await connection.execute<ResultSetHeader>(request.sql);
+            recordPage = undefined;
+            return { type: "record-query-executed", requestId, affectedRows: result.affectedRows };
+          }
+
           const { reply, page } = isReadOnly()
             ? await loadReadOnlyPreview(connection, request)
             : await loadPreview(connection, request);

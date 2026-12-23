@@ -1,3 +1,5 @@
+import type { RecordQueryOperation } from "./tables-interfaces";
+
 const SQL_TOKENS = /\/\*[\s\S]*?\*\/|--(?=[\x00-\x20\x7f])[^\r\n]*|#[^\r\n]*|`(?:``|[^`])*`|'(?:''|\\[\s\S]|[^'\\])*'|"(?:""|\\[\s\S]|[^"\\])*"|[\w$\u0080-\uFFFF]+|[^\s]/g;
 const TABLE_SOURCE_END = new Set(["WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "FOR", "LOCK"]);
 const MULTI_SOURCE_OPERATORS = new Set(["JOIN", "STRAIGHT_JOIN", "UNION", "INTERSECT", "EXCEPT"]);
@@ -14,6 +16,39 @@ export function getCreateTarget(sql: string): string | undefined {
     if (token.toUpperCase() !== "CREATE") return;
     create = true;
   }
+}
+
+/**
+ * Check the outer UPDATE or DELETE, including statements that start with a CTE.
+ * A WHERE in a subquery, string, comment or qualified column name does not filter the mutation.
+ */
+export function getRecordMutation(sql: string): { operation: RecordQueryOperation; hasWhere: boolean } | undefined {
+  let operation: RecordQueryOperation | undefined;
+  let first = true;
+  let depth = 0;
+  let previous = "";
+
+  for (const [token] of sql.matchAll(SQL_TOKENS)) {
+    if (token.startsWith("/*") || token.startsWith("--") || token.startsWith("#")) continue;
+
+    if (token === "(") depth++;
+    else if (token === ")") depth--;
+    if (depth !== 0) continue;
+    if (token === ";") break;
+
+    const word = token.toUpperCase();
+    if (operation) {
+      if (word === "WHERE" && previous !== ".") return { operation, hasWhere: true };
+    } else if (word === "UPDATE" || word === "DELETE") {
+      operation = word;
+    } else if (first ? word !== "WITH" : word === "SELECT") {
+      return;
+    }
+    first = false;
+    previous = token;
+  }
+
+  if (operation) return { operation, hasWhere: false };
 }
 
 /**

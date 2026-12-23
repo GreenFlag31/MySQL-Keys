@@ -70,6 +70,10 @@ export const tablesRequestSchemas = {
     table: identifier,
     page,
     sql: query,
+    /**
+     * Only explicit runs from the SQL input may execute mutations. Refresh and pagination omit this field.
+     */
+    mutation: z.enum(['check', 'confirmed']).optional(),
   }),
   'edit-record': z.strictObject({
     type: z.literal('edit-record'),

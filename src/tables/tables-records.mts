@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 
 import { initializeRefreshedTime } from '../results/results-refreshed-time.mjs';
-import type { PreviewRequest, RecordMutation, TablePreview, TablesReply, TablesRequest, TableSummary } from './tables-interfaces.js';
+import type { PreviewRequest, RecordLoadOptions, RecordMutation, TablePreview, TablesReply, TablesRequest, TableSummary } from './tables-interfaces.js';
 import { updateStatus } from './tables-feedback.mjs';
 import { formatQueryDuration } from './tables-format.mjs';
 import { initializeRecordDialogs } from './tables-record-dialogs.mjs';
@@ -11,7 +11,7 @@ import { submitOnCtrlEnter } from './tables-form.mjs';
 const NUMBER_FORMAT = new Intl.NumberFormat();
 
 type PendingRequest =
-  | { id: number; type: 'preview-table'; sql: string; afterDelete: boolean }
+  | ({ id: number; type: 'preview-table'; sql: string } & RecordLoadOptions)
   | { id: number; type: RecordMutation['type'] };
 
 export function initializeRecords(send: (request: TablesRequest) => void, nextRequestId: () => number, copy: (text: string) => void) {
@@ -20,6 +20,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
   const databaseName = document.getElementById('tables-preview-database')!;
   const form = document.querySelector<HTMLFormElement>('#records-query')!;
   const queryField = document.getElementById('records-sql')!;
+  const queryError = document.getElementById('records-query-error')!;
   const fallbackQuery = queryField.querySelector('textarea')!;
   const run = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const reset = document.querySelector<HTMLButtonElement>('#records-reset-sql')!;
@@ -68,6 +69,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
       return true;
     },
     () => [connectionTitle, target?.table].filter(Boolean).join(' / '),
+    sql => load(0, sql, { mutation: 'confirmed' }),
   );
 
   function clear(): void {
@@ -82,6 +84,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     columns.replaceChildren();
     grid.hidden = true;
     summary.hidden = true;
+    updateStatus(queryError, '');
     updateStatus(status, '');
     updateStatus(rowRestriction, '');
     dialogs.reset();
@@ -138,15 +141,16 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     load(0, activeSql);
   }
 
-  function load(page: PreviewRequest['page'], sql: string, afterDelete = false): void {
+  function load(page: PreviewRequest['page'], sql: string, options: RecordLoadOptions = {}): void {
     if (!target || pending) return;
 
     dialogs.closeMenu();
-    pending = { id: nextRequestId(), type: 'preview-table', sql, afterDelete };
+    pending = { id: nextRequestId(), type: 'preview-table', sql, ...options };
+    if (options.mutation) updateStatus(queryError, '');
     updateControls();
     if (!result) updateStatus(status, 'Loading records…');
     send({
-      type: 'preview-table', requestId: pending.id, ...target, page, sql,
+      type: 'preview-table', requestId: pending.id, ...target, page, sql, mutation: options.mutation,
     });
   }
 
@@ -159,7 +163,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     const loading = pending?.type === 'preview-table';
     run.disabled = busy;
     run.toggleAttribute('data-loading', loading);
-    run.title = loading ? 'Loading records…' : 'Run SELECT (Ctrl+Enter)';
+    run.title = loading ? 'Running query…' : 'Run query (Ctrl+Enter)';
     if (editor) editor.setReadOnly(busy);
     else fallbackQuery.readOnly = busy;
     reset.disabled = busy;
@@ -212,6 +216,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
           updateQuerySchema();
         }
         render(reply);
+        updateStatus(status, request.notice ?? '');
         updateControls();
         if (request.afterDelete && reply.page > 0 && !reply.rows.length) load('last', activeSql);
         break;
@@ -225,12 +230,35 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
         needsRefresh = true;
         dialogs.deleted();
         for (const checkbox of rowCheckboxes) checkbox.checked = false;
-        load(result?.page ?? 0, activeSql, true);
+        load(result?.page ?? 0, activeSql, { afterDelete: true });
         break;
+      case 'record-query-confirmation-required':
+        if (request.type !== 'preview-table' || !target) return;
+
+        updateControls();
+        updateStatus(status, '');
+        if (!screen.hidden) {
+          dialogs.openQueryConfirmation(request.sql, reply.operation, connectionTitle || target.database);
+        }
+        break;
+      case 'record-query-executed': {
+        needsRefresh = true;
+        const notice = `${NUMBER_FORMAT.format(reply.affectedRows)} ${reply.affectedRows === 1 ? 'row' : 'rows'} affected.`;
+        load(0, activeSql, { notice });
+        break;
+      }
       case 'tables-error':
         updateControls();
-        if (request.type === 'preview-table') updateStatus(status, reply.text, true);
-        else dialogs.mutationError(request.type, reply.text);
+        if (request.type !== 'preview-table') {
+          dialogs.mutationError(request.type, reply.text);
+          break;
+        }
+        if (request.mutation) {
+          updateStatus(status, '');
+          updateStatus(queryError, reply.text, true);
+          break;
+        }
+        updateStatus(status, request.notice ? `${request.notice} Could not refresh records. ${reply.text}` : reply.text, true);
         break;
     }
   }
@@ -300,7 +328,6 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     duration.textContent = formatQueryDuration(reply.queryDurationMs);
 
     summary.hidden = false;
-    updateStatus(status, '');
     updateStatus(rowRestriction, reply.rowWriteRestriction);
   }
 
@@ -321,7 +348,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     event.preventDefault();
     const sql = (editor?.value ?? fallbackQuery.value).trim();
     const isDefault = sql === defaultSql || sql === defaultSql.slice(0, -1);
-    load(0, isDefault ? '' : sql);
+    load(0, isDefault ? '' : sql, { mutation: 'check' });
   });
   screen.addEventListener('keydown', event => {
     if (!dialogs.modalOpen()) submitOnCtrlEnter(event, form, run);
@@ -359,6 +386,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     }
   });
   reset.addEventListener('click', () => {
+    updateStatus(queryError, '');
     if (editor) editor.setValue(defaultSql);
     else setFallbackQuery(defaultSql);
     load(0, '');

@@ -14,6 +14,13 @@ export type EditRecordRequest = output<RequestSchemas['edit-record']>;
 export type InsertRecordRequest = output<RequestSchemas['insert-record']>;
 export type DeleteRecordsRequest = output<RequestSchemas['delete-records']>;
 export type SetDatabaseFavoriteRequest = output<typeof setDatabaseFavoriteSchema>;
+export type RecordQueryOperation = 'UPDATE' | 'DELETE';
+
+export interface RecordLoadOptions {
+  afterDelete?: boolean;
+  mutation?: PreviewRequest['mutation'];
+  notice?: string;
+}
 
 export interface DatabaseFavoriteSaved {
   type: 'database-favorite-saved';
@@ -36,6 +43,8 @@ export type TablesReply =
   | { type: 'table-deleted'; requestId: number }
   | { type: 'record-saved'; requestId: number }
   | { type: 'records-deleted'; requestId: number }
+  | { type: 'record-query-confirmation-required'; requestId: number; operation: RecordQueryOperation }
+  | { type: 'record-query-executed'; requestId: number; affectedRows: number }
   | { type: 'tables-error'; requestId: number; text: string };
 
 export interface TableSummary {

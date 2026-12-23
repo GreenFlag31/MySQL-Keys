@@ -158,4 +158,46 @@ describe('Table Records screen', () => {
     assert.match(rejected.text, /read-only/);
     assert.equal(statements.length, statementCount);
   });
+
+  it('should request confirmation before executing a SQL mutation without an outer WHERE', async () => {
+    const queries = [
+      { operation: 'UPDATE', sql: "UPDATE orders SET note = 'WHERE id = 1' LIMIT 1;" },
+      { operation: 'DELETE', sql: '/* WHERE id = 1 */ DELETE FROM orders ORDER BY id LIMIT 1;' },
+      { operation: 'UPDATE', sql: 'WITH prices AS (SELECT amount FROM orders WHERE id = 1) UPDATE invoices SET amount = (SELECT amount FROM prices);' },
+      { operation: 'UPDATE', sql: 'UPDATE orders SET orders.where = 1;' },
+    ];
+
+    for (const { operation, sql } of queries) {
+      const { send, statements } = openTablesSession([[{ affectedRows: 1 }]]);
+      const request = { ...preview, sql, mutation: 'check' };
+
+      assert.deepEqual(await send(request), { type: 'record-query-confirmation-required', requestId: 1, operation });
+      assert.deepEqual(statements, []);
+
+      const reply = await send({ ...request, requestId: 2, mutation: 'confirmed' });
+
+      assert.deepEqual(reply, { type: 'record-query-executed', requestId: 2, affectedRows: 1 });
+      assert.deepEqual(statements.map(statement => statement.sql), ['USE `sales.eu`', sql]);
+    }
+  });
+
+  it('should execute a SQL mutation with an outer WHERE on the first run', async () => {
+    const { send, statements } = openTablesSession([[{ affectedRows: 2 }]]);
+    const sql = 'delete from orders where 1 = 1';
+
+    const reply = await send({ ...preview, sql, mutation: 'check' });
+
+    assert.deepEqual(reply, { type: 'record-query-executed', requestId: 1, affectedRows: 2 });
+    assert.deepEqual(statements.map(statement => statement.sql), ['USE `sales.eu`', sql]);
+  });
+
+  it('should reject a confirmed SQL mutation in a read-only environment', async () => {
+    const { send, statements } = openTablesSession([], { isReadOnly: () => true });
+
+    const reply = await send({ ...preview, sql: 'DELETE FROM orders', mutation: 'confirmed' });
+
+    assert.equal(reply.type, 'tables-error');
+    assert.match(reply.text, /read-only/);
+    assert.deepEqual(statements, []);
+  });
 });

@@ -26,12 +26,13 @@ export function recordsView(): string {
       <textarea class="textarea" rows="1" wrap="off" spellcheck="false" autocomplete="off" maxlength="${MAX_QUERY_LENGTH}"
         placeholder="SELECT …"></textarea>
     </div>
-    <button type="submit" class="btn" data-size="sm" title="Run SELECT (Ctrl+Enter)"><span class="sql-run-icon"></span>Run</button>
+    <button type="submit" class="btn" data-size="sm" title="Run query (Ctrl+Enter)"><span class="sql-run-icon"></span>Run</button>
     <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-reset-sql">Reset</button>
     <button type="button" class="btn" data-variant="outline" data-size="sm" id="records-refresh" disabled>
       ⟳ Refresh ${shortcutKeys('F4')}
     </button>
   </form>
+  <p id="records-query-error" class="feedback" hidden></p>
   <div class="shortcut-hints records-query-hints">
     ${shortcut('Run query', 'Ctrl', 'Enter')}
     ${shortcut('SQL suggestions', 'Ctrl', 'Space')}
@@ -120,6 +121,21 @@ export function recordsView(): string {
         <p id="record-delete-status" class="feedback" hidden></p>
         <button type="button" class="btn" data-variant="outline" id="record-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
         <button type="submit" class="btn" data-variant="destructive" id="record-delete-confirm">${uiIcon('delete')} Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="record-query-dialog" class="dialog record-dialog">
+    <form id="record-query-confirmation">
+      ${dialogHeading('code', `<h2>Run query without WHERE?</h2>
+        <p id="record-query-target"></p>`, { environment: true })}
+      <section class="scrollbar scrollbar-thin">
+        <p id="record-query-warning"></p>
+        <pre id="record-query-text"></pre>
+      </section>
+      <footer>
+        <button type="button" class="btn" data-variant="outline" id="record-query-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
+        <button type="submit" class="btn" data-variant="destructive" id="record-query-confirm">Run query ${shortcutKeys('Ctrl', 'Enter')}</button>
       </footer>
     </form>
   </dialog>
