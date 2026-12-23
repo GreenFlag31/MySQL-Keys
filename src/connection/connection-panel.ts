@@ -9,6 +9,7 @@ import {
 } from "vscode";
 import type { Environment } from "../environments/environment-interfaces";
 import { createEnvironmentSettings } from "../environments/environment-settings";
+import { openErDiagramPanel } from "../er-diagram/er-diagram-panel";
 import { createConnectionImport } from "../import/connection-import-service";
 import { createDatabaseFavorites } from "../tables/tables-database-favorites";
 import type { SetDatabaseFavoriteRequest, TablesRequest } from "../tables/tables-interfaces";
@@ -79,6 +80,7 @@ export function openConnectionPanel(
 
   const { webview } = panel;
   let session: ActiveConnection | "connecting" | undefined;
+  let diagram: ReturnType<typeof openErDiagramPanel> | undefined;
   let panelDisposed = false;
   const environments = createEnvironmentSettings(globalState);
   const databaseFavorites = createDatabaseFavorites(globalState);
@@ -296,7 +298,11 @@ export function openConnectionPanel(
     try {
       await databaseFavorites.save(active.id, database, favorite);
       // si déco et reco, plus la même vue (plus la même session)
-      if (session === active) postReply({ type: "database-favorite-saved", database, favorite });
+      if (session === active) {
+        const reply = { type: "database-favorite-saved", database, favorite } as const;
+        postReply(reply);
+        diagram?.postFavorite(reply);
+      }
     } catch {
       void window.showErrorMessage("Could not save this database favorite.");
     }
@@ -315,11 +321,27 @@ export function openConnectionPanel(
     postReply(await active.tables(request));
   }
 
+  function showErDiagram(database = ""): void {
+    const active = session;
+    if (typeof active !== "object") return;
+    if (diagram) return diagram.reveal(database);
+
+    diagram = openErDiagramPanel(extensionUri, {
+      title: [active.label, environments.get(active.environment).name].join(" · "),
+      database,
+      tables: active.tables,
+      loadFavorites: () => databaseFavorites.load(active.id),
+      saveFavorite: saveDatabaseFavorite,
+    });
+    diagram.panel.onDidDispose(() => { diagram = undefined; });
+  }
+
   function closeConnection(): void {
     const active = session;
     session = undefined;
     if (typeof active !== "object") return;
 
+    diagram?.panel.dispose();
     active.close();
     if (!panelDisposed) panel.title = DEFAULT_PANEL_TITLE;
   }
@@ -374,6 +396,8 @@ export function openConnectionPanel(
     switch (request.data.type) {
       case "open-new-tab":
         return commands.executeCommand("mysqlConnection.newTab");
+      case "open-er-diagram":
+        return showErDiagram(request.data.database);
       case "choose-private-key":
         return choosePrivateKey(request.data.form);
       case "load-connection-settings":
@@ -404,6 +428,7 @@ export function openConnectionPanel(
         return saveDatabaseFavorite(request.data);
       case "list-databases":
       case "list-tables":
+      case "load-er-diagram":
       case "create-database":
       case "create-table":
       case "table-metadata":

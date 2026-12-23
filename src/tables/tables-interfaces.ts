@@ -1,5 +1,6 @@
 import type { RowDataPacket } from 'mysql2/promise';
 import type { output } from 'zod';
+import type { ErTable } from '../er-diagram/er-diagram-interfaces';
 import type { setDatabaseFavoriteSchema, tablesRequestSchemas } from './tables-validation';
 
 type RequestSchemas = typeof tablesRequestSchemas;
@@ -31,6 +32,7 @@ export type TablesReply =
   | { type: 'tables-loaded'; requestId: number; tables: TableSummary[]; refreshedAt: number; queryDurationMs: number }
   | { type: 'schema-created'; requestId: number }
   | { type: 'table-metadata-loaded'; requestId: number; metadata: TableMetadata }
+  | { type: 'er-diagram-loaded'; requestId: number; tables: ErTable[]; refreshedAt: number }
   | { type: 'table-deleted'; requestId: number }
   | { type: 'record-saved'; requestId: number }
   | { type: 'records-deleted'; requestId: number }
@@ -141,6 +143,7 @@ export interface IndexRow extends RowDataPacket {
 }
 
 export interface ForeignKeyRow extends RowDataPacket {
+  tableName: string;
   name: string;
   columnName: string;
   referencedDatabase: string;

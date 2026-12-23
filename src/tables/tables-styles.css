@@ -67,7 +67,7 @@ body:has(.tables-screen:not([hidden])) {
 }
 
 .tables-search:has(input:disabled) .tables-search-hints,
-.tables-database-picker:has(#tables-database:disabled) .tables-database-hints {
+.tables-database-picker:has(input:disabled) .tables-database-hints {
   display: none;
 }
 
@@ -106,7 +106,7 @@ body:has(.tables-screen:not([hidden])) {
   inline-size: 100%;
 }
 
-#tables-database {
+.tables-database-picker input[type="search"] {
   /* Basecoat réserve la place d’une flèche absente ici. On reprend le retrait du filtre des tables. */
   padding-inline-end: calc(var(--spacing) * 2.5);
 }

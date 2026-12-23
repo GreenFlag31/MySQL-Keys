@@ -2,6 +2,7 @@
 
 import { renderEnvironmentBadge } from '../environments/environment-badge.mjs';
 import type { Environment } from '../environments/environment-interfaces.js';
+import type { OpenErDiagramRequest } from '../er-diagram/er-diagram-interfaces.js';
 import { initializeRefreshedTime } from '../results/results-refreshed-time.mjs';
 import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest, TableSummary, TablesReply, TablesRequest } from './tables-interfaces.js';
 import { initializeCatalogActions } from './tables-catalog-actions.mjs';
@@ -18,7 +19,7 @@ const SIZE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
 type Screen = 'connections' | 'catalog' | 'records';
 
 export function initializeTables(
-  send: (request: TablesRequest | SetDatabaseFavoriteRequest) => void,
+  send: (request: TablesRequest | SetDatabaseFavoriteRequest | OpenErDiagramRequest) => void,
   setConnectionsVisible: (visible: boolean) => void,
   copy: (text: string) => void,
 ) {
@@ -27,6 +28,7 @@ export function initializeTables(
   const search = screen.querySelector<HTMLInputElement>('#tables-search')!;
   const connections = screen.querySelector<HTMLButtonElement>('#tables-connections')!;
   const forward = screen.querySelector<HTMLButtonElement>('#tables-forward')!;
+  const diagram = screen.querySelector<HTMLButtonElement>('#tables-er-diagram')!;
   const refresh = screen.querySelector<HTMLButtonElement>('#tables-refresh')!;
   const status = document.getElementById('tables-status')!;
   const summary = document.getElementById('tables-summary')!;
@@ -47,6 +49,7 @@ export function initializeTables(
   let tables: TableSummary[] | undefined;
 
   const databasePicker = initializeDatabasePicker(
+    document.getElementById('tables-database-picker')!,
     selected => {
       if (selected !== database) loadTables(selected);
       if (active === 'catalog') search.focus();
@@ -115,6 +118,7 @@ export function initializeTables(
 
   function updateCatalogControls(): void {
     refresh.disabled = !connected || databaseRequest !== undefined || tableRequest !== undefined;
+    diagram.disabled = !connected;
     // Pendant le rechargement, les anciennes tables restent affichées jusqu’à la réponse.
     results.inert = databaseRequest?.refreshTables === true;
     forward.disabled = results.inert;
@@ -312,6 +316,7 @@ export function initializeTables(
   }
 
   connections.addEventListener('click', () => navigate('connections'));
+  diagram.addEventListener('click', () => send({ type: 'open-er-diagram', database }));
   refresh.addEventListener('click', reload);
   forward.addEventListener('click', () => {
     if (records.hasTable()) navigate('records');

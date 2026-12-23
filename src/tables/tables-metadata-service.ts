@@ -71,18 +71,29 @@ async function listIndexes(connection: Connection, tableName: string): Promise<T
 }
 
 async function listForeignKeys(connection: Connection, database: string, table: string): Promise<TableForeignKey[]> {
+  return groupForeignKeys(await listForeignKeyRows(connection, database, table));
+}
+
+export async function listForeignKeyRows(
+  connection: Connection,
+  database: string,
+  table?: string,
+): Promise<ForeignKeyRow[]> {
   const [rows] = await connection.execute<ForeignKeyRow[]>(
     `
-    SELECT CONSTRAINT_NAME AS name, COLUMN_NAME AS columnName,
+    SELECT TABLE_NAME AS tableName, CONSTRAINT_NAME AS name, COLUMN_NAME AS columnName,
            REFERENCED_TABLE_SCHEMA AS referencedDatabase, REFERENCED_TABLE_NAME AS referencedTable,
            REFERENCED_COLUMN_NAME AS referencedColumn
     FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-    WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL
-    ORDER BY CONSTRAINT_NAME, ORDINAL_POSITION
+    WHERE TABLE_SCHEMA = ? AND REFERENCED_TABLE_NAME IS NOT NULL${table === undefined ? '' : ' AND TABLE_NAME = ?'}
+    ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
     `,
-    [database, table],
+    table === undefined ? [database] : [database, table],
   );
+  return rows;
+}
 
+export function groupForeignKeys(rows: ForeignKeyRow[]): TableForeignKey[] {
   // Les colonnes d'une clé composite sont groupées dans l'ordre de la contrainte.
   const keys = new Map<string, TableForeignKey>();
   for (const { name, columnName, referencedDatabase, referencedTable, referencedColumn } of rows) {

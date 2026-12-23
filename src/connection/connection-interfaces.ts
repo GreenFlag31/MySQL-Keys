@@ -2,6 +2,7 @@ import type { Connection } from 'mysql2/promise';
 import type { ClientChannel } from 'ssh2';
 import type { input, output } from 'zod';
 import type { Environment, EnvironmentId } from '../environments/environment-interfaces';
+import type { OpenErDiagramRequest } from '../er-diagram/er-diagram-interfaces';
 import type { ConnectionImportReply, ConnectionImportRequest } from '../import/connection-import-interfaces';
 import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest, TablesReply, TablesRequest } from '../tables/tables-interfaces';
 import type { CONNECTION_ERROR_MESSAGES } from './connection-errors';
@@ -34,6 +35,7 @@ export type ConnectionRequest =
   | input<typeof saveEnvironmentSchema>
   | input<typeof updateConnectionSchema>
   | ConnectionImportRequest
+  | OpenErDiagramRequest
   | SetDatabaseFavoriteRequest
   | TablesRequest;
 export type StoredConnection = output<typeof storedConnectionSchema>;

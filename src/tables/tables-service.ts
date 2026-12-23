@@ -6,6 +6,7 @@ import type {
   ResultSetHeader,
   RowDataPacket,
 } from "mysql2/promise";
+import { loadErTables } from "../er-diagram/er-diagram-service";
 import type {
   ColumnRow,
   DatabaseRow,
@@ -93,6 +94,13 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
             type: "tables-loaded",
             requestId,
             ...(await listTables(connection, request.database)),
+            refreshedAt: Date.now(),
+          };
+        case "load-er-diagram":
+          return {
+            type: "er-diagram-loaded",
+            requestId,
+            tables: await loadErTables(connection, request.database),
             refreshedAt: Date.now(),
           };
         case "create-database": {

@@ -1,7 +1,9 @@
 import { dialogHeading } from '../dialog-view';
 import { environmentBanner } from '../environments/environment-view';
+import { uiIcon } from '../icons-view';
 import { shortcut, shortcutKeys } from '../shortcuts-view';
 import { catalogActionsView } from './tables-catalog-actions-view';
+import { databasePickerView } from './tables-database-picker-view';
 import { recordsView } from './tables-records-view';
 import { MAX_QUERY_LENGTH } from './tables-validation';
 
@@ -18,25 +20,11 @@ export function tablesView(): string {
       <div class="tables-create-actions">
         <button type="button" class="btn" data-variant="outline" data-size="sm" id="tables-create-database" disabled>＋ Create database</button>
         <button type="button" class="btn" data-variant="outline" data-size="sm" id="tables-create-table" title="Select a database first." disabled>＋ Create table</button>
+        <button type="button" class="btn" data-variant="outline" data-size="sm" id="tables-er-diagram" title="Open the ER diagram in a new tab" disabled>${uiIcon('diagram')} ER diagram</button>
       </div>
     </div>
 
-    <div class="tables-database-picker">
-      <div class="tables-database-heading">
-        <label class="label" for="tables-database">Database</label>
-        <div class="shortcut-hints tables-database-hints">
-          ${shortcut('Toggle favorite', 'Alt', 'Enter')}
-        </div>
-      </div>
-      <div id="tables-database-picker" class="combobox" data-auto-highlight="true">
-        <input id="tables-database" class="input" type="search" role="combobox" aria-controls="tables-database-options"
-          placeholder="Search databases…" autocomplete="off" spellcheck="false" disabled>
-        <input type="hidden">
-        <div data-popover aria-hidden="true">
-          <div id="tables-database-options" class="scrollbar scrollbar-thin" role="listbox" data-empty="No matching databases."></div>
-        </div>
-      </div>
-    </div>
+    ${databasePickerView('tables-database')}
 
     <div class="tables-search">
       <input id="tables-search" class="input" type="search" placeholder="Search tables…" spellcheck="false" disabled>

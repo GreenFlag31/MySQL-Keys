@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { openErDiagramSchema } from '../er-diagram/er-diagram-validation';
 import { importConnectionsSchema, previewConnectionImportSchema } from '../import/connection-import-validation';
 import { setDatabaseFavoriteSchema, tablesRequestSchemas } from '../tables/tables-validation';
 import {
@@ -22,6 +23,7 @@ const requestSchemas = {
   disconnect: disconnectSchema,
   'import-connections': importConnectionsSchema,
   'load-connection-settings': loadConnectionSettingsSchema,
+  'open-er-diagram': openErDiagramSchema,
   'open-new-tab': openNewTabSchema,
   'preview-connection-import': previewConnectionImportSchema,
   'save-and-connect': saveAndConnectSchema,

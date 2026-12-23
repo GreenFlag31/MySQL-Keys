@@ -32,6 +32,11 @@ export const tablesRequestSchemas = {
     requestId,
     database: identifier,
   }),
+  'load-er-diagram': z.strictObject({
+    type: z.literal('load-er-diagram'),
+    requestId,
+    database: identifier,
+  }),
   'create-database': z.strictObject({
     type: z.literal('create-database'),
     requestId,

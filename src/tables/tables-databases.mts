@@ -7,14 +7,14 @@ type BasecoatCombobox = HTMLElement & {
 };
 
 export function initializeDatabasePicker(
+  picker: BasecoatCombobox,
   select: (database: string) => void,
   saveFavorite: (database: string, favorite: boolean) => void,
 ) {
-  const picker = document.querySelector<BasecoatCombobox>('#tables-database-picker')!;
-  const search = picker.querySelector<HTMLInputElement>('#tables-database')!;
+  const search = picker.querySelector<HTMLInputElement>('input[type="search"]')!;
   const selection = picker.querySelector<HTMLInputElement>('input[type="hidden"]')!;
   const popover = picker.querySelector('[data-popover]')!;
-  const options = document.getElementById('tables-database-options')!;
+  const options = popover.querySelector('[role="listbox"]')!;
   let selected = '';
   let databases: string[] = [];
   let favorites = new Set<string>();
