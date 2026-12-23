@@ -1,5 +1,6 @@
 .github/**
 .vscode/**
+test/**
 AGENTS.md
 TODO.md
 mock.sql

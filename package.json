@@ -66,6 +66,7 @@
   },
   "scripts": {
     "compile": "tsc -p . && esbuild src/tables/tables-sql-editor.mts --bundle --format=esm --target=es2022 --minify --sourcemap --sources-content=false --outfile=out/tables/tables-sql-editor.mjs",
+    "test": "npm run compile && node --test \"test/**/*.test.mjs\"",
     "vscode:prepublish": "npm run compile",
     "publish": "npx --yes @vscode/vsce publish --oidc"
   },
