@@ -4,7 +4,9 @@ export const MAX_PREVIEW_PAGE = 100_000_000;
 export const MAX_QUERY_LENGTH = 100_000;
 export const RECORDS_PAGE_SIZE = 50;
 
-/** Replies echo this ID so the webview can match them to pending requests. */
+/**
+ * Send this ID back so the webview can match replies to requests.
+ */
 const requestId = z.number().int().positive();
 const identifier = z.string().min(1);
 const query = z.string().trim().max(MAX_QUERY_LENGTH);

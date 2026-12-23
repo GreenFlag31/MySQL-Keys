@@ -29,7 +29,9 @@ export function createConnectionSidebar(
     recordConnection(id: string): void {
       void rememberRecentConnection(globalState, id).then(refresh, refresh);
     },
-    /** Only the action that opens a saved connection accepts a profile ID. */
+    /**
+     * Only `connect-saved` takes a profile ID.
+     */
     resolveWebviewView(view: WebviewView): void {
       const { webview } = view;
       currentWebview = webview;

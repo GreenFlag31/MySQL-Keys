@@ -7,7 +7,9 @@ import { window, type SecretStorage } from "vscode";
 import { SshTunnelError } from "./connection-errors";
 import type { ConnectionCredentials, SshTunnel, SshTunnelCredentials, VerifySshHost } from "./connection-interfaces";
 
-/** Remembers SSH host fingerprints per host and port. A first connection or a key change requires confirmation. */
+/**
+ * Ask the user to confirm the SSH fingerprint on the first connection or when the key changes.
+ */
 export function createSshHostVerifier(secrets: SecretStorage): VerifySshHost {
   return async function verifySshHost(host, port, fingerprint) {
     const endpoint = createHash("sha256").update(JSON.stringify([host.toLowerCase(), port])).digest("hex");
@@ -35,7 +37,9 @@ export function createSshHostVerifier(secrets: SecretStorage): VerifySshHost {
   };
 }
 
-/** The SSH server resolves the MySQL destination. `127.0.0.1` refers to that server. */
+/**
+ * Resolve the MySQL host from the SSH server. `127.0.0.1` means the SSH server itself.
+ */
 export async function openSshTunnel(
   sshTunnel: SshTunnelCredentials,
   { host, port }: Pick<ConnectionCredentials, "host" | "port">,

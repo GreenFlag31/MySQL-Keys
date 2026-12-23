@@ -3,6 +3,7 @@
 - let, const, pas de var
 - Nom de variables, fonctions, etc. en anglais
 - Écrire les commentaires de code en anglais. Privilégier la JSDoc au-dessus des méthodes non triviales.
+- Écrire les blocs de commentaires sur au moins trois lignes, même pour une phrase. Utiliser des phrases courtes et directes.
 - Privilégier les early return et éviter l'imbrication.
 - Privilégier lorsque c'est possible des fonctions pures.
 - Faire des fonctions qui ont une plus-value, pas un simple `return "condition"`.

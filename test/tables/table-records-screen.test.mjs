@@ -11,7 +11,9 @@ const preview = {
   sql: '',
 };
 
-/** The grid shows `order` first, while the primary key starts with `tenant.id`. */
+/**
+ * The grid starts with `order`. The primary key starts with `tenant.id`.
+ */
 const columns = [
   { name: 'order', type: 'bigint unsigned', primaryPosition: 2 },
   { name: 'tenant.id', type: 'int', primaryPosition: 1 },

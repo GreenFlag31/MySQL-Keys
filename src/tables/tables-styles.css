@@ -106,7 +106,9 @@ body:has(.tables-screen:not([hidden])) {
   inline-size: 100%;
 }
 
-/* Match the table search padding. This picker has no chevron. */
+/*
+ * Match the table search padding. This picker has no chevron.
+ */
 .tables-database-picker input[type="search"] {
   padding-inline-end: calc(var(--spacing) * 2.5);
 }
@@ -340,7 +342,9 @@ body:has(.tables-screen:not([hidden])) {
   to { transform: rotate(1turn); }
 }
 
-/* Keep the table summary on its own line when feedback appears below it. */
+/*
+ * Keep the summary on its own line when a message appears below it.
+ */
 #tables-summary {
   min-block-size: 2rem;
 }

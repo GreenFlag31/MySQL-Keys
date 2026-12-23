@@ -4,8 +4,8 @@ import type { ColumnRow, PreviewRequest, RecordCountRow } from "./tables-interfa
 import { MAX_PREVIEW_PAGE, RECORDS_PAGE_SIZE as PAGE_SIZE } from "./tables-validation";
 
 /**
- * Orders by the primary key when available. Quoting keeps names like `order` and `tenant.id` intact.
- * A nonempty last page or an empty first page gives us the total without a separate count.
+ * Sort by the primary key when there is one. Quote names like `order` and `tenant.id`.
+ * Get the total from the last page when it has rows. An empty first page means the table is empty.
  */
 export async function loadDefaultRecordsPage(
   connection: Connection,
@@ -26,7 +26,9 @@ export async function loadDefaultRecordsPage(
   return { ...result, tableTotalRows, selectsTableRows: true };
 }
 
-/** Fetches one extra row to tell the caller whether there is a next page. */
+/**
+ * Fetch one extra row to see whether there is a next page.
+ */
 export async function queryRecordsPage(
   connection: Connection,
   source: string,
@@ -54,7 +56,9 @@ export async function queryRecordsPage(
   };
 }
 
-/** With 100 records and 50 per page, the zero-based last page is page 1. */
+/**
+ * Page numbers start at zero. With 100 rows and 50 per page, the last index is 1.
+ */
 async function findLastPage(connection: Connection, source: string): Promise<number> {
   const count = await countRecords(connection, source);
   if (count === null) throw new Error("Could not count records to open the last page.");
@@ -69,7 +73,9 @@ async function findLastPage(connection: Connection, source: string): Promise<num
   return page;
 }
 
-/** A missing count still lets the caller display the current records and navigate page by page. */
+/**
+ * Keep the current page and the Next button usable if counting fails.
+ */
 export async function countRecords(connection: Connection, source: string): Promise<string | null> {
   try {
     const [[count]] = await connection.execute<RecordCountRow[]>(

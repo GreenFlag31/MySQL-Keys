@@ -7,8 +7,8 @@ import { updateStatus } from './tables-feedback.mjs';
 type FieldValue = EditRecordRequest['changes'][number];
 
 /**
- * Keeps a keyboard-opened menu in place through delayed scroll events by checking whether the grid actually moved.
- * Focuses the first invalid field so the dialog can show its validation message.
+ * Arrow keys can trigger a scroll event after the menu opens. Close the menu only if the grid moved.
+ * Focus the first invalid field to show the form error.
  */
 export function initializeRecordDialogs(
   copy: (text: string) => void,
@@ -71,7 +71,9 @@ export function initializeRecordDialogs(
     jsonDialog.showModal();
   }
 
-  /** Anchors the keyboard menu to the visible grid edge, even after horizontal scrolling. */
+  /**
+   * Open the keyboard menu at the edge of the visible grid after horizontal scrolling.
+   */
   function openMenu(
     result: TablePreview,
     row: HTMLTableRowElement,
@@ -286,7 +288,9 @@ export function initializeRecordDialogs(
   };
 }
 
-/** Submits on Ctrl+Enter and blocks implicit submission from a single-line input. */
+/**
+ * Submit on Ctrl+Enter. Block plain Enter in a single-line input so it can't save by accident.
+ */
 function bindSubmitShortcut(form: HTMLFormElement, button: HTMLButtonElement): void {
   form.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing) return;
@@ -298,7 +302,9 @@ function bindSubmitShortcut(form: HTMLFormElement, button: HTMLButtonElement): v
   });
 }
 
-/** Highlights the original JSON text so whitespace and large integers survive unchanged. */
+/**
+ * Highlight the JSON as text to keep the spaces and all the digits in large numbers.
+ */
 function highlightJson(source: string): DocumentFragment {
   const fragment = document.createDocumentFragment();
   const tokens = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(?:true|false|null)\b/g;
@@ -319,7 +325,9 @@ function highlightJson(source: string): DocumentFragment {
   return fragment;
 }
 
-/** Preserves a stored empty string until the user edits the field. Clearing a nullable field then sends NULL. */
+/**
+ * Keep an empty string already in the database until the user edits it. Clearing a nullable field then sends NULL.
+ */
 function createEditField(column: TablePreview['columns'][number], value: string | null, index: number) {
   const { control, input } = createRecordField(column, value, index, !column.nullable);
 
@@ -343,7 +351,9 @@ function createEditField(column: TablePreview['columns'][number], value: string 
   };
 }
 
-/** Leaves blank optional fields out of the INSERT so MySQL can apply their defaults. */
+/**
+ * Leave blank optional fields out of the INSERT so MySQL uses its defaults.
+ */
 function createInsertField(column: InsertColumn, index: number) {
   const { control, input } = createRecordField(column, '', index, !column.optional);
   if (column.optional) input.placeholder = column.defaultsToNull ? 'NULL' : 'MySQL default';

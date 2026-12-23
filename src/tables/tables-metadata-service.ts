@@ -2,7 +2,9 @@ import { escapeId } from 'mysql2';
 import type { Connection } from 'mysql2/promise';
 import type { ColumnRow, ForeignKeyRow, IndexRow, TableForeignKey, TableIndex, TableMetadata } from './tables-interfaces';
 
-/** Quotes each name separately so `sales.eu` can be a single database name. */
+/**
+ * Quote each name separately so `sales.eu` stays one database name.
+ */
 export function qualifyTable(database: string, table: string): string {
   return `${escapeId(database, true)}.${escapeId(table, true)}`;
 }
@@ -27,7 +29,9 @@ export async function listColumns(connection: Connection, database: string, tabl
   return rows;
 }
 
-/** Views expose columns and collation. Storage details and constraints belong to base tables. */
+/**
+ * Read columns for tables and views. Only tables have their own indexes and foreign keys.
+ */
 export async function loadTableMetadata(
   connection: Connection,
   database: string,
@@ -51,7 +55,9 @@ export async function loadTableMetadata(
   return { engine, collation, columns, indexes, foreignKeys };
 }
 
-/** Uses the expression supplied by SHOW INDEX for functional index parts, when available. */
+/**
+ * Show the expression for a functional index if MySQL includes it in SHOW INDEX.
+ */
 async function listIndexes(connection: Connection, tableName: string): Promise<TableIndex[]> {
   const [rows] = await connection.query<IndexRow[]>(`SHOW INDEX FROM ${tableName}`);
   const indexes = new Map<string, TableIndex>();
@@ -93,7 +99,9 @@ export async function listForeignKeyRows(
   return rows;
 }
 
-/** Groups the rows for each foreign key while keeping the column order from MySQL. */
+/**
+ * Keep the original column order when grouping rows for a composite foreign key.
+ */
 export function groupForeignKeys(rows: ForeignKeyRow[]): TableForeignKey[] {
   const keys = new Map<string, TableForeignKey>();
   for (const { name, columnName, referencedDatabase, referencedTable, referencedColumn } of rows) {

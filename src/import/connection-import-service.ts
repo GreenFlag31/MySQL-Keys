@@ -20,7 +20,9 @@ import {
 
 const CWEIJAN_PASSWORD_PREFIX = "dbclient_a$";
 
-/** Reads both plain-text passwords and passwords in Database Client's encoded format. */
+/**
+ * Database Client can save passwords in two formats. Leave plain text as it is.
+ */
 function decodePassword(password = ""): string {
   if (!password.startsWith(CWEIJAN_PASSWORD_PREFIX)) return password;
 
@@ -29,7 +31,9 @@ function decodePassword(password = ""): string {
   return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
 }
 
-/** VS Code stores each extension's global state in one `ItemTable` row, keyed by extension ID. */
+/**
+ * VS Code stores the profiles in `ItemTable` under the extension ID.
+ */
 async function readCweijanProfiles(globalStoragePath: string): Promise<Record<string, unknown>> {
   const { DatabaseSync } = await import("node:sqlite");
   const database = new DatabaseSync(resolve(globalStoragePath, "..", "state.vscdb"), {
@@ -48,7 +52,9 @@ async function readCweijanProfiles(globalStoragePath: string): Promise<Record<st
   }
 }
 
-/** Imports a read-only profile only when it can keep that protection in its new environment. */
+/**
+ * Skip a read-only profile if there is no read-only environment to import it into.
+ */
 function toImportCandidate(
   id: string,
   value: unknown,
@@ -94,7 +100,9 @@ function toImportCandidate(
   if (result.success) return { profile: result.data, environment };
 }
 
-/** Treats two labels for the same MySQL account as duplicates unless they use different tunnels. */
+/**
+ * Two profiles for the same MySQL account are duplicates when they use the same tunnel.
+ */
 function connectionTarget({ host, port, user, database, sshTunnel }: SavedConnection): string {
   return JSON.stringify([
     host.toLowerCase(),
@@ -108,7 +116,9 @@ function connectionTarget({ host, port, user, database, sshTunnel }: SavedConnec
 export function createConnectionImport(secrets: SecretStorage, globalStoragePath: string) {
   const candidates = new Map<string, StoredConnection>();
 
-  /** Derives IDs from the source extension and profile key so renaming an imported profile keeps it recognizable. */
+  /**
+   * Use the original profile key for the import ID so a renamed profile is still found on the next import.
+   */
   async function preview(
     getEnvironment: (id: EnvironmentId) => Environment,
   ): Promise<ConnectionImportPreview> {
@@ -168,7 +178,9 @@ export function createConnectionImport(secrets: SecretStorage, globalStoragePath
     };
   }
 
-  /** Saves profiles from the latest preview and keeps failed entries available for a retry. */
+  /**
+   * Save profiles from the last preview. Leave failed imports in the list so the user can retry.
+   */
   async function save(ids: string[]): Promise<ConnectionsImported> {
     const connections: SavedConnection[] = [];
     let failed = 0;

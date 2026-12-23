@@ -27,8 +27,8 @@ const SQL_HIGHLIGHT_STYLE = HighlightStyle.define([
 ]);
 
 /**
- * Reuses the webview script's CSP nonce for CodeMirror styles and inserts typed text without copying Chromium's inline colors.
- * During completion, Tab stays in the editor even before a suggestion is selected. Escape can still close the snippet dialog.
+ * Use the webview's nonce for CodeMirror styles. Insert plain text to avoid Chromium copying keyword colors.
+ * Keep Tab in the editor while suggestions are open. Leave Escape available to close the snippet dialog.
  */
 export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) {
   const schema = new Compartment();
@@ -93,7 +93,9 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
         scrollIntoView: true,
       });
     },
-    /** Starts a new query with a fresh undo history. */
+    /**
+     * Clear undo history when opening a new query.
+     */
     open(value: string) {
       const doc = view.state.toText(value);
       view.setState(EditorState.create({
@@ -102,7 +104,9 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
         extensions: editorExtensions(false),
       }));
     },
-    /** Starts undo history after applying the template so undo restores the template itself. */
+    /**
+     * Start undo history after inserting the template so undo brings back the original template.
+     */
     openSnippet(template: string) {
       const state = EditorState.create({ extensions: editorExtensions(false) });
       snippet(template)({
@@ -123,7 +127,9 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
       if (value) closeCompletion(view);
       view.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(value)) });
     },
-    /** Escapes literal dots in names such as `sales.eu`, since CodeMirror reads dots as schema separators. */
+    /**
+     * Escape dots in names like `sales.eu` because CodeMirror uses dots to split schema names from table names.
+     */
     setSchema(database: string, table: string, tables: string[], columns: string[]) {
       const tablesInDatabase = Object.fromEntries(tables.map(name => [
         name.replaceAll('.', '\\.'),

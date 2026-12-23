@@ -5,7 +5,9 @@ import type { ErDiagramReply } from './er-diagram-interfaces';
 import { erDiagramRequestSchema } from './er-diagram-validation';
 import { erDiagramView } from './er-diagram-view';
 
-/** Shares the connection with the Tables screen and tracks the diagram's database independently. */
+/**
+ * Use the same MySQL connection as the Tables screen. The diagram has its own database picker.
+ */
 export function openErDiagramPanel(
   extensionUri: Uri,
   { title, database, tables, loadFavorites }: {

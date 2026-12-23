@@ -19,7 +19,9 @@ export async function rememberRecentConnection(storage: Memento, id: string): Pr
   await storage.update(RECENT_KEY, updated);
 }
 
-/** Resolves recent profile IDs against the current connection labels and environment colors. */
+/**
+ * Look up the names and colors each time so edits show up in the sidebar.
+ */
 export async function loadSidebarConnections(
   storage: Memento,
   secrets: SecretStorage,

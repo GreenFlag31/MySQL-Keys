@@ -66,8 +66,8 @@ const STRING_TYPES = new Map<number, [text: string, binary: string]>([
 ]);
 
 /**
- * Runs one request at a time on the connection. `USE` changes the database for later queries,
- * and `START TRANSACTION` closes any transaction already in progress.
+ * Run one request at a time. `USE` changes the database for the next query, and starting
+ * a transaction ends any transaction already open on this connection.
  */
 export function createTablesSession(connection: Connection, isReadOnly: () => boolean) {
   let queue: Promise<unknown> = Promise.resolve();
@@ -193,7 +193,9 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
   };
 }
 
-/** Uses a read-only transaction because even a SELECT can call a function that writes to a table. */
+/**
+ * Start a read-only transaction. Even a SELECT can call a function that writes to a table.
+ */
 async function loadReadOnlyPreview(connection: Connection, request: PreviewRequest) {
   try {
     await connection.query("START TRANSACTION READ ONLY");
@@ -242,7 +244,9 @@ async function listTables(connection: Connection, database: string) {
   return { tables, queryDurationMs };
 }
 
-/** An empty SQL field opens the default table view. Row edits require every primary key column in the result. */
+/**
+ * Use the default query when SQL is empty. Allow row edits only if the result includes the full primary key.
+ */
 async function loadPreview(connection: Connection, request: PreviewRequest) {
   const { requestId, database, table, sql } = request;
   const tableName = qualifyTable(database, table);
@@ -316,7 +320,9 @@ async function loadPreview(connection: Connection, request: PreviewRequest) {
   return { reply, page: recordPage };
 }
 
-/** Pages through the SELECT results while keeping the record count tied to the open table. */
+/**
+ * Page through the SELECT results. The total shown on screen still counts the whole table.
+ */
 async function loadCustomRecordsPage(
   connection: Connection,
   tableName: string,
@@ -353,8 +359,8 @@ async function describeQuery(connection: Connection, sql: string): Promise<Field
 }
 
 /**
- * Grants row edits only for results that can be traced to the open table.
- * `SELECT o.*` can still come from a join. Preparing the queries checks original column names and the table behind an alias.
+ * Check that the columns come from the open table before allowing edits.
+ * `SELECT o.*` can include a join, and `o` can be an alias. Prepare the queries to check the original names.
  */
 async function usesOpenTable(
   connection: Connection,
@@ -391,8 +397,8 @@ async function usesOpenTable(
 }
 
 /**
- * Builds the Add record form from the table schema, even when the current SELECT shows different columns.
- * `COLUMN_DEFAULT = NULL` implies a NULL default only for nullable fields.
+ * Use the table columns for Add record, even when the SELECT shows a different set of columns.
+ * MySQL also reports `COLUMN_DEFAULT = NULL` for required columns with no default.
  */
 function describeInsert(metadata: ColumnRow[], isInnoDB: boolean) {
   const columns: InsertColumn[] = [];
@@ -428,7 +434,9 @@ function describeInsert(metadata: ColumnRow[], isInnoDB: boolean) {
   return { columns, restriction: "" };
 }
 
-/** Uses MySQL's result type for expressions such as `price * quantity AS total`. */
+/**
+ * For a calculated column like `price * quantity AS total`, take the type from the query result.
+ */
 function describeColumn(
   field: FieldPacket,
   metadata: ColumnRow | undefined,
@@ -458,7 +466,9 @@ function describeColumn(
   };
 }
 
-/** Keeps MySQL JSON text intact so copying a record preserves integers beyond JavaScript's safe range. */
+/**
+ * Keep MySQL's JSON text as-is so copying a record preserves large integers.
+ */
 function displayRecord(
   row: MySqlValue[],
   columns: RecordColumn[],
@@ -490,8 +500,8 @@ function displayRecord(
 }
 
 /**
- * Locks the candidate row and checks it against the editor's snapshot before saving.
- * Fetching up to two matches lets us reject an ambiguous key. Any MySQL warning rolls back the edit.
+ * Lock the row and check that it still matches what the user opened.
+ * Read up to two rows to catch a key that matches more than one. Roll back if MySQL reports a warning.
  */
 async function saveRecord(
   connection: Connection,
@@ -548,8 +558,8 @@ async function saveRecord(
 }
 
 /**
- * Binds key values without losing precision. `DECIMAL(20,0)` fits signed and unsigned BIGINTs,
- * keeping adjacent keys like `9007199254740992` and `9007199254740993` distinct.
+ * Compare BIGINT keys as `DECIMAL(20,0)` so `9007199254740992` and `9007199254740993`
+ * still match different rows.
  */
 function recordKey(page: EditablePage, row: number) {
   const record = page.rows[row];
@@ -572,7 +582,9 @@ function recordKey(page: EditablePage, row: number) {
   return { keys, where };
 }
 
-/** Omitted fields use MySQL defaults. An empty field list inserts a row entirely from defaults. */
+/**
+ * Let MySQL fill in fields left out of the INSERT. An empty list uses defaults for the whole row.
+ */
 async function insertRecord(
   connection: Connection,
   tableName: string,
@@ -610,7 +622,9 @@ async function insertRecord(
   }
 }
 
-/** Keeps each selected composite key together, as in `(a = 1 AND b = 2) OR (a = 3 AND b = 4)`. */
+/**
+ * Keep each composite key in its own group, like `(a = 1 AND b = 2) OR (a = 3 AND b = 4)`.
+ */
 async function deleteRecords(
   connection: Connection,
   tableName: string,

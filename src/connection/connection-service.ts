@@ -27,7 +27,9 @@ export async function storeConnection(
   return savedConnection(profile);
 }
 
-/** Keeps omitted credentials and existing TLS settings when the connection form saves an edit. */
+/**
+ * Keep the saved credentials when the edit form leaves them out. Keep the existing TLS options too.
+ */
 export async function updateConnection(
   secrets: SecretStorage,
   { type: _type, id, password, sshTunnel, ...details }: UpdateConnectionRequest,
@@ -47,7 +49,9 @@ export async function updateConnection(
   return savedConnection(profile);
 }
 
-/** Skips a malformed or mismatched profile so the other saved connections can still load. */
+/**
+ * Skip invalid profiles so the other saved connections still appear.
+ */
 export async function loadConnection(
   secrets: SecretStorage,
   id: string,

@@ -9,7 +9,9 @@ export function initializeRelationshipsDialog(dialog: HTMLDialogElement) {
   const rows = table.tBodies[0];
 
   return {
-    /** Describes self-references from parent to children, as with `category.parent_id`. */
+    /**
+     * Show self-references from parent to children, like categories linked by `parent_id`.
+     */
     show(card: ErGraphCard, links: ErGraphLink[], cards: ReadonlyMap<string, ErGraphCard>): void {
       title.textContent = card.name;
       empty.hidden = links.length > 0;
@@ -42,7 +44,9 @@ export function initializeRelationshipsDialog(dialog: HTMLDialogElement) {
   };
 }
 
-/** A composite foreign key is optional if any of its columns can be NULL. */
+/**
+ * A composite foreign key is optional if any of its columns can be NULL.
+ */
 function renderRelationship(
   row: HTMLTableRowElement,
   source: ErGraphCard,

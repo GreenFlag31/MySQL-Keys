@@ -16,8 +16,8 @@ declare function acquireVsCodeApi(): ConnectionWebviewApi;
 const NUMBER_FORMAT = new Intl.NumberFormat();
 
 /**
- * Reserves F4 for refreshing connections while this screen is active, since VS Code also uses it for search results.
- * The page can take focus without adding a tab stop. Arrow keys can start from a focused tab button after a click.
+ * Catch F4 here because VS Code uses it for search results too.
+ * After clicking a form tab, the user can start navigating with the arrow keys.
  */
 function initializeConnectionForm(): void {
   const screen = document.getElementById('connection-screen')!;

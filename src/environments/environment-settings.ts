@@ -12,8 +12,8 @@ const ENVIRONMENT_KEY_PREFIX = 'mysqlConnection.environment.';
 
 export function createEnvironmentSettings(storage: Memento) {
   /**
-   * Reads shared settings each time so open tabs see changes to read-only mode.
-   * The ID stays `ACC`, for example, when its display name changes to Staging.
+   * Read the settings again in case another tab changed read-only mode.
+   * Renaming ACC to Staging keeps the same ID.
    */
   function get(id: EnvironmentId): Environment {
     const stored = environmentSchema.safeParse(storage.get(ENVIRONMENT_KEY_PREFIX + id));

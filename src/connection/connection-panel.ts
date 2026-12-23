@@ -130,9 +130,9 @@ export function openConnectionPanel(
   }
 
   /**
-   * Restores focus to the active webview so Ctrl+W works after loading.
-   * Closes the connection if its profile was removed and its Disconnect button is gone.
-   * Auto-connect is offered on the first load without a session, since a webview reload can leave MySQL connected.
+   * Reload the saved connections and environments. Give the webview focus so Ctrl+W works.
+   * Close the connection if its profile was deleted.
+   * @param autoConnectProfileId Profile to open when the tab starts with no MySQL connection.
    */
   async function loadConnectionSettings(autoConnectProfileId?: string): Promise<void> {
     if (panel.active) panel.reveal(panel.viewColumn);
@@ -193,8 +193,8 @@ export function openConnectionPanel(
   }
 
   /**
-   * Saves a new profile once MySQL accepts its credentials and database.
-   * Closes the connection if saving fails or the tab closes before the session takes ownership.
+   * Connect to MySQL before saving a new profile.
+   * If saving fails or the tab closes during setup, close the connection too.
    */
   async function onConnect(request: StartConnectionRequest): Promise<void> {
     if (session === "connecting") return;
@@ -254,7 +254,9 @@ export function openConnectionPanel(
     }
   }
 
-  /** Disconnects the active session only when its own profile changes. */
+  /**
+   * Disconnect only if the edited profile is the one in use.
+   */
   async function saveProfileChanges(request: UpdateConnectionRequest): Promise<void> {
     try {
       const profile = await updateConnection(secrets, request);
@@ -295,7 +297,9 @@ export function openConnectionPanel(
     }
   }
 
-  /** Sends the favorite update to both views if the originating session is still active. */
+  /**
+   * Update the favorites in Tables and the ER diagram if the same connection is still open.
+   */
   async function saveDatabaseFavorite({
     database,
     favorite,
@@ -315,7 +319,9 @@ export function openConnectionPanel(
     }
   }
 
-  /** Updates the tab title when browsing another database over the same connection. */
+  /**
+   * Use the selected database in the tab title as the user browses tables.
+   */
   async function showTableData(request: TablesRequest): Promise<void> {
     const active = session;
     if (typeof active !== "object") return;

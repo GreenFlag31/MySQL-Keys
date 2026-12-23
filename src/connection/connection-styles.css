@@ -270,12 +270,16 @@ fieldset {
   gap: 1rem;
 }
 
-/* Keep both tabs in the layout so the Connect button stays in the same place. */
+/*
+ * Keep both tab panels in the layout so the Connect button stays put.
+ */
 .connection-tab-panel[data-active="false"] {
   visibility: hidden;
 }
 
-/* Exclude visibility from Basecoat transitions so controls hide as soon as the tab changes. */
+/*
+ * Hide the old controls as soon as the tab switches, before the Basecoat transition ends.
+ */
 .connection-tab-panel :is(.btn, input[type="checkbox"][role="switch"]) {
   transition-property: background-color, border-color, box-shadow, color, opacity;
 }
@@ -361,7 +365,9 @@ fieldset {
   flex-basis: 100%;
 }
 
-/* Show focus when Ctrl+Arrow moves it from a clicked tab, even without :focus-visible. */
+/*
+ * Show the focus ring when Ctrl+Arrow moves focus from a clicked tab.
+ */
 #connection-form :is(.input, .select):focus,
 :is(#connection-submit, #connection-import-open):focus {
   outline: 2px solid var(--ring);

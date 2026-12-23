@@ -7,8 +7,8 @@ type BasecoatCombobox = HTMLElement & {
 };
 
 /**
- * Opens Basecoat's menu when the search field gets focus, including from the keyboard.
- * Lets Basecoat finish restoring focus before switching databases and handles Alt+Enter before Basecoat selects the option.
+ * Open the database list on focus so it works from the keyboard too.
+ * Wait for Basecoat to restore focus before switching databases. Catch Alt+Enter before it selects a database.
  */
 export function initializeDatabasePicker(
   picker: BasecoatCombobox,
@@ -64,7 +64,9 @@ export function initializeDatabasePicker(
     return option;
   }
 
-  /** Reopens the menu so Basecoat picks up the new order, then restores the highlighted database by name. */
+  /**
+   * Reopen the list so Basecoat sees the new order. Highlight the same database after sorting.
+   */
   function renderOptions(): void {
     const wasOpen = popover.getAttribute('aria-hidden') === 'false';
     const highlightedDatabase = getHighlightedOption()?.dataset.value;

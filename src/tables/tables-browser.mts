@@ -19,8 +19,8 @@ const SIZE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
 type Screen = 'connections' | 'catalog' | 'records';
 
 /**
- * Captures Ctrl+Arrow in the catalog before Basecoat moves through database options.
- * Reserves F4 for refreshing the active Tables or Records screen. VS Code also uses F4 for search results.
+ * Catch Ctrl+Arrow before Basecoat uses it to move through database options.
+ * Use F4 to refresh the current screen. VS Code also uses it for search results.
  */
 export function initializeTables(
   send: (request: TablesRequest | SetDatabaseFavoriteRequest | OpenErDiagramRequest) => void,
@@ -120,7 +120,9 @@ export function initializeTables(
     send({ type: 'list-databases', requestId: databaseRequest.id });
   }
 
-  /** Keeps the old table list visible and disables its actions until the refresh finishes. */
+  /**
+   * Keep the old table list visible during refresh, with its actions disabled.
+   */
   function updateCatalogControls(): void {
     refresh.disabled = !connected || databaseRequest !== undefined || tableRequest !== undefined;
     diagram.disabled = !connected;
@@ -244,7 +246,9 @@ export function initializeTables(
     records.receive(reply);
   }
 
-  /** Highlights the first matching table while the search field keeps focus. */
+  /**
+   * Highlight the first match and leave focus in the search field.
+   */
   function renderTableList(): void {
     if (!tables) return;
 

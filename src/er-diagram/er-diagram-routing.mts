@@ -22,8 +22,7 @@ const PORT_SPREAD = 20;
 type Lane = { start: number; end: number }[];
 
 /**
- * Routes links through the aisles between cards. Cards on different rows can share a vertical aisle.
- * A link from the first to the third column detours around the middle card.
+ * Draw links in the gaps between cards. For example, a link from column 1 to column 3 goes around the middle card.
  */
 export function routeErDiagram(grid: Map<string, ErGridCard>, links: ErGraphLink[], columns: number) {
   const rowHeights: number[] = [];
@@ -120,7 +119,9 @@ function columnCenter(card: ErGridCard, name: string): number {
   return HEADER_HEIGHT + (index + 0.5) * COLUMN_HEIGHT;
 }
 
-/** Spreads arrows that land on the same column across the height of that row. */
+/**
+ * Spread arrows across the row when they attach to the same column on the same side of the card.
+ */
 function spreadPorts(ports: ErLinkPort[]): void {
   const groups = new Map<string, ErLinkPort[]>();
   for (const port of ports) {
@@ -139,7 +140,9 @@ function spreadPorts(ports: ErLinkPort[]): void {
   }
 }
 
-/** Lets links reuse a lane when their segments leave a gap between them. */
+/**
+ * Reuse a lane if there is room for the link without touching another one.
+ */
 function reserveLane(aisles: Lane[][], aisle: number, a: number, b: number): ErLinkLane {
   const start = Math.min(a, b);
   const end = Math.max(a, b);

@@ -34,7 +34,9 @@ const requestSchemas = {
 };
 const requestTypeSchema = z.object({ type: z.object(requestSchemas).keyof() });
 
-/** Keeps the request type on validation errors so the webview can show feedback in the right form. */
+/**
+ * Keep the request type when validation fails so the webview knows where to show the error.
+ */
 export function parseConnectionPanelRequest(message: unknown) {
   const envelope = requestTypeSchema.safeParse(message);
   if (!envelope.success) return;

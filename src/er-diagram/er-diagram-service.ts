@@ -4,8 +4,8 @@ import { groupForeignKeys, listForeignKeyRows } from '../tables/tables-metadata-
 import type { ErColumnRow, ErIndexColumnRow, ErTable } from './er-diagram-interfaces';
 
 /**
- * Loads base tables and their foreign keys, including references into other databases.
- * Cardinality stays unknown if the referenced columns have no matching unique key.
+ * Load tables and their foreign keys, including links to other databases.
+ * Show the cardinality as unknown if there is no unique key on the referenced columns.
  */
 export async function loadErTables(connection: Connection, database: string): Promise<ErTable[]> {
   const [columns] = await connection.execute<ErColumnRow[]>(
@@ -93,7 +93,9 @@ async function listUniqueIndexes(connection: Connection, database: string) {
   return indexesByTable;
 }
 
-/** `UNIQUE (club_id)` also makes `(club_id, season_id)` unique. The reverse can allow several rows per club. */
+/**
+ * `UNIQUE (club_id)` allows one row per club. `UNIQUE (club_id, season_id)` allows one per club and season.
+ */
 function hasUniqueKey(indexes: Map<string, (string | null)[]> | undefined, columns: string[]): boolean {
   if (!indexes) return false;
 

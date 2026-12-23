@@ -8,7 +8,9 @@ describe('ER Diagram screen', () => {
     const database = 'logistics';
     const keyColumns = ['tenant_id', 'order_id'];
     const sources = ['billing', 'shipments'];
-    /** Including `shipment_id` in the unique key allows several shipments per order. */
+    /**
+     * Adding `shipment_id` to the unique key lets one order have several shipments.
+     */
     const shipmentKey = [...keyColumns, 'shipment_id'];
     const columns = sources.flatMap(tableName => keyColumns.map(name => ({
       tableName, name, type: 'int', nullable: 'NO', primaryPosition: null,

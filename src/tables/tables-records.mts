@@ -191,7 +191,9 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     selectedCount.textContent = `(${count})`;
   }
 
-  /** Refreshes after a write and opens the new last page if a deletion emptied the current one. */
+  /**
+   * Reload after saving. Go to the new last page if deleting rows emptied the current page.
+   */
   function receive(reply: TablesReply): void {
     if (reply.requestId !== pending?.id) return;
 
@@ -302,7 +304,9 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     updateStatus(rowRestriction, reply.rowWriteRestriction);
   }
 
-  /** Scrolls the focused row into the visible area below the sticky header. */
+  /**
+   * Scroll the focused row into view below the sticky header.
+   */
   function focusRecord(row: HTMLTableRowElement): void {
     row.focus({ preventScroll: true });
 

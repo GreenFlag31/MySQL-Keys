@@ -2,7 +2,9 @@ const SQL_TOKENS = /\/\*[\s\S]*?\*\/|--(?=[\x00-\x20\x7f])[^\r\n]*|#[^\r\n]*|`(?
 const TABLE_SOURCE_END = new Set(["WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "FOR", "LOCK"]);
 const MULTI_SOURCE_OPERATORS = new Set(["JOIN", "STRAIGHT_JOIN", "UNION", "INTERSECT", "EXCEPT"]);
 
-/** Reads the target of an explicit CREATE statement. MySQL can run executable comments as SQL. */
+/**
+ * Skip regular comments before CREATE. Stop at an executable comment because MySQL runs the SQL inside it.
+ */
 export function getCreateTarget(sql: string): string | undefined {
   let create = false;
   for (const [token] of sql.matchAll(SQL_TOKENS)) {
@@ -15,8 +17,8 @@ export function getCreateTarget(sql: string): string | undefined {
 }
 
 /**
- * Checks for a single top-level table. A subquery in WHERE is fine, while a parenthesized FROM source can hide several tables.
- * Executable comments and quotes whose meaning depends on SQL mode leave the source uncertain.
+ * Check for a single table in the main FROM clause. A subquery in WHERE is fine.
+ * Treat executable comments, ambiguous quotes and parenthesized FROM sources as uncertain.
  */
 export function hasSingleTableSource(sql: string): boolean {
   const topLevel: string[] = [];

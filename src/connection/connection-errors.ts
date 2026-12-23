@@ -33,7 +33,9 @@ export class SshTunnelError extends Error {
   }
 }
 
-/** Uses known error messages because raw server errors can include connection details. */
+/**
+ * Use our own error messages because MySQL errors can include connection details.
+ */
 export function connectionError(error: unknown): string {
   const code = error instanceof Error && "code" in error ? error.code : undefined;
   if (typeof code === "string" && Object.hasOwn(CONNECTION_ERROR_MESSAGES, code)) {

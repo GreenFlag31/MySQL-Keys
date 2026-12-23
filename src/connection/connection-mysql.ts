@@ -4,8 +4,8 @@ import type { ConnectionCredentials, MysqlSession, VerifySshHost } from "./conne
 import { openSshTunnel } from "./connection-ssh";
 
 /**
- * Requires verified TLS for remote hosts and limits authentication key retrieval to local connections without TLS.
- * Watches the SSH stream too, since MySQL2 can report a tunnel failure only to the query in progress.
+ * Require verified TLS for remote hosts. Only local connections without TLS can fetch the server's authentication key.
+ * Watch the SSH stream because MySQL2 sometimes reports a disconnect only to the current query.
  */
 export async function connectToMysql(
   credentials: ConnectionCredentials,

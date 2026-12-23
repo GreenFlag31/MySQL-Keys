@@ -18,7 +18,9 @@ const TEMPLATES = {
   ),
 };
 
-/** Gives the fallback textarea the same SQL with the CodeMirror placeholder markers removed. */
+/**
+ * Strip the CodeMirror placeholders for the plain textarea.
+ */
 function createTemplate(title: string, name: string, snippet: string) {
   const nameField = '${1:' + name + '}';
   const anchor = snippet.indexOf(nameField);
@@ -67,7 +69,9 @@ export function initializeCreateDialog(
     editor?.setReadOnly(run.disabled);
   }
 
-  /** Upgrades to the interactive template only while the original text and selection are still in place. */
+  /**
+   * Start the CodeMirror template only if the user has left the original text and selection in place.
+   */
   async function loadEditor(): Promise<void> {
     if (editor || loadingEditor) return;
 
