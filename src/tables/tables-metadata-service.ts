@@ -2,8 +2,8 @@ import { escapeId } from 'mysql2';
 import type { Connection } from 'mysql2/promise';
 import type { ColumnRow, ForeignKeyRow, IndexRow, TableForeignKey, TableIndex, TableMetadata } from './tables-interfaces';
 
+/** Quotes each name separately so `sales.eu` can be a single database name. */
 export function qualifyTable(database: string, table: string): string {
-  // `sales.eu`.`orders` cible bien une base nommée « sales.eu ».
   return `${escapeId(database, true)}.${escapeId(table, true)}`;
 }
 
@@ -27,6 +27,7 @@ export async function listColumns(connection: Connection, database: string, tabl
   return rows;
 }
 
+/** Views expose columns and collation. Storage details and constraints belong to base tables. */
 export async function loadTableMetadata(
   connection: Connection,
   database: string,
@@ -45,17 +46,16 @@ export async function loadTableMetadata(
     primary: primaryPosition !== null,
   }));
   const { engine, collation } = first;
-  // Une vue expose ses colonnes sans moteur, index ni clés étrangères propres.
   const indexes = engine ? await listIndexes(connection, qualifyTable(database, table)) : [];
   const foreignKeys = engine ? await listForeignKeys(connection, database, table) : [];
   return { engine, collation, columns, indexes, foreignKeys };
 }
 
+/** Uses the expression supplied by SHOW INDEX for functional index parts, when available. */
 async function listIndexes(connection: Connection, tableName: string): Promise<TableIndex[]> {
   const [rows] = await connection.query<IndexRow[]>(`SHOW INDEX FROM ${tableName}`);
   const indexes = new Map<string, TableIndex>();
 
-  // SHOW INDEX retourne Expression sur les versions qui gèrent les index fonctionnels.
   for (const row of rows.sort((a, b) => Number(a.Seq_in_index) - Number(b.Seq_in_index))) {
     const name = row.Key_name;
     let index = indexes.get(name);
@@ -93,8 +93,8 @@ export async function listForeignKeyRows(
   return rows;
 }
 
+/** Groups the rows for each foreign key while keeping the column order from MySQL. */
 export function groupForeignKeys(rows: ForeignKeyRow[]): TableForeignKey[] {
-  // Les colonnes d'une clé composite sont groupées dans l'ordre de la contrainte.
   const keys = new Map<string, TableForeignKey>();
   for (const { name, columnName, referencedDatabase, referencedTable, referencedColumn } of rows) {
     let key = keys.get(name);

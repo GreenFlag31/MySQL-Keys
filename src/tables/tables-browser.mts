@@ -18,6 +18,10 @@ const SIZE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
 
 type Screen = 'connections' | 'catalog' | 'records';
 
+/**
+ * Captures Ctrl+Arrow in the catalog before Basecoat moves through database options.
+ * Reserves F4 for refreshing the active Tables or Records screen. VS Code also uses F4 for search results.
+ */
 export function initializeTables(
   send: (request: TablesRequest | SetDatabaseFavoriteRequest | OpenErDiagramRequest) => void,
   setConnectionsVisible: (visible: boolean) => void,
@@ -116,10 +120,10 @@ export function initializeTables(
     send({ type: 'list-databases', requestId: databaseRequest.id });
   }
 
+  /** Keeps the old table list visible and disables its actions until the refresh finishes. */
   function updateCatalogControls(): void {
     refresh.disabled = !connected || databaseRequest !== undefined || tableRequest !== undefined;
     diagram.disabled = !connected;
-    // Pendant le rechargement, les anciennes tables restent affichées jusqu’à la réponse.
     results.inert = databaseRequest?.refreshTables === true;
     forward.disabled = results.inert;
   }
@@ -240,6 +244,7 @@ export function initializeTables(
     records.receive(reply);
   }
 
+  /** Highlights the first matching table while the search field keeps focus. */
   function renderTableList(): void {
     if (!tables) return;
 
@@ -304,7 +309,6 @@ export function initializeTables(
       return item;
     }));
 
-    // Pendant la recherche, on sélectionne le premier résultat en laissant le focus dans le champ.
     if (term) selectRow(list.querySelector('button'));
     results.hidden = matches.length === 0;
     updateStatus(status, matches.length ? '' : term ? 'No matching tables.' : 'No tables in this database.');
@@ -330,7 +334,6 @@ export function initializeTables(
     const focused = document.activeElement;
     if (focused !== databaseInput && focused !== search && !list.contains(focused)) return;
 
-    // Basecoat intercepte aussi les flèches avec Ctrl dans le sélecteur de base.
     event.preventDefault();
     event.stopPropagation();
     const down = event.key === 'ArrowDown';
@@ -345,7 +348,6 @@ export function initializeTables(
     if (event.key === 'F4' && active !== 'connections') {
       if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.defaultPrevented) return;
 
-      // F4 sert aussi à parcourir les résultats de recherche de VS Code.
       event.preventDefault();
       event.stopPropagation();
       if (event.repeat) return;

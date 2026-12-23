@@ -29,6 +29,7 @@ export function createConnectionSidebar(
     recordConnection(id: string): void {
       void rememberRecentConnection(globalState, id).then(refresh, refresh);
     },
+    /** Only the action that opens a saved connection accepts a profile ID. */
     resolveWebviewView(view: WebviewView): void {
       const { webview } = view;
       currentWebview = webview;
@@ -39,7 +40,6 @@ export function createConnectionSidebar(
         if (!request.success) return;
 
         const { type, id } = request.data;
-        // Seul « connect-saved » accepte un id. Par exemple, { type: 'open-connection', id } est invalide.
         if (id !== undefined && type !== 'connect-saved') return;
 
         switch (type) {

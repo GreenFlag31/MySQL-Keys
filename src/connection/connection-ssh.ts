@@ -7,6 +7,7 @@ import { window, type SecretStorage } from "vscode";
 import { SshTunnelError } from "./connection-errors";
 import type { ConnectionCredentials, SshTunnel, SshTunnelCredentials, VerifySshHost } from "./connection-interfaces";
 
+/** Remembers SSH host fingerprints per host and port. A first connection or a key change requires confirmation. */
 export function createSshHostVerifier(secrets: SecretStorage): VerifySshHost {
   return async function verifySshHost(host, port, fingerprint) {
     const endpoint = createHash("sha256").update(JSON.stringify([host.toLowerCase(), port])).digest("hex");
@@ -34,6 +35,7 @@ export function createSshHostVerifier(secrets: SecretStorage): VerifySshHost {
   };
 }
 
+/** The SSH server resolves the MySQL destination. `127.0.0.1` refers to that server. */
 export async function openSshTunnel(
   sshTunnel: SshTunnelCredentials,
   { host, port }: Pick<ConnectionCredentials, "host" | "port">,
@@ -80,7 +82,6 @@ export async function openSshTunnel(
         fail(new SshTunnelError("SSH_FORWARD_TIMEOUT"));
       }, 8_000);
 
-      // La cible MySQL est résolue côté SSH. 127.0.0.1 désigne alors le serveur SSH.
       client.forwardOut("127.0.0.1", 0, host, port, (error, stream) => {
         clearTimeout(forwardTimeout);
         if (error) {

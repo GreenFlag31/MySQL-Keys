@@ -6,6 +6,10 @@ import { updateStatus } from './tables-feedback.mjs';
 
 type FieldValue = EditRecordRequest['changes'][number];
 
+/**
+ * Keeps a keyboard-opened menu in place through delayed scroll events by checking whether the grid actually moved.
+ * Focuses the first invalid field so the dialog can show its validation message.
+ */
 export function initializeRecordDialogs(
   copy: (text: string) => void,
   submit: (mutation: RecordMutation) => boolean,
@@ -67,6 +71,7 @@ export function initializeRecordDialogs(
     jsonDialog.showModal();
   }
 
+  /** Anchors the keyboard menu to the visible grid edge, even after horizontal scrolling. */
   function openMenu(
     result: TablePreview,
     row: HTMLTableRowElement,
@@ -86,7 +91,6 @@ export function initializeRecordDialogs(
     remove.title = restriction;
     edit.disabled = remove.disabled || !result.columns.some(column => column.editable);
     edit.title = restriction || (edit.disabled ? 'There are no editable columns in these results.' : '');
-    // Au clavier, le menu part du bord visible de la grille, même après un défilement horizontal.
     const x = pointer?.x ?? grid.getBoundingClientRect().left;
     const y = pointer?.y ?? row.getBoundingClientRect().bottom;
     showMenu(x, y, !pointer);
@@ -147,7 +151,6 @@ export function initializeRecordDialogs(
   grid.addEventListener('scroll', () => {
     if (!menuSelection) return;
 
-    // Un défilement déclenché par les flèches peut être signalé après l’ouverture du menu.
     if (grid.scrollTop !== menuSelection.scrollTop || grid.scrollLeft !== menuSelection.scrollLeft) closeMenu();
   });
   window.addEventListener('resize', closeMenu);
@@ -187,7 +190,6 @@ export function initializeRecordDialogs(
     if (cancel.disabled) event.preventDefault();
   });
   form.addEventListener('invalid', event => {
-    // Chaque champ invalide déclenche cet événement. La modale affiche déjà son message.
     event.preventDefault();
     const firstInvalid = fields.querySelector<HTMLInputElement | HTMLTextAreaElement>('input:invalid, textarea:invalid');
     if (firstInvalid && event.target === firstInvalid) firstInvalid.focus();
@@ -284,21 +286,21 @@ export function initializeRecordDialogs(
   };
 }
 
+/** Submits on Ctrl+Enter and blocks implicit submission from a single-line input. */
 function bindSubmitShortcut(form: HTMLFormElement, button: HTMLButtonElement): void {
   form.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing) return;
     const confirm = event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
     if (!confirm && !(event.target instanceof HTMLInputElement)) return;
 
-    // Entrée seule ne doit pas déclencher la soumission implicite depuis un champ.
     event.preventDefault();
     if (confirm && !event.repeat && !button.disabled) form.requestSubmit(button);
   });
 }
 
+/** Highlights the original JSON text so whitespace and large integers survive unchanged. */
 function highlightJson(source: string): DocumentFragment {
   const fragment = document.createDocumentFragment();
-  // Le texte est repris tel quel, y compris les espaces et les entiers au-delà de Number.MAX_SAFE_INTEGER.
   const tokens = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(?:true|false|null)\b/g;
   let offset = 0;
 
@@ -317,13 +319,13 @@ function highlightJson(source: string): DocumentFragment {
   return fragment;
 }
 
+/** Preserves a stored empty string until the user edits the field. Clearing a nullable field then sends NULL. */
 function createEditField(column: TablePreview['columns'][number], value: string | null, index: number) {
   const { control, input } = createRecordField(column, value, index, !column.nullable);
 
   let emptyMeansNull = column.nullable && value !== '';
   if (emptyMeansNull) input.placeholder = 'NULL';
 
-  // Une chaîne vide déjà stockée reste distincte de NULL tant que le champ n'est pas modifié.
   if (column.nullable && value === '') {
     input.addEventListener('input', () => {
       emptyMeansNull = true;
@@ -341,8 +343,8 @@ function createEditField(column: TablePreview['columns'][number], value: string 
   };
 }
 
+/** Leaves blank optional fields out of the INSERT so MySQL can apply their defaults. */
 function createInsertField(column: InsertColumn, index: number) {
-  // En création, un champ vide peut laisser MySQL appliquer sa valeur par défaut.
   const { control, input } = createRecordField(column, '', index, !column.optional);
   if (column.optional) input.placeholder = column.defaultsToNull ? 'NULL' : 'MySQL default';
 

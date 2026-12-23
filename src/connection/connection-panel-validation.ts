@@ -34,11 +34,11 @@ const requestSchemas = {
 };
 const requestTypeSchema = z.object({ type: z.object(requestSchemas).keyof() });
 
+/** Keeps the request type on validation errors so the webview can show feedback in the right form. */
 export function parseConnectionPanelRequest(message: unknown) {
   const envelope = requestTypeSchema.safeParse(message);
   if (!envelope.success) return;
 
-  // Par exemple, « disconnect » sélectionne uniquement le schéma de déconnexion.
   const { type } = envelope.data;
   const request = requestSchemas[type].safeParse(message);
 

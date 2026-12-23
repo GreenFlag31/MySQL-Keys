@@ -3,6 +3,10 @@ import { createConnection } from "mysql2/promise";
 import type { ConnectionCredentials, MysqlSession, VerifySshHost } from "./connection-interfaces";
 import { openSshTunnel } from "./connection-ssh";
 
+/**
+ * Requires verified TLS for remote hosts and limits authentication key retrieval to local connections without TLS.
+ * Watches the SSH stream too, since MySQL2 can report a tunnel failure only to the query in progress.
+ */
 export async function connectToMysql(
   credentials: ConnectionCredentials,
   verifySshHost: VerifySshHost,
@@ -28,12 +32,10 @@ export async function connectToMysql(
       supportBigNumbers: true,
       bigNumberStrings: true,
       dateStrings: true,
-      // Sans TLS, seul un serveur en local peut fournir sa clé d’authentification.
       allowPublicKeyRetrieval: local && !ssl,
       ssl,
     });
     mysql.on("error", onConnectionLost);
-    // MySQL2 peut transmettre la coupure à la requête en cours sans émettre d’erreur de connexion.
     tunnel?.stream.once("close", onConnectionLost);
     return {
       mysql,

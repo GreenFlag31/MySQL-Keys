@@ -21,6 +21,10 @@ const PORT_SPREAD = 20;
 
 type Lane = { start: number; end: number }[];
 
+/**
+ * Routes links through the aisles between cards. Cards on different rows can share a vertical aisle.
+ * A link from the first to the third column detours around the middle card.
+ */
 export function routeErDiagram(grid: Map<string, ErGridCard>, links: ErGraphLink[], columns: number) {
   const rowHeights: number[] = [];
   for (const card of grid.values()) {
@@ -38,12 +42,10 @@ export function routeErDiagram(grid: Map<string, ErGridCard>, links: ErGraphLink
     const fromPosition = fromRow + from.offset / rowHeights[fromRow];
     const toPosition = toRow + to.offset / rowHeights[toRow];
 
-    // Deux cartes peuvent partager le même couloir vertical, même sur des rangées différentes.
     if (from.aisle === to.aisle) {
       return { ...plan, start: reserveLane(vertical, from.aisle, fromPosition, toPosition) };
     }
 
-    // Exemple : de la première à la troisième colonne, la flèche contourne la carte du milieu.
     const acrossAisle = fromRow === toRow
       ? (horizontal[fromRow].length <= horizontal[fromRow + 1].length ? fromRow : fromRow + 1)
       : Math.ceil((fromRow + toRow) / 2);
@@ -118,6 +120,7 @@ function columnCenter(card: ErGridCard, name: string): number {
   return HEADER_HEIGHT + (index + 0.5) * COLUMN_HEIGHT;
 }
 
+/** Spreads arrows that land on the same column across the height of that row. */
 function spreadPorts(ports: ErLinkPort[]): void {
   const groups = new Map<string, ErLinkPort[]>();
   for (const port of ports) {
@@ -127,7 +130,6 @@ function spreadPorts(ports: ErLinkPort[]): void {
     else groups.set(key, [port]);
   }
 
-  // Plusieurs flèches vers le même PK se répartissent sur la hauteur de sa ligne.
   for (const group of groups.values()) {
     if (group.length < 2) continue;
 
@@ -137,6 +139,7 @@ function spreadPorts(ports: ErLinkPort[]): void {
   }
 }
 
+/** Lets links reuse a lane when their segments leave a gap between them. */
 function reserveLane(aisles: Lane[][], aisle: number, a: number, b: number): ErLinkLane {
   const start = Math.min(a, b);
   const end = Math.max(a, b);

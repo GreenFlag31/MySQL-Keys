@@ -27,6 +27,7 @@ export async function storeConnection(
   return savedConnection(profile);
 }
 
+/** Keeps omitted credentials and existing TLS settings when the connection form saves an edit. */
 export async function updateConnection(
   secrets: SecretStorage,
   { type: _type, id, password, sshTunnel, ...details }: UpdateConnectionRequest,
@@ -46,6 +47,7 @@ export async function updateConnection(
   return savedConnection(profile);
 }
 
+/** Skips a malformed or mismatched profile so the other saved connections can still load. */
 export async function loadConnection(
   secrets: SecretStorage,
   id: string,
@@ -56,9 +58,7 @@ export async function loadConnection(
   try {
     const profile = storedConnectionSchema.safeParse(JSON.parse(stored));
     if (profile.success && profile.data.id === id) return profile.data;
-  } catch {
-    // Un profil illisible ne doit pas bloquer le chargement des autres profils.
-  }
+  } catch {}
 }
 
 export async function listSavedConnections(

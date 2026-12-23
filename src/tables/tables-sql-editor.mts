@@ -26,18 +26,20 @@ const SQL_HIGHLIGHT_STYLE = HighlightStyle.define([
   { tag: tags.comment, class: 'sql-comment' },
 ]);
 
+/**
+ * Reuses the webview script's CSP nonce for CodeMirror styles and inserts typed text without copying Chromium's inline colors.
+ * During completion, Tab stays in the editor even before a suggestion is selected. Escape can still close the snippet dialog.
+ */
 export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) {
   const schema = new Compartment();
   const readOnly = new Compartment();
   const maxQueryLength = input.maxLength;
-  // La webview transmet le nonce sur son script pour autoriser les styles générés par CodeMirror.
   const styleNonce = document.querySelector<HTMLScriptElement>('script[type="module"][nonce]')?.nonce ?? '';
   const extensions = [
     EditorView.cspNonce.of(styleNonce),
     EditorState.changeFilter.of(({ newDoc }) => newDoc.length <= maxQueryLength),
     EditorView.domEventHandlers({
       beforeinput(event, view) {
-        // Chromium peut recopier la couleur d'un mot-clé sous forme de style inline.
         if (event.inputType !== 'insertText' || !event.cancelable || event.isComposing || !event.data) return false;
 
         if (!view.state.readOnly) {
@@ -50,13 +52,11 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
     syntaxHighlighting(SQL_HIGHLIGHT_STYLE),
     placeholder(input.placeholder),
     autocompletion({ defaultKeymap: false }),
-    // Échap reste disponible pour fermer la modale pendant la saisie du modèle.
     snippetKeymap.of([{ key: 'Tab', run: nextSnippetField }]),
     history(),
     keymap.of([
       ...completionKeymap.filter(binding => binding.key !== 'Enter'),
       { key: 'Enter', run: insertNewlineAndIndent, preventDefault: true },
-      // Si la liste vient de s'ouvrir, Tab laisse le focus dans l'éditeur.
       { key: 'Tab', run: view => acceptCompletion(view) || currentCompletions(view.state).length > 0 },
       { key: 'Mod-a', run: selectAll },
       ...historyKeymap,
@@ -93,8 +93,8 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
         scrollIntoView: true,
       });
     },
+    /** Starts a new query with a fresh undo history. */
     open(value: string) {
-      // Une nouvelle requête efface l'historique de saisie de l'éditeur précédent.
       const doc = view.state.toText(value);
       view.setState(EditorState.create({
         doc,
@@ -102,12 +102,12 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
         extensions: editorExtensions(false),
       }));
     },
+    /** Starts undo history after applying the template so undo restores the template itself. */
     openSnippet(template: string) {
       const state = EditorState.create({ extensions: editorExtensions(false) });
       snippet(template)({
         state,
         dispatch({ changes, selection, effects }) {
-          // Annuler la saisie doit restaurer le modèle, sans vider l'éditeur.
           view.setState(state.update({
             changes,
             selection,
@@ -123,8 +123,8 @@ export function createSqlEditor(field: HTMLElement, input: HTMLTextAreaElement) 
       if (value) closeCompletion(view);
       view.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(value)) });
     },
+    /** Escapes literal dots in names such as `sales.eu`, since CodeMirror reads dots as schema separators. */
     setSchema(database: string, table: string, tables: string[], columns: string[]) {
-      // CodeMirror interprète les points non échappés comme des séparateurs de schéma.
       const tablesInDatabase = Object.fromEntries(tables.map(name => [
         name.replaceAll('.', '\\.'),
         name === table ? columns : [],

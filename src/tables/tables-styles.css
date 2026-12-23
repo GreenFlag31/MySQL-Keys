@@ -106,8 +106,8 @@ body:has(.tables-screen:not([hidden])) {
   inline-size: 100%;
 }
 
+/* Match the table search padding. This picker has no chevron. */
 .tables-database-picker input[type="search"] {
-  /* Basecoat réserve la place d’une flèche absente ici. On reprend le retrait du filtre des tables. */
   padding-inline-end: calc(var(--spacing) * 2.5);
 }
 
@@ -340,7 +340,7 @@ body:has(.tables-screen:not([hidden])) {
   to { transform: rotate(1turn); }
 }
 
-/* Le bilan des tables garde sa propre ligne quand un message s’affiche en dessous. */
+/* Keep the table summary on its own line when feedback appears below it. */
 #tables-summary {
   min-block-size: 2rem;
 }

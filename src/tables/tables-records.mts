@@ -191,6 +191,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     selectedCount.textContent = `(${count})`;
   }
 
+  /** Refreshes after a write and opens the new last page if a deletion emptied the current one. */
   function receive(reply: TablesReply): void {
     if (reply.requestId !== pending?.id) return;
 
@@ -210,7 +211,6 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
         }
         render(reply);
         updateControls();
-        // Si la dernière page a été vidée, retrouver la dernière page qui contient des lignes.
         if (request.afterDelete && reply.page > 0 && !reply.rows.length) load('last', activeSql);
         break;
       }
@@ -302,10 +302,10 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     updateStatus(rowRestriction, reply.rowWriteRestriction);
   }
 
+  /** Scrolls the focused row into the visible area below the sticky header. */
   function focusRecord(row: HTMLTableRowElement): void {
     row.focus({ preventScroll: true });
 
-    // L’en-tête fixe masque le haut de la grille quand on remonte dans les lignes.
     const { top, bottom } = row.getBoundingClientRect();
     const gridTop = grid.getBoundingClientRect().top + grid.clientTop;
     const visibleTop = gridTop + columns.offsetHeight;

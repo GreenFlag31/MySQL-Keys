@@ -61,15 +61,16 @@ export function initializeConnectionFields(form: HTMLFormElement, choosePrivateK
     setPrivateKeyPath(path: string) {
       keyPath.value = path;
     },
+    /** Opens the tab containing the invalid field so the browser can show its validation message. */
     validate(): boolean {
       const invalid = form.querySelector<HTMLInputElement | HTMLSelectElement>('input:invalid, select:invalid');
       if (!invalid) return true;
 
-      // Un champ requis peut appartenir à l’onglet masqué.
       const tab = invalid.closest<HTMLElement>('[data-connection-panel]')?.dataset.connectionPanel;
       if (tab) showTab(tab);
       return invalid.reportValidity();
     },
+    /** An omitted SSH passphrase keeps the saved value. An empty string clears it. */
     read(values: FormData): ConnectionDetails {
       return {
         label: String(values.get('label') ?? ''),
@@ -83,7 +84,6 @@ export function initializeConnectionFields(form: HTMLFormElement, choosePrivateK
           port: Number(values.get('sshPort')),
           user: String(values.get('sshUser') ?? ''),
           privateKeyPath: keyPath.value,
-          // Une valeur absente préserve la passphrase enregistrée, une chaîne vide l’efface.
           passphrase: passphrase.disabled ? undefined : passphrase.value,
         } : undefined,
       };

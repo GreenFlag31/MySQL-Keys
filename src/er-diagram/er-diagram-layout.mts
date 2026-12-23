@@ -3,6 +3,7 @@ import { routeErDiagram } from './er-diagram-routing.mjs';
 
 const MAX_COLUMNS = 3;
 
+/** Gives references outside the loaded tables a card with just the referenced columns. */
 export function layoutErDiagram(database: string, tables: ErTable[]) {
   const nodes = new Map<string, ErGraphNode>(tables.map(table => {
     const id = tableId(database, table.name);
@@ -44,8 +45,8 @@ export function layoutErDiagram(database: string, tables: ErTable[]) {
   return routeErDiagram(cards, links, columns);
 }
 
+/** Uses a pair because `a.b` / `c` and `a` / `b.c` can refer to different tables. */
 function tableId(database: string, table: string): string {
-  // Les points sont autorisés dans les identifiants. « a.b » + « c » se distingue de « a » + « b.c ».
   return JSON.stringify([database, table]);
 }
 
@@ -55,11 +56,11 @@ function addNeighbor(neighbors: Map<string, Set<string>>, source: string, target
   else neighbors.set(source, new Set([target]));
 }
 
+/** Places connected tables together and leaves isolated tables for the end of the grid. */
 function orderNodes(nodes: Map<string, ErGraphNode>, neighbors: Map<string, Set<string>>): ErGraphNode[] {
   const ordered: ErGraphNode[] = [];
   const visited = new Set<string>();
 
-  // On parcourt chaque groupe de tables liées avant de placer les tables isolées.
   for (const [id] of [...neighbors].sort((a, b) => a[1].size - b[1].size)) {
     if (visited.has(id)) continue;
 

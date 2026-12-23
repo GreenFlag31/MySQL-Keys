@@ -65,12 +65,16 @@ const STRING_TYPES = new Map<number, [text: string, binary: string]>([
   [Types.LONG_BLOB, ["longtext", "longblob"]],
 ]);
 
+/**
+ * Runs one request at a time on the connection. `USE` changes the database for later queries,
+ * and `START TRANSACTION` closes any transaction already in progress.
+ */
 export function createTablesSession(connection: Connection, isReadOnly: () => boolean) {
   let queue: Promise<unknown> = Promise.resolve();
   let recordPage: RecordPage | undefined;
 
   async function run(request: TablesRequest): Promise<TablesReply> {
-    const { requestId } = request; // compteur d'actions (auto incr) pour les demandes
+    const { requestId } = request;
 
     try {
       switch (request.type) {
@@ -183,17 +187,14 @@ export function createTablesSession(connection: Connection, isReadOnly: () => bo
   }
 
   return (request: TablesRequest): Promise<TablesReply> => {
-    // Si l'utilisateur ouvre une autre table pendant un chargement, le nouvel aperçu attend.
-    // Sur la même connexion, un START TRANSACTION clôt la transaction en cours,
-    // et un USE change la base utilisée par les SELECT suivants.
     const reply = queue.then(() => run(request));
     queue = reply;
     return reply;
   };
 }
 
+/** Uses a read-only transaction because even a SELECT can call a function that writes to a table. */
 async function loadReadOnlyPreview(connection: Connection, request: PreviewRequest) {
-  // Un SELECT peut appeler une fonction MySQL qui tente de modifier une table.
   try {
     await connection.query("START TRANSACTION READ ONLY");
   } catch (error) {
@@ -241,6 +242,7 @@ async function listTables(connection: Connection, database: string) {
   return { tables, queryDurationMs };
 }
 
+/** An empty SQL field opens the default table view. Row edits require every primary key column in the result. */
 async function loadPreview(connection: Connection, request: PreviewRequest) {
   const { requestId, database, table, sql } = request;
   const tableName = qualifyTable(database, table);
@@ -250,7 +252,6 @@ async function loadPreview(connection: Connection, request: PreviewRequest) {
     .filter((column) => column.primaryPosition !== null)
     .sort((first, second) => Number(first.primaryPosition) - Number(second.primaryPosition));
 
-  // La webview envoie une chaîne vide pour ouvrir les résultats par défaut de la table.
   const preview =
     sql === ""
       ? await loadDefaultRecordsPage(connection, tableName, request.page, keyColumns)
@@ -315,6 +316,7 @@ async function loadPreview(connection: Connection, request: PreviewRequest) {
   return { reply, page: recordPage };
 }
 
+/** Pages through the SELECT results while keeping the record count tied to the open table. */
 async function loadCustomRecordsPage(
   connection: Connection,
   tableName: string,
@@ -350,6 +352,10 @@ async function describeQuery(connection: Connection, sql: string): Promise<Field
   }
 }
 
+/**
+ * Grants row edits only for results that can be traced to the open table.
+ * `SELECT o.*` can still come from a join. Preparing the queries checks original column names and the table behind an alias.
+ */
 async function usesOpenTable(
   connection: Connection,
   sql: string,
@@ -358,7 +364,6 @@ async function usesOpenTable(
   table: string,
   fields: FieldPacket[],
 ): Promise<boolean> {
-  // SELECT o.* FROM orders o JOIN invoices i ... peut ne renvoyer que des champs de orders.
   if (!hasSingleTableSource(sql)) return false;
 
   const originalFields = await describeQuery(connection, sql);
@@ -375,7 +380,6 @@ async function usesOpenTable(
     return false;
   }
 
-  // La requête est seulement préparée pour vérifier le nom réel de la table derrière un alias.
   const baseFields = await describeQuery(
     connection,
     `SELECT /*+ NO_MERGE(records) */ * FROM ${source}`,
@@ -386,13 +390,16 @@ async function usesOpenTable(
   );
 }
 
+/**
+ * Builds the Add record form from the table schema, even when the current SELECT shows different columns.
+ * `COLUMN_DEFAULT = NULL` implies a NULL default only for nullable fields.
+ */
 function describeInsert(metadata: ColumnRow[], isInnoDB: boolean) {
   const columns: InsertColumn[] = [];
   if (!isInnoDB) {
     return { columns, restriction: "Adding records requires an InnoDB table." };
   }
 
-  // Le formulaire suit la table, même si le SELECT courant affiche d'autres colonnes.
   for (const column of metadata) {
     if (/\b(?:VIRTUAL|STORED) GENERATED\b/.test(column.extra)) continue;
 
@@ -414,7 +421,6 @@ function describeInsert(metadata: ColumnRow[], isInnoDB: boolean) {
       type: column.type,
       nullable,
       optional,
-      // MySQL renvoie aussi COLUMN_DEFAULT = NULL pour une colonne obligatoire sans défaut.
       defaultsToNull: nullable && column.defaultValue === null,
     });
   }
@@ -422,14 +428,13 @@ function describeInsert(metadata: ColumnRow[], isInnoDB: boolean) {
   return { columns, restriction: "" };
 }
 
+/** Uses MySQL's result type for expressions such as `price * quantity AS total`. */
 function describeColumn(
   field: FieldPacket,
   metadata: ColumnRow | undefined,
   canEdit: boolean,
 ): RecordColumn {
   const code = field.columnType ?? field.type;
-  // Sans métadonnées de la table, on lit le type dans le résultat MySQL.
-  // Par exemple, `price * quantity AS total` produit une colonne calculée.
   const typeNames = Types as typeof Types & Partial<Record<number, string>>;
   const resultType =
     code === undefined
@@ -453,6 +458,7 @@ function describeColumn(
   };
 }
 
+/** Keeps MySQL JSON text intact so copying a record preserves integers beyond JavaScript's safe range. */
 function displayRecord(
   row: MySqlValue[],
   columns: RecordColumn[],
@@ -466,7 +472,6 @@ function displayRecord(
 
   const primaryKey: string[] = [];
   const properties = row.map((value, index) => {
-    // Conserver les nombres d'un JSON MySQL sans repasser par JSON.parse/Number.
     let json: string;
     if (typeof value === "string" && fields[index].columnType === Types.JSON) json = value;
     else if (Buffer.isBuffer(value)) json = JSON.stringify({ base64: value.toString("base64") });
@@ -484,6 +489,10 @@ function displayRecord(
   return { cells, json: `{\n${properties.join(",\n")}\n}`, primaryKey };
 }
 
+/**
+ * Locks the candidate row and checks it against the editor's snapshot before saving.
+ * Fetching up to two matches lets us reject an ambiguous key. Any MySQL warning rolls back the edit.
+ */
 async function saveRecord(
   connection: Connection,
   tableName: string,
@@ -514,14 +523,12 @@ async function saveRecord(
   await connection.beginTransaction();
   try {
     const selectedColumns = page.columns.map(({ name }) => escapeId(name, true)).join(", ");
-    // Garde fou avec LIMIT 2: une conversion de bigInt en Decimal pourrait donner un where avec plusieurs résultats (cast)
     const [current] = await connection.execute<RowDataPacket[][]>({
       sql: `SELECT ${selectedColumns} FROM ${tableName} WHERE ${where} LIMIT 2 FOR UPDATE`,
       rowsAsArray: true,
       jsonStrings: true,
       values: keys,
     });
-    // La ligne doit encore correspondre à ce qui a été chargé avant l'ouverture de l'éditeur.
     if (current.length !== 1 || JSON.stringify(current[0]) !== JSON.stringify(record)) {
       throw new Error("This record changed in MySQL. Reload the results before editing it again.");
     }
@@ -540,6 +547,10 @@ async function saveRecord(
   }
 }
 
+/**
+ * Binds key values without losing precision. `DECIMAL(20,0)` fits signed and unsigned BIGINTs,
+ * keeping adjacent keys like `9007199254740992` and `9007199254740993` distinct.
+ */
 function recordKey(page: EditablePage, row: number) {
   const record = page.rows[row];
   if (!record) throw new Error("This record is no longer available.");
@@ -551,8 +562,6 @@ function recordKey(page: EditablePage, row: number) {
       if (Buffer.isBuffer(keys[position])) return `${column} = CAST(? AS BINARY)`;
 
       const { type } = page.columns[index];
-      // DECIMAL(20,0) couvre les BIGINT signés et non signés. Un DOUBLE pourrait
-      // confondre deux clés telles que 9007199254740992 et 9007199254740993.
       const decimal = /^bigint\b/i.test(type) ? "20,0" : /^decimal\((\d+,\d+)\)/i.exec(type)?.[1];
       if (decimal) return `${column} = CAST(? AS DECIMAL(${decimal}))`;
 
@@ -563,6 +572,7 @@ function recordKey(page: EditablePage, row: number) {
   return { keys, where };
 }
 
+/** Omitted fields use MySQL defaults. An empty field list inserts a row entirely from defaults. */
 async function insertRecord(
   connection: Connection,
   tableName: string,
@@ -587,7 +597,6 @@ async function insertRecord(
 
   await connection.beginTransaction();
   try {
-    // Avec des listes vides, MySQL insère une ligne avec les valeurs par défaut de la table.
     const [result] = await connection.execute<ResultSetHeader>(
       `INSERT INTO ${tableName} (${names.join(", ")}) VALUES (${placeholders})`,
       values,
@@ -601,6 +610,7 @@ async function insertRecord(
   }
 }
 
+/** Keeps each selected composite key together, as in `(a = 1 AND b = 2) OR (a = 3 AND b = 4)`. */
 async function deleteRecords(
   connection: Connection,
   tableName: string,
@@ -608,7 +618,6 @@ async function deleteRecords(
   rows: number[],
 ): Promise<void> {
   const records = [...new Set(rows)].map((row) => recordKey(page, row));
-  // Les parenthèses gardent chaque tuple de clé composite intact, par exemple (a = 1 AND b = 2).
   const where = records.map((record) => `(${record.where})`).join(" OR ");
   await connection.execute(
     `DELETE FROM ${tableName} WHERE ${where}`,

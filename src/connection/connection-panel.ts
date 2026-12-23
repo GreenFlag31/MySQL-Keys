@@ -111,12 +111,16 @@ export function openConnectionPanel(
     postReply({ type: "connection-target-changed", title });
   }
 
+  /**
+   * Save the environment, performs a title update and refresh side bar connections.
+   * @param environment DEV, PROD, ACC env.
+   */
   async function saveEnvironment(environment: Environment): Promise<void> {
     try {
       await environments.save(environment);
       updateConnectionTitle();
       postReply({ type: "environment-saved", environment });
-      onSettingsChanged(); // refresh
+      onSettingsChanged();
     } catch {
       postReply({
         type: "environment-save-error",
@@ -125,8 +129,12 @@ export function openConnectionPanel(
     }
   }
 
+  /**
+   * Restores focus to the active webview so Ctrl+W works after loading.
+   * Closes the connection if its profile was removed and its Disconnect button is gone.
+   * Auto-connect is offered on the first load without a session, since a webview reload can leave MySQL connected.
+   */
   async function loadConnectionSettings(autoConnectProfileId?: string): Promise<void> {
-    // Au premier chargement, la webview est prête à reprendre le focus pour Ctrl+W.
     if (panel.active) panel.reveal(panel.viewColumn);
 
     const connections = await listSavedConnections(secrets).catch(() => undefined);
@@ -136,7 +144,6 @@ export function openConnectionPanel(
       typeof active === "object" &&
       !connections.some((profile) => profile.id === active.id);
 
-    // Si le profil actif a été supprimé, sa carte ne permettra plus de se déconnecter.
     if (activeProfileRemoved) closeConnection();
 
     const environmentSettings = environments.list();
@@ -169,9 +176,10 @@ export function openConnectionPanel(
     }
   }
 
-  async function saveNewConnection(
-    { type: _type, ...details }: SaveAndConnectRequest,
-  ): Promise<SavedConnection | undefined> {
+  async function saveNewConnection({
+    type: _type,
+    ...details
+  }: SaveAndConnectRequest): Promise<SavedConnection | undefined> {
     try {
       const profile = await storeConnection(secrets, details);
       postReply({ type: "connection-saved", connection: profile });
@@ -184,6 +192,10 @@ export function openConnectionPanel(
     }
   }
 
+  /**
+   * Saves a new profile once MySQL accepts its credentials and database.
+   * Closes the connection if saving fails or the tab closes before the session takes ownership.
+   */
   async function onConnect(request: StartConnectionRequest): Promise<void> {
     if (session === "connecting") return;
 
@@ -207,7 +219,6 @@ export function openConnectionPanel(
 
       connection = await connectToMysql(credentials, verifySshHost, onConnectionLost);
 
-      // MySQL doit accepter les identifiants et la base avant l’enregistrement du profil.
       const profile = "type" in credentials ? await saveNewConnection(credentials) : credentials;
       if (!profile) return;
       if (lost) {
@@ -238,15 +249,12 @@ export function openConnectionPanel(
     } catch (error) {
       postReply({ type: "connect-error", text: connectionError(error) });
     } finally {
-      // Ferme la connexion si le profil n’a pas pu être enregistré ou si l’onglet a été fermé.
       connection?.close();
       if (session === "connecting") session = undefined;
     }
   }
 
-  /**
-   * Mettre à jour un profil déconnecte l'utilisateur, réactualisation
-   */
+  /** Disconnects the active session only when its own profile changes. */
   async function saveProfileChanges(request: UpdateConnectionRequest): Promise<void> {
     try {
       const profile = await updateConnection(secrets, request);
@@ -258,7 +266,6 @@ export function openConnectionPanel(
         return;
       }
 
-      // Si Local est connecté, enregistrer les changements de Staging laisse Local connecté.
       if (typeof session === "object" && session.id === profile.id) {
         disconnect();
       }
@@ -288,6 +295,7 @@ export function openConnectionPanel(
     }
   }
 
+  /** Sends the favorite update to both views if the originating session is still active. */
   async function saveDatabaseFavorite({
     database,
     favorite,
@@ -297,7 +305,6 @@ export function openConnectionPanel(
 
     try {
       await databaseFavorites.save(active.id, database, favorite);
-      // si déco et reco, plus la même vue (plus la même session)
       if (session === active) {
         const reply = { type: "database-favorite-saved", database, favorite } as const;
         postReply(reply);
@@ -308,12 +315,12 @@ export function openConnectionPanel(
     }
   }
 
+  /** Updates the tab title when browsing another database over the same connection. */
   async function showTableData(request: TablesRequest): Promise<void> {
     const active = session;
     if (typeof active !== "object") return;
 
     if (request.type === "list-tables") {
-      // Une même connexion peut parcourir plusieurs bases, par exemple acme puis globex.
       active.selectedDatabase = request.database;
       updateConnectionTitle();
     }
@@ -332,7 +339,9 @@ export function openConnectionPanel(
       tables: active.tables,
       loadFavorites: () => databaseFavorites.load(active.id),
     });
-    diagram.panel.onDidDispose(() => { diagram = undefined; });
+    diagram.panel.onDidDispose(() => {
+      diagram = undefined;
+    });
   }
 
   function closeConnection(): void {
@@ -400,17 +409,19 @@ export function openConnectionPanel(
       case "choose-private-key":
         return choosePrivateKey(request.data.form);
       case "load-connection-settings":
-        // Le rechargement du contenu de la webview peut laisser la session MySQL en cours.
         if (!request.data.initialWebviewLoad || session) return loadConnectionSettings();
         return loadConnectionSettings(autoConnectProfileId);
       case "save-environment":
         return saveEnvironment(request.data.environment);
       case "preview-connection-import":
         return connectionImport.preview(environments.get).then(postReply, () => {
-          postReply({ type: "connection-import-error", text: "Could not read the MySQL extension’s saved connections." });
+          postReply({
+            type: "connection-import-error",
+            text: "Could not read the MySQL extension’s saved connections.",
+          });
         });
       case "import-connections":
-        return connectionImport.save(request.data.ids).then(reply => {
+        return connectionImport.save(request.data.ids).then((reply) => {
           postReply(reply);
           if (reply.connections.length) onSettingsChanged();
         });
@@ -451,6 +462,15 @@ export function openConnectionPanel(
     closeConnection();
   });
 
-  webview.html = connectionView(webview, styles, scripts, environmentStyles, importStyles, resultsStyles, tableStyles, basecoat);
+  webview.html = connectionView(
+    webview,
+    styles,
+    scripts,
+    environmentStyles,
+    importStyles,
+    resultsStyles,
+    tableStyles,
+    basecoat,
+  );
   return panel;
 }

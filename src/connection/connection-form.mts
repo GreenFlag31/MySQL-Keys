@@ -15,6 +15,10 @@ declare function acquireVsCodeApi(): ConnectionWebviewApi;
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
 
+/**
+ * Reserves F4 for refreshing connections while this screen is active, since VS Code also uses it for search results.
+ * The page can take focus without adding a tab stop. Arrow keys can start from a focused tab button after a click.
+ */
 function initializeConnectionForm(): void {
   const screen = document.getElementById('connection-screen')!;
   const form = document.querySelector<HTMLFormElement>('#connection-form')!;
@@ -144,7 +148,6 @@ function initializeConnectionForm(): void {
     if (event.key === 'F4') {
       if (event.ctrlKey) return;
 
-      // F4 sert aussi à parcourir les résultats de recherche de VS Code.
       event.preventDefault();
       event.stopPropagation();
       if (!event.repeat) refresh.click();
@@ -154,7 +157,6 @@ function initializeConnectionForm(): void {
     const focused = document.activeElement;
     if (!focused || pending) return;
 
-    // Un clic sur un onglet laisse le focus sur son bouton.
     const navigationStart = focused === document.body || (fields.contains(focused) && focused.matches('[data-connection-tab]'));
     const down = event.key === 'ArrowDown';
     const step = down ? 1 : -1;
@@ -319,7 +321,6 @@ function initializeConnectionForm(): void {
   });
 
   window.addEventListener('load', () => {
-    // Le tabindex négatif permet de focaliser la page en gardant l’ordre de tabulation.
     document.body.tabIndex = -1;
     document.body.focus({ preventScroll: true });
     loadConnectionSettings(true);

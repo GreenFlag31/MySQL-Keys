@@ -20,15 +20,16 @@ import {
 
 const CWEIJAN_PASSWORD_PREFIX = "dbclient_a$";
 
+/** Reads both plain-text passwords and passwords in Database Client's encoded format. */
 function decodePassword(password = ""): string {
   if (!password.startsWith(CWEIJAN_PASSWORD_PREFIX)) return password;
 
-  // MySQL 8.4.2 utilise une clé et un IV fixes pour ce format de Memento.
   const decipher = createDecipheriv("aes-128-cbc", "BDFHJLNPpnljhfdb", "qeO9xrUlSC7bK2s3");
   const encrypted = Buffer.from(password.slice(CWEIJAN_PASSWORD_PREFIX.length), "base64");
   return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
 }
 
+/** VS Code stores each extension's global state in one `ItemTable` row, keyed by extension ID. */
 async function readCweijanProfiles(globalStoragePath: string): Promise<Record<string, unknown>> {
   const { DatabaseSync } = await import("node:sqlite");
   const database = new DatabaseSync(resolve(globalStoragePath, "..", "state.vscdb"), {
@@ -36,7 +37,6 @@ async function readCweijanProfiles(globalStoragePath: string): Promise<Record<st
   });
 
   try {
-    // Un Memento global occupe une seule ligne ItemTable, nommée d’après l’identifiant de l’extension.
     const row = database
       .prepare("SELECT value FROM ItemTable WHERE key = ?")
       .get(CWEIJAN_EXTENSION_ID);
@@ -48,6 +48,7 @@ async function readCweijanProfiles(globalStoragePath: string): Promise<Record<st
   }
 }
 
+/** Imports a read-only profile only when it can keep that protection in its new environment. */
 function toImportCandidate(
   id: string,
   value: unknown,
@@ -60,7 +61,6 @@ function toImportCandidate(
   const profile = parsed.data;
   if (profile.useHTTPProxy || profile.useSocksProxy) return;
 
-  // Un profil en lecture seule doit retrouver cette protection dans son nouvel environnement.
   const environment = profile.readonly ? readOnlyEnvironment : defaultEnvironment;
   if (!environment) return;
 
@@ -94,8 +94,8 @@ function toImportCandidate(
   if (result.success) return { profile: result.data, environment };
 }
 
+/** Treats two labels for the same MySQL account as duplicates unless they use different tunnels. */
 function connectionTarget({ host, port, user, database, sshTunnel }: SavedConnection): string {
-  // Deux alias pour le même compte MySQL pointent vers la même cible, sauf s’ils passent par des tunnels différents.
   return JSON.stringify([
     host.toLowerCase(),
     port,
@@ -108,6 +108,7 @@ function connectionTarget({ host, port, user, database, sshTunnel }: SavedConnec
 export function createConnectionImport(secrets: SecretStorage, globalStoragePath: string) {
   const candidates = new Map<string, StoredConnection>();
 
+  /** Derives IDs from the source extension and profile key so renaming an imported profile keeps it recognizable. */
   async function preview(
     getEnvironment: (id: EnvironmentId) => Environment,
   ): Promise<ConnectionImportPreview> {
@@ -131,8 +132,6 @@ export function createConnectionImport(secrets: SecretStorage, globalStoragePath
     for (const [sourceKey, value] of Object.entries(profiles)) {
       if (!cweijanProfileTypeSchema.safeParse(value).success) continue;
 
-      // MySQL Keys utilise le SHA-256 de « extensionSource:cléDuProfilMemento » comme identifiant.
-      // Chaque aperçu recalcule la même valeur et retrouve le profil enregistré, même s’il a été renommé.
       const id = createHash("sha256").update(`${CWEIJAN_EXTENSION_ID}:${sourceKey}`).digest("hex");
       if (savedIds.has(id)) {
         alreadySaved++;
@@ -169,6 +168,7 @@ export function createConnectionImport(secrets: SecretStorage, globalStoragePath
     };
   }
 
+  /** Saves profiles from the latest preview and keeps failed entries available for a retry. */
   async function save(ids: string[]): Promise<ConnectionsImported> {
     const connections: SavedConnection[] = [];
     let failed = 0;

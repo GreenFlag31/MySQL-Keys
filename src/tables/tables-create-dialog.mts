@@ -18,8 +18,8 @@ const TEMPLATES = {
   ),
 };
 
+/** Gives the fallback textarea the same SQL with the CodeMirror placeholder markers removed. */
 function createTemplate(title: string, name: string, snippet: string) {
-  // Le textarea de secours affiche le même SQL, sans les marqueurs CodeMirror.
   const nameField = '${1:' + name + '}';
   const anchor = snippet.indexOf(nameField);
   const sql = snippet.replace(nameField, name).replace('${0}', '');
@@ -67,6 +67,7 @@ export function initializeCreateDialog(
     editor?.setReadOnly(run.disabled);
   }
 
+  /** Upgrades to the interactive template only while the original text and selection are still in place. */
   async function loadEditor(): Promise<void> {
     if (editor || loadingEditor) return;
 

@@ -19,6 +19,7 @@ export async function rememberRecentConnection(storage: Memento, id: string): Pr
   await storage.update(RECENT_KEY, updated);
 }
 
+/** Resolves recent profile IDs against the current connection labels and environment colors. */
 export async function loadSidebarConnections(
   storage: Memento,
   secrets: SecretStorage,
@@ -28,7 +29,6 @@ export async function loadSidebarConnections(
     .filter((profile) => profile !== undefined);
   const environments = createEnvironmentSettings(storage);
 
-  // Seuls les identifiants sont mémorisés pour retrouver les noms et couleurs actuels.
   return profiles.map((profile) => {
     const { id, label } = profile;
     const { name, color } = environments.get(profile.environment);

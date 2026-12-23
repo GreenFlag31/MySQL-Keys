@@ -8,6 +8,7 @@ describe('ER Diagram screen', () => {
     const database = 'logistics';
     const keyColumns = ['tenant_id', 'order_id'];
     const sources = ['billing', 'shipments'];
+    /** Including `shipment_id` in the unique key allows several shipments per order. */
     const shipmentKey = [...keyColumns, 'shipment_id'];
     const columns = sources.flatMap(tableName => keyColumns.map(name => ({
       tableName, name, type: 'int', nullable: 'NO', primaryPosition: null,
@@ -21,7 +22,6 @@ describe('ER Diagram screen', () => {
       referencedTable: 'orders',
       referencedColumn: columnName,
     })));
-    // Pour shipments, l’index unique contient aussi shipment_id, donc plusieurs lignes peuvent viser une commande.
     const uniqueIndexes = [
       { databaseName: 'sales', tableName: 'orders', indexName: 'PRIMARY', names: keyColumns },
       { databaseName: database, tableName: 'billing', indexName: 'order_unique', names: keyColumns },

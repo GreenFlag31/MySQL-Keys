@@ -11,7 +11,7 @@ const preview = {
   sql: '',
 };
 
-// L’ordre des colonnes affichées diffère de l’ordre des colonnes dans la clé primaire.
+/** The grid shows `order` first, while the primary key starts with `tenant.id`. */
 const columns = [
   { name: 'order', type: 'bigint unsigned', primaryPosition: 2 },
   { name: 'tenant.id', type: 'int', primaryPosition: 1 },
@@ -118,7 +118,6 @@ describe('Table Records screen', () => {
   });
 
   it('should display query results from a join without allowing edits or deletions', async () => {
-    // Même si tous les champs viennent de orders, la jointure peut dupliquer une ligne.
     const preparedFields = fields.map(({ name }) => ({
       name, orgName: name, schema: preview.database, orgTable: preview.table, table: 'o',
     }));

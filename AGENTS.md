@@ -2,7 +2,7 @@
 - Le Javascript (Typescript) moderne doit être privilégié.
 - let, const, pas de var
 - Nom de variables, fonctions, etc. en anglais
-- Commentaires concernant la business logique en français.
+- Écrire les commentaires de code en anglais. Privilégier la JSDoc au-dessus des méthodes non triviales.
 - Privilégier les early return et éviter l'imbrication.
 - Privilégier lorsque c'est possible des fonctions pures.
 - Faire des fonctions qui ont une plus-value, pas un simple `return "condition"`.
@@ -15,4 +15,4 @@
 - Le code doit être un peu aéré pour faciliter la lecture.
 - visuel: rajouter des petites icônes ici et là pour améliorer la compréhension de l'utilisateur.
 - les fichiers doivent être rangés correctement: tables-interfaces doit contenir les interfaces, tables validation la validation ZOD, etc.
-- Rajoute un commentaire (un exemple est encore mieux) si quelque est non trivial.
+- Expliquer les règles métier ou les cas limites qui ne se déduisent pas du code. Ajouter un exemple quand il aide à comprendre.

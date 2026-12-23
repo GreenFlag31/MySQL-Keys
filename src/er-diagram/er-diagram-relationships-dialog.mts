@@ -9,6 +9,7 @@ export function initializeRelationshipsDialog(dialog: HTMLDialogElement) {
   const rows = table.tBodies[0];
 
   return {
+    /** Describes self-references from parent to children, as with `category.parent_id`. */
     show(card: ErGraphCard, links: ErGraphLink[], cards: ReadonlyMap<string, ErGraphCard>): void {
       title.textContent = card.name;
       empty.hidden = links.length > 0;
@@ -19,7 +20,6 @@ export function initializeRelationshipsDialog(dialog: HTMLDialogElement) {
         const from = cards.get(source)!;
         const to = cards.get(target)!;
         const row = rows.insertRow();
-        // Une auto-référence se lit du parent vers ses enfants, par exemple category → category.parent_id.
         const outgoing = card.id === source && source !== target;
         renderRelationship(row, from, to, key, outgoing);
 
@@ -42,6 +42,7 @@ export function initializeRelationshipsDialog(dialog: HTMLDialogElement) {
   };
 }
 
+/** A composite foreign key is optional if any of its columns can be NULL. */
 function renderRelationship(
   row: HTMLTableRowElement,
   source: ErGraphCard,
@@ -66,7 +67,6 @@ function renderRelationship(
   cardinality.append(badge);
 
   if (outgoing) {
-    // Pour une clé composite, une seule colonne nullable suffit à rendre la relation facultative.
     const required = key.columns.every(name => source.columns.some(column => column.name === name && column.nullable === false));
     const quantity = required ? 'exactly one row' : 'at most one row';
     relationship.append('Each row in ', code(source.name), ` references ${quantity} in `, code(target.name), '.');

@@ -6,6 +6,10 @@ type BasecoatCombobox = HTMLElement & {
   setValue?: (value: string) => void;
 };
 
+/**
+ * Opens Basecoat's menu when the search field gets focus, including from the keyboard.
+ * Lets Basecoat finish restoring focus before switching databases and handles Alt+Enter before Basecoat selects the option.
+ */
 export function initializeDatabasePicker(
   picker: BasecoatCombobox,
   select: (database: string) => void,
@@ -60,10 +64,10 @@ export function initializeDatabasePicker(
     return option;
   }
 
+  /** Reopens the menu so Basecoat picks up the new order, then restores the highlighted database by name. */
   function renderOptions(): void {
     const wasOpen = popover.getAttribute('aria-hidden') === 'false';
     const highlightedDatabase = getHighlightedOption()?.dataset.value;
-    // Réouvrir via Basecoat recalcule les options visibles et leur ordre de navigation.
     picker.close?.();
     const orderedDatabases = [
       ...databases.filter(database => favorites.has(database)),
@@ -78,7 +82,6 @@ export function initializeDatabasePicker(
     }
 
     search.click();
-    // Basecoat met à jour la surbrillance au survol. On garde ainsi la même base après le tri.
     const highlighted = orderedOptions.find(option => option.dataset.value === highlightedDatabase);
     highlighted?.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
   }
@@ -88,11 +91,9 @@ export function initializeDatabasePicker(
     if (!database || popover.getAttribute('aria-hidden') !== 'false') return;
 
     selected = database;
-    // Basecoat termine la sélection en redonnant le focus au champ base de données.
     queueMicrotask(() => select(database));
   });
   search.addEventListener('focus', () => {
-    // On déclenche le clic de Basecoat pour ouvrir la liste aussi au clavier.
     search.click();
     search.select();
   });
@@ -105,7 +106,6 @@ export function initializeDatabasePicker(
     if (event.ctrlKey || event.shiftKey || event.metaKey || event.isComposing) return;
     if (popover.getAttribute('aria-hidden') !== 'false') return;
 
-    // Intercepter le raccourci avant que Basecoat ne traite Entrée comme une sélection.
     event.preventDefault();
     event.stopPropagation();
     if (event.repeat) return;
