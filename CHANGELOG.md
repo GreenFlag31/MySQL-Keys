@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+- Import saved MySQL connections from Database Client (`cweijan.vscode-mysql-client2`). Preview the profiles and choose which ones to import.
+- Create databases and tables from the table browser. Use the table menu to inspect columns, indexes, and foreign keys, or to delete a table or view after confirmation.
+- Open an entity-relationship diagram in a separate tab. Click a table to inspect its foreign keys and relationship cardinalities.
+- Refresh saved connections, the table browser, record results, and the ER diagram with `F4`. Each screen shows when it was last refreshed.
+- Run `UPDATE` and `DELETE` from the records SQL editor in writable environments. Queries without a top-level `WHERE` require confirmation. Refresh and pagination only rerun read queries.
+- Restrict grid edits and deletions to results drawn solely from the current InnoDB table that include all primary key columns under their original names.
+- Show environment badges in dialogs and require confirmation before deleting a saved connection.
+
 ## 0.2.0
 
 - Reopen up to three recent connections from the MySQL sidebar, with environment labels and colors.
