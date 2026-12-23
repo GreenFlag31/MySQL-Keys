@@ -1,12 +1,12 @@
 import { shortcut } from '../shortcuts-view';
 
-export function databasePickerView(id: string): string {
+export function databasePickerView(id: string, { showFavoriteShortcut = true } = {}): string {
   return `<div class="tables-database-picker">
     <div class="tables-database-heading">
       <label class="label" for="${id}">Database</label>
-      <div class="shortcut-hints tables-database-hints">
+      ${showFavoriteShortcut ? `<div class="shortcut-hints tables-database-hints">
         ${shortcut('Toggle favorite', 'Alt', 'Enter')}
-      </div>
+      </div>` : ''}
     </div>
     <div id="${id}-picker" class="combobox" data-auto-highlight="true">
       <input id="${id}" class="input" type="search" role="combobox" aria-controls="${id}-options"

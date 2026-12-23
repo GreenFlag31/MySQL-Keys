@@ -14,17 +14,30 @@ export interface ErColumn {
   name: string;
   type: string;
   primary: boolean;
+  nullable?: boolean;
 }
 
 export interface ErTable {
   name: string;
   columns: ErColumn[];
-  foreignKeys: TableForeignKey[];
+  foreignKeys: ErForeignKey[];
 }
 
-export interface ErColumnRow extends RowDataPacket, Omit<ErColumn, 'primary'> {
+export interface ErForeignKey extends TableForeignKey {
+  cardinality: '1:1' | '1:N' | null;
+}
+
+export interface ErColumnRow extends RowDataPacket, Omit<ErColumn, 'primary' | 'nullable'> {
   tableName: string;
   primaryPosition: number | null;
+  nullable: 'YES' | 'NO';
+}
+
+export interface ErIndexColumnRow extends RowDataPacket {
+  databaseName: string;
+  tableName: string;
+  indexName: string;
+  columnName: string | null;
 }
 
 export interface ErGraphNode extends ErTable {
@@ -40,7 +53,7 @@ export interface ErGraphCard extends ErGraphNode {
 export interface ErGraphLink {
   source: string;
   target: string;
-  key: TableForeignKey;
+  key: ErForeignKey;
 }
 
 export interface ErGridCard extends ErGraphNode {

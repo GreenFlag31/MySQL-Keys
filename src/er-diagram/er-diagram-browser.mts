@@ -4,6 +4,7 @@ import { initializeRefreshedTime } from '../results/results-refreshed-time.mjs';
 import { initializeDatabasePicker } from '../tables/tables-databases.mjs';
 import { updateStatus } from '../tables/tables-feedback.mjs';
 import type { ErDiagramReply, ErDiagramRequest } from './er-diagram-interfaces.js';
+import { initializeRelationshipsDialog } from './er-diagram-relationships-dialog.mjs';
 import { renderErDiagram } from './er-diagram-render.mjs';
 
 declare function acquireVsCodeApi(): { postMessage(message: ErDiagramRequest): void };
@@ -14,6 +15,7 @@ const summary = document.getElementById('er-summary')!;
 const count = document.getElementById('er-count')!;
 const legend = document.getElementById('er-legend')!;
 const viewport = document.getElementById('er-viewport')!;
+const relationships = initializeRelationshipsDialog(document.querySelector<HTMLDialogElement>('#er-relationships')!);
 const refresh = document.querySelector<HTMLButtonElement>('#er-refresh')!;
 const refreshed = initializeRefreshedTime(document.querySelector<HTMLTimeElement>('#er-refreshed')!);
 const numberFormat = new Intl.NumberFormat();
@@ -29,12 +31,12 @@ const picker = initializeDatabasePicker(
   selected => {
     if (selected !== database) loadDiagram(selected);
   },
-  (database, favorite) => vscode.postMessage({ type: 'set-database-favorite', database, favorite }),
 );
 
 function beginRequest(message: string): number {
   pending = ++requestId;
   refresh.disabled = true;
+  relationships.close();
   viewport.hidden = summary.hidden = legend.hidden = true;
   refreshed.clear();
   updateStatus(status, message);
@@ -96,7 +98,7 @@ window.addEventListener('message', ({ data: reply }: MessageEvent<ErDiagramReply
     return;
   }
 
-  const links = renderErDiagram(viewport, database, reply.tables);
+  const links = renderErDiagram(viewport, database, reply.tables, relationships.show);
   updateStatus(status, '');
   count.textContent = `${plural(reply.tables.length, 'table')} · ${plural(links, 'relationship')}`;
   refreshed.set(reply.refreshedAt);

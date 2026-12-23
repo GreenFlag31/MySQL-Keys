@@ -331,7 +331,6 @@ export function openConnectionPanel(
       database,
       tables: active.tables,
       loadFavorites: () => databaseFavorites.load(active.id),
-      saveFavorite: saveDatabaseFavorite,
     });
     diagram.panel.onDidDispose(() => { diagram = undefined; });
   }

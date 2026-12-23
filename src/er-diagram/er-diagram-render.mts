@@ -1,13 +1,18 @@
 /// <reference lib="dom" />
 
 import type { TableForeignKey } from '../tables/tables-interfaces.js';
-import type { ErGraphCard, ErTable } from './er-diagram-interfaces.js';
+import type { ErGraphCard, ErGraphLink, ErTable } from './er-diagram-interfaces.js';
 import { layoutErDiagram } from './er-diagram-layout.mjs';
 import { CARD_WIDTH, COLUMN_HEIGHT, HEADER_HEIGHT } from './er-diagram-routing.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export function renderErDiagram(viewport: HTMLElement, database: string, tables: ErTable[]): number {
+export function renderErDiagram(
+  viewport: HTMLElement,
+  database: string,
+  tables: ErTable[],
+  showRelationships: (card: ErGraphCard, links: ErGraphLink[], cards: ReadonlyMap<string, ErGraphCard>) => void,
+): number {
   const { cards, links, width, height } = layoutErDiagram(database, tables);
   const surface = document.createElement('div');
   surface.className = 'er-surface';
@@ -26,7 +31,7 @@ export function renderErDiagram(viewport: HTMLElement, database: string, tables:
   </marker></defs>`;
   surface.append(svg);
 
-  const linksByCard = new Map<string, SVGGElement[]>();
+  const linksByCard = new Map<string, { link: ErGraphLink; group: SVGGElement }[]>();
   for (const link of links) {
     const source = cards.get(link.source)!;
     const { fromX, fromY, path } = link;
@@ -48,23 +53,25 @@ export function renderErDiagram(viewport: HTMLElement, database: string, tables:
     group.append(title, hit, line, dot);
     svg.append(group);
 
+    const relationship = { link, group };
     for (const id of new Set([link.source, link.target])) {
       const related = linksByCard.get(id);
-      if (related) related.push(group);
-      else linksByCard.set(id, [group]);
+      if (related) related.push(relationship);
+      else linksByCard.set(id, [relationship]);
     }
   }
 
   for (const card of cards.values()) {
     const element = renderCard(card);
     const related = linksByCard.get(card.id);
+    element.addEventListener('click', () => showRelationships(card, related?.map(({ link }) => link) ?? [], cards));
     if (related) {
       element.addEventListener('mouseenter', () => {
-        for (const link of related) link.classList.add('er-highlighted');
+        for (const { group } of related) group.classList.add('er-highlighted');
         surface.classList.add('er-inspecting');
       });
       element.addEventListener('mouseleave', () => {
-        for (const link of related) link.classList.remove('er-highlighted');
+        for (const { group } of related) group.classList.remove('er-highlighted');
         surface.classList.remove('er-inspecting');
       });
     }

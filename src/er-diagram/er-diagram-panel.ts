@@ -1,18 +1,17 @@
 import { Uri, ViewColumn, window } from 'vscode';
 import type { ActiveConnection } from '../connection/connection-interfaces';
-import type { DatabaseFavoriteSaved, SetDatabaseFavoriteRequest } from '../tables/tables-interfaces';
+import type { DatabaseFavoriteSaved } from '../tables/tables-interfaces';
 import type { ErDiagramReply } from './er-diagram-interfaces';
 import { erDiagramRequestSchema } from './er-diagram-validation';
 import { erDiagramView } from './er-diagram-view';
 
 export function openErDiagramPanel(
   extensionUri: Uri,
-  { title, database, tables, loadFavorites, saveFavorite }: {
+  { title, database, tables, loadFavorites }: {
     title: string;
     database: string;
     tables: ActiveConnection['tables'];
     loadFavorites: () => string[];
-    saveFavorite: (request: SetDatabaseFavoriteRequest) => Promise<void>;
   },
 ) {
   const styles = Uri.joinPath(extensionUri, 'src');
@@ -57,7 +56,6 @@ export function openErDiagramPanel(
       if (panel.active) panel.reveal(panel.viewColumn);
       return showDatabase();
     }
-    if (request.type === 'set-database-favorite') return saveFavorite(request);
     if (request.type === 'load-er-diagram') {
       database = request.database;
       panel.title = panelTitle(database);

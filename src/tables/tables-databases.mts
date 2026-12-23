@@ -9,7 +9,7 @@ type BasecoatCombobox = HTMLElement & {
 export function initializeDatabasePicker(
   picker: BasecoatCombobox,
   select: (database: string) => void,
-  saveFavorite: (database: string, favorite: boolean) => void,
+  saveFavorite?: (database: string, favorite: boolean) => void,
 ) {
   const search = picker.querySelector<HTMLInputElement>('input[type="search"]')!;
   const selection = picker.querySelector<HTMLInputElement>('input[type="hidden"]')!;
@@ -35,6 +35,12 @@ export function initializeDatabasePicker(
     option.dataset.value = database;
     option.dataset.label = database;
 
+    const name = document.createElement('span');
+    name.className = 'tables-database-name';
+    name.textContent = database;
+    option.append(name);
+    if (!saveFavorite) return option;
+
     const isFavorite = favorites.has(database);
     const star = document.createElement('button');
     star.type = 'button';
@@ -50,10 +56,7 @@ export function initializeDatabasePicker(
       saveFavorite(database, !isFavorite);
     });
 
-    const name = document.createElement('span');
-    name.className = 'tables-database-name';
-    name.textContent = database;
-    option.append(star, name);
+    option.prepend(star);
     return option;
   }
 
@@ -98,7 +101,7 @@ export function initializeDatabasePicker(
     if (event.key === 'Escape') queueMicrotask(close);
   });
   picker.addEventListener('keydown', event => {
-    if (event.target !== search || event.key !== 'Enter' || !event.altKey) return;
+    if (!saveFavorite || event.target !== search || event.key !== 'Enter' || !event.altKey) return;
     if (event.ctrlKey || event.shiftKey || event.metaKey || event.isComposing) return;
     if (popover.getAttribute('aria-hidden') !== 'false') return;
 

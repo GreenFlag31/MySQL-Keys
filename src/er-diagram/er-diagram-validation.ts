@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { setDatabaseFavoriteSchema, tablesRequestSchemas } from '../tables/tables-validation';
+import { tablesRequestSchemas } from '../tables/tables-validation';
 
 export const openErDiagramSchema = z.strictObject({
   type: z.literal('open-er-diagram'),
@@ -10,5 +10,4 @@ export const erDiagramRequestSchema = z.union([
   z.strictObject({ type: z.literal('initialize-er-diagram') }),
   tablesRequestSchemas['list-databases'],
   tablesRequestSchemas['load-er-diagram'],
-  setDatabaseFavoriteSchema,
 ]);
