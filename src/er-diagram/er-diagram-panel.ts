@@ -13,12 +13,12 @@ export function openErDiagramPanel(
   {
     title,
     database,
-    tables,
+    handleTablesRequest,
     loadFavorites,
   }: {
     title: string;
     database: string;
-    tables: ActiveConnection["tables"];
+    handleTablesRequest: ActiveConnection["handleTablesRequest"];
     loadFavorites: () => string[];
   },
 ) {
@@ -74,7 +74,7 @@ export function openErDiagramPanel(
       panel.title = panelTitle(database);
     }
 
-    const reply = await tables(request);
+    const reply = await handleTablesRequest(request);
     if (disposed) return;
 
     if (reply.type === "databases-loaded") {

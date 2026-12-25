@@ -240,7 +240,7 @@ export function openConnectionPanel(
         selectedDatabase: database,
         environment,
         close,
-        tables: createTablesSession(mysql, () => environments.get(environment).readOnly),
+        handleTablesRequest: createTablesSession(mysql, () => environments.get(environment).readOnly),
       };
       connection = undefined;
       updateConnectionTitle();
@@ -331,7 +331,7 @@ export function openConnectionPanel(
       updateConnectionTitle();
     }
 
-    void webview.postMessage(await active.tables(request));
+    void webview.postMessage(await active.handleTablesRequest(request));
   }
 
   function showErDiagram(database = ""): void {
@@ -342,7 +342,7 @@ export function openConnectionPanel(
     diagram = openErDiagramPanel(extensionUri, {
       title: [active.label, environments.get(active.environment).name].join(" · "),
       database,
-      tables: active.tables,
+      handleTablesRequest: active.handleTablesRequest,
       loadFavorites: () => databaseFavorites.load(active.id),
     });
     diagram.panel.onDidDispose(() => {

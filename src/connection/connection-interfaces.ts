@@ -106,7 +106,7 @@ export interface MysqlSession {
 export interface ActiveConnection extends Pick<SavedConnection, 'id' | 'label' | 'environment'> {
   selectedDatabase: string;
   close: () => void;
-  tables: (request: TablesRequest) => Promise<TablesReply>;
+  handleTablesRequest: (request: TablesRequest) => Promise<TablesReply>;
 }
 
 export interface ConnectionWebviewApi {
