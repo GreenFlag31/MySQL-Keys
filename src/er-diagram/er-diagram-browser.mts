@@ -15,7 +15,8 @@ const summary = document.getElementById('er-summary')!;
 const count = document.getElementById('er-count')!;
 const legend = document.getElementById('er-legend')!;
 const viewport = document.getElementById('er-viewport')!;
-const relationships = initializeRelationshipsDialog(document.querySelector<HTMLDialogElement>('#er-relationships')!);
+const relationshipsDialog = document.querySelector<HTMLDialogElement>('#er-relationships')!;
+const relationships = initializeRelationshipsDialog(relationshipsDialog);
 const refresh = document.querySelector<HTMLButtonElement>('#er-refresh')!;
 const refreshed = initializeRefreshedTime(document.querySelector<HTMLTimeElement>('#er-refreshed')!);
 const numberFormat = new Intl.NumberFormat();
@@ -25,6 +26,7 @@ let database = '';
 let displayedDatabase = '';
 let requestId = 0;
 let pending: number | undefined;
+let focusWhenDatabasesLoad = false;
 
 const picker = initializeDatabasePicker(
   document.getElementById('er-database-picker')!,
@@ -32,6 +34,12 @@ const picker = initializeDatabasePicker(
     if (selected !== database) loadDiagram(selected);
   },
 );
+
+function focusDatabase(): void {
+  if (picker.input.disabled || relationshipsDialog.open) return;
+
+  picker.input.focus({ preventScroll: true });
+}
 
 function beginRequest(message: string): number {
   pending = ++requestId;
@@ -61,9 +69,15 @@ function plural(count: number, label: string): string {
 window.addEventListener('message', ({ data: reply }: MessageEvent<ErDiagramReply>) => {
   if (reply.type === 'er-diagram-opened') {
     database = reply.database;
+    focusWhenDatabasesLoad = true;
     picker.setDatabases(databases, reply.favoriteDatabases);
     picker.setSelection(database);
     loadDatabases();
+    return;
+  }
+  if (reply.type === 'focus-database') {
+    if (picker.input.disabled) focusWhenDatabasesLoad = true;
+    else focusDatabase();
     return;
   }
   if (reply.type === 'database-favorite-saved') {
@@ -79,6 +93,8 @@ window.addEventListener('message', ({ data: reply }: MessageEvent<ErDiagramReply
     picker.setDatabases(databases);
     const selected = databases.includes(database) ? database : databases.length === 1 ? databases[0] : '';
     picker.setSelection(selected);
+    if (focusWhenDatabasesLoad && reply.panelActive) focusDatabase();
+    focusWhenDatabasesLoad = false;
 
     if (selected) {
       loadDiagram(selected);

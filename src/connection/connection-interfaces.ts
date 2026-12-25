@@ -87,6 +87,7 @@ export type ConnectionReply =
   | { type: 'environment-save-error'; text: string }
   | { type: 'connected'; id: string; database: string; environment: EnvironmentId; favoriteDatabases: string[] }
   | { type: 'connection-target-changed'; title: string }
+  | { type: 'restore-focus' }
   | { type: 'disconnected' }
   | { type: 'connection-lost' }
   | { type: 'json-copied'; success: boolean }

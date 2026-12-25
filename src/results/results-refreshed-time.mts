@@ -1,6 +1,8 @@
 /// <reference lib="dom" />
 
 const RELATIVE_TIME_LIMIT_MINUTES = 60;
+const DATE_FORMAT = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
+const TIME_FORMAT = new Intl.DateTimeFormat('en-US', { timeStyle: 'medium', hour12: true });
 
 export function initializeRefreshedTime(time: HTMLTimeElement) {
   let refreshedAt: number | undefined;
@@ -12,7 +14,7 @@ export function initializeRefreshedTime(time: HTMLTimeElement) {
 
     const minutes = Math.max(0, Math.floor((Date.now() - refreshedAt) / 60_000));
     const absolute = minutes >= RELATIVE_TIME_LIMIT_MINUTES;
-    const label = absolute ? `at ${time.title}` : formatRelativeAge(minutes);
+    const label = absolute ? time.title : formatRelativeAge(minutes);
     const text = `Updated ${label}`;
     if (time.textContent !== text) time.textContent = text;
     if (absolute) window.clearInterval(timer);
@@ -31,7 +33,7 @@ export function initializeRefreshedTime(time: HTMLTimeElement) {
       refreshedAt = timestamp;
       const date = new Date(timestamp);
       time.dateTime = date.toISOString();
-      time.title = date.toLocaleString();
+      time.title = `${DATE_FORMAT.format(date)} at ${TIME_FORMAT.format(date)}`;
       updateTimer();
     },
     clear() {

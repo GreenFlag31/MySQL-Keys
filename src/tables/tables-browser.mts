@@ -32,6 +32,8 @@ export function initializeTables(
   const search = screen.querySelector<HTMLInputElement>('#tables-search')!;
   const connections = screen.querySelector<HTMLButtonElement>('#tables-connections')!;
   const forward = screen.querySelector<HTMLButtonElement>('#tables-forward')!;
+  const createDatabase = screen.querySelector<HTMLButtonElement>('#tables-create-database')!;
+  const createTable = screen.querySelector<HTMLButtonElement>('#tables-create-table')!;
   const diagram = screen.querySelector<HTMLButtonElement>('#tables-er-diagram')!;
   const refresh = screen.querySelector<HTMLButtonElement>('#tables-refresh')!;
   const status = document.getElementById('tables-status')!;
@@ -60,6 +62,7 @@ export function initializeTables(
     },
     (name, favorite) => send({ type: 'set-database-favorite', database: name, favorite }),
   );
+  const catalogControls = [createDatabase, createTable, diagram, databasePicker.input, search];
   const records = initializeRecords(send, () => ++requestId, copy);
   const actions = initializeCatalogActions(send, () => ++requestId, () => {
     if (!database) return;
@@ -92,9 +95,8 @@ export function initializeTables(
   }
 
   function focusCatalog(): void {
-    if (database) search.focus();
-    else if (!databasePicker.input.disabled) databasePicker.input.focus();
-    else connections.focus();
+    const target = database ? search : databasePicker.input.disabled ? connections : databasePicker.input;
+    target.focus({ preventScroll: true });
   }
 
   function start(initialDatabase: string, favoriteDatabases: string[]): void {
@@ -331,20 +333,26 @@ export function initializeTables(
   });
   screen.querySelector('#tables-back')?.addEventListener('click', () => navigate('catalog'));
   catalog.addEventListener('keydown', event => {
+    if (event.defaultPrevented) return;
     if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.isComposing) return;
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
 
-    const databaseInput = databasePicker.input;
     const focused = document.activeElement;
-    if (focused !== databaseInput && focused !== search && !list.contains(focused)) return;
+    const controls = catalogControls.filter(control => !control.disabled);
+    const inList = list.contains(focused);
+    const current = inList ? controls.length : controls.findIndex(control => control === focused);
+    if (current === -1 && focused !== connections) return;
 
     event.preventDefault();
     event.stopPropagation();
-    const down = event.key === 'ArrowDown';
-    if (focused === databaseInput && down && !search.disabled) search.focus();
-    else if (focused === search && !down && !databaseInput.disabled) databaseInput.focus();
-    else if (focused === search && down) list.querySelector('button')?.focus();
-    else if (list.contains(focused) && !down && !search.disabled) search.focus();
+
+    const next = current + (event.key === 'ArrowDown' ? 1 : -1);
+    if (next === controls.length && !results.hidden && !results.inert) {
+      list.querySelector('button')?.focus();
+      return;
+    }
+
+    controls[next]?.focus();
   }, { capture: true });
   document.addEventListener('keydown', event => {
     if (!connected || document.querySelector('dialog:modal') || event.isComposing) return;
@@ -401,6 +409,10 @@ export function initializeTables(
   return {
     start,
     show: () => navigate('catalog'),
+    restoreFocus() {
+      if (active === 'catalog') focusCatalog();
+      else if (active === 'records') records.focusQuery();
+    },
     reset,
     receive,
     copied: records.copied,

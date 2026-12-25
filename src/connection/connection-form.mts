@@ -67,7 +67,9 @@ function initializeConnectionForm(): void {
     visible => {
       screen.hidden = !visible;
       refreshed.setVisible(visible);
-      if (visible) savedList.querySelector<HTMLButtonElement>('[data-active="true"] .saved-connection-action')?.focus();
+      if (visible) {
+        savedList.querySelector<HTMLButtonElement>('[data-active="true"] .saved-connection-action')?.focus({ preventScroll: true });
+      }
     },
     text => vscode.postMessage({ type: 'copy-json', text }),
   );
@@ -198,6 +200,22 @@ function initializeConnectionForm(): void {
     });
   });
 
+  /**
+   * Resume keyboard navigation when VS Code reactivates the tab.
+   * Reuse the focused control if the webview retained it.
+   */
+  function restoreFocus(): void {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused !== document.body && focused !== document.documentElement) {
+      focused.focus({ preventScroll: true });
+      return;
+    }
+    if (document.querySelector('dialog:modal')) return;
+
+    if (screen.hidden) tables.restoreFocus();
+    else document.body.focus({ preventScroll: true });
+  }
+
   window.addEventListener('message', ({ data }: MessageEvent<ConnectionReply>) => {
     if (!data) return;
 
@@ -295,6 +313,9 @@ function initializeConnectionForm(): void {
         break;
       case 'connection-target-changed':
         tables.setConnectionTitle(data.title);
+        break;
+      case 'restore-focus':
+        restoreFocus();
         break;
       case 'disconnected':
         clearActiveConnection();

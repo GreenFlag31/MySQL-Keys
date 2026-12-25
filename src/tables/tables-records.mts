@@ -433,6 +433,7 @@ export function initializeRecords(send: (request: TablesRequest) => void, nextRe
     clear,
     reload,
     receive,
+    focusQuery,
     hasTable: () => Boolean(target),
     setVisible(visible: boolean) {
       screen.hidden = !visible;

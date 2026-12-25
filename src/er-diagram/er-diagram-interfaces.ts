@@ -6,9 +6,11 @@ import type { erDiagramRequestSchema, openErDiagramSchema } from './er-diagram-v
 export type OpenErDiagramRequest = output<typeof openErDiagramSchema>;
 export type ErDiagramRequest = output<typeof erDiagramRequestSchema>;
 export type ErDiagramReply =
-  | Extract<TablesReply, { type: 'databases-loaded' | 'er-diagram-loaded' | 'tables-error' }>
+  | (Extract<TablesReply, { type: 'databases-loaded' }> & { panelActive: boolean })
+  | Extract<TablesReply, { type: 'er-diagram-loaded' | 'tables-error' }>
   | DatabaseFavoriteSaved
-  | { type: 'er-diagram-opened'; database: string; favoriteDatabases: string[] };
+  | { type: 'er-diagram-opened'; database: string; favoriteDatabases: string[] }
+  | { type: 'focus-database' };
 
 export interface ErColumn {
   name: string;

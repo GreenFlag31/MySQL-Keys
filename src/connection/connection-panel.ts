@@ -78,7 +78,7 @@ export function openConnectionPanel(
     },
   );
 
-  const { webview } = panel;
+  const webview = panel.webview;
   let session: ActiveConnection | "connecting" | undefined;
   let diagram: ReturnType<typeof openErDiagramPanel> | undefined;
   let panelDisposed = false;
@@ -95,7 +95,7 @@ export function openConnectionPanel(
         canSelectMany: false,
         openLabel: "Select private key",
       })) ?? [];
-    if (file) postReply({ type: "private-key-selected", form, path: file.fsPath });
+    if (file) void webview.postMessage({ type: "private-key-selected", form, path: file.fsPath });
   }
 
   function updateConnectionTitle(): void {
@@ -108,7 +108,7 @@ export function openConnectionPanel(
     if (panel.title === title) return;
 
     panel.title = title;
-    postReply({ type: "connection-target-changed", title });
+    void webview.postMessage({ type: "connection-target-changed", title });
   }
 
   /**
@@ -119,10 +119,10 @@ export function openConnectionPanel(
     try {
       await environments.save(environment);
       updateConnectionTitle();
-      postReply({ type: "environment-saved", environment });
+      void webview.postMessage({ type: "environment-saved", environment });
       onSettingsChanged();
     } catch {
-      postReply({
+      void webview.postMessage({
         type: "environment-save-error",
         text: "Could not save this environment.",
       });
@@ -149,7 +149,7 @@ export function openConnectionPanel(
     const environmentSettings = environments.list();
     updateConnectionTitle();
 
-    postReply({
+    void webview.postMessage({
       type: "connection-settings-loaded",
       connections,
       environments: environmentSettings,
@@ -162,14 +162,14 @@ export function openConnectionPanel(
     try {
       const profile = await loadConnection(secrets, id);
       if (!profile) {
-        postReply({
+        void webview.postMessage({
           type: "connect-error",
           text: "This saved connection could not be found.",
         });
       }
       return profile;
     } catch {
-      postReply({
+      void webview.postMessage({
         type: "connect-error",
         text: "Could not read the saved connection.",
       });
@@ -182,10 +182,10 @@ export function openConnectionPanel(
   }: SaveAndConnectRequest): Promise<SavedConnection | undefined> {
     try {
       const profile = await storeConnection(secrets, details);
-      postReply({ type: "connection-saved", connection: profile });
+      void webview.postMessage({ type: "connection-saved", connection: profile });
       return profile;
     } catch {
-      postReply({
+      void webview.postMessage({
         type: "connect-error",
         text: "Could not save this connection.",
       });
@@ -209,7 +209,7 @@ export function openConnectionPanel(
       if (typeof session !== "object") return;
 
       closeConnection();
-      postReply({ type: "connection-lost" });
+      void webview.postMessage({ type: "connection-lost" });
     }
 
     try {
@@ -222,7 +222,7 @@ export function openConnectionPanel(
       const profile = "type" in credentials ? await saveNewConnection(credentials) : credentials;
       if (!profile) return;
       if (lost) {
-        postReply({
+        void webview.postMessage({
           type: "connect-error",
           text: "The connection to the server was lost.",
         });
@@ -245,9 +245,9 @@ export function openConnectionPanel(
       connection = undefined;
       updateConnectionTitle();
       const favoriteDatabases = databaseFavorites.load(id);
-      postReply({ type: "connected", id, database, environment, favoriteDatabases });
+      void webview.postMessage({ type: "connected", id, database, environment, favoriteDatabases });
     } catch (error) {
-      postReply({ type: "connect-error", text: connectionError(error) });
+      void webview.postMessage({ type: "connect-error", text: connectionError(error) });
     } finally {
       connection?.close();
       if (session === "connecting") session = undefined;
@@ -261,7 +261,7 @@ export function openConnectionPanel(
     try {
       const profile = await updateConnection(secrets, request);
       if (!profile) {
-        postReply({
+        void webview.postMessage({
           type: "connection-update-error",
           text: "This saved connection could not be found.",
         });
@@ -272,10 +272,10 @@ export function openConnectionPanel(
         disconnect();
       }
 
-      postReply({ type: "connection-updated", connection: profile });
+      void webview.postMessage({ type: "connection-updated", connection: profile });
       onSettingsChanged();
     } catch {
-      postReply({
+      void webview.postMessage({
         type: "connection-update-error",
         text: "Could not update this connection.",
       });
@@ -287,10 +287,10 @@ export function openConnectionPanel(
       await secrets.delete(PROFILE_KEY_PREFIX + id);
       if (typeof session === "object" && session.id === id) closeConnection();
       void databaseFavorites.clear(id).catch(() => undefined);
-      postReply({ type: "connection-deleted", id });
+      void webview.postMessage({ type: "connection-deleted", id });
       onSettingsChanged();
     } catch {
-      postReply({
+      void webview.postMessage({
         type: "connection-delete-error",
         text: "Could not delete this connection.",
       });
@@ -311,7 +311,7 @@ export function openConnectionPanel(
       await databaseFavorites.save(active.id, database, favorite);
       if (session === active) {
         const reply = { type: "database-favorite-saved", database, favorite } as const;
-        postReply(reply);
+        void webview.postMessage(reply);
         diagram?.postFavorite(reply);
       }
     } catch {
@@ -331,7 +331,7 @@ export function openConnectionPanel(
       updateConnectionTitle();
     }
 
-    postReply(await active.tables(request));
+    void webview.postMessage(await active.tables(request));
   }
 
   function showErDiagram(database = ""): void {
@@ -364,11 +364,7 @@ export function openConnectionPanel(
     if (typeof session !== "object") return;
 
     closeConnection();
-    postReply({ type: "disconnected" });
-  }
-
-  function postReply(reply: ConnectionReply): void {
-    void webview.postMessage(reply);
+    void webview.postMessage({ type: "disconnected" });
   }
 
   const messages = webview.onDidReceiveMessage((message: unknown) => {
@@ -377,31 +373,34 @@ export function openConnectionPanel(
 
     if (!request.valid) {
       if (request.type === "save-and-connect" || request.type === "connect-saved") {
-        postReply({
+        void webview.postMessage({
           type: "connect-error",
           text: "Check the connection settings.",
         });
       }
       if (request.type === "save-environment") {
-        postReply({
+        void webview.postMessage({
           type: "environment-save-error",
           text: "Choose a color and enter a name of 1 to 32 characters.",
         });
       }
       if (request.type === "update-connection") {
-        postReply({
+        void webview.postMessage({
           type: "connection-update-error",
           text: "Check the connection settings.",
         });
       }
       if (request.type === "delete-connection") {
-        postReply({
+        void webview.postMessage({
           type: "connection-delete-error",
           text: "This saved connection could not be found.",
         });
       }
       if (request.type === "preview-connection-import" || request.type === "import-connections") {
-        postReply({ type: "connection-import-error", text: "Invalid connection import request." });
+        void webview.postMessage({
+          type: "connection-import-error",
+          text: "Invalid connection import request.",
+        });
       }
 
       return;
@@ -420,15 +419,18 @@ export function openConnectionPanel(
       case "save-environment":
         return saveEnvironment(request.data.environment);
       case "preview-connection-import":
-        return connectionImport.preview(environments.get).then(postReply, () => {
-          postReply({
-            type: "connection-import-error",
-            text: "Could not read the MySQL extension’s saved connections.",
-          });
-        });
+        return connectionImport.preview(environments.get).then(
+          (reply) => void webview.postMessage(reply),
+          () => {
+            void webview.postMessage({
+              type: "connection-import-error",
+              text: "Could not read the MySQL extension’s saved connections.",
+            });
+          },
+        );
       case "import-connections":
         return connectionImport.save(request.data.ids).then((reply) => {
-          postReply(reply);
+          void webview.postMessage(reply);
           if (reply.connections.length) onSettingsChanged();
         });
       case "save-and-connect":
@@ -456,14 +458,21 @@ export function openConnectionPanel(
         return showTableData(request.data);
       case "copy-json":
         return env.clipboard.writeText(request.data.text).then(
-          () => postReply({ type: "json-copied", success: true }),
-          () => postReply({ type: "json-copied", success: false }),
+          () => void webview.postMessage({ type: "json-copied", success: true }),
+          () => void webview.postMessage({ type: "json-copied", success: false }),
         );
     }
   });
 
+  const viewState = panel.onDidChangeViewState(({ webviewPanel }) => {
+    if (!webviewPanel.active || !webviewPanel.visible) return;
+
+    void webview.postMessage({ type: "restore-focus" });
+  });
+
   panel.onDidDispose(() => {
     panelDisposed = true;
+    viewState.dispose();
     messages.dispose();
     closeConnection();
   });
