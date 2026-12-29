@@ -101,8 +101,18 @@ export function initializeDatabasePicker(
   });
   search.addEventListener('blur', close);
   search.addEventListener('keydown', event => {
-    if (event.key === 'Escape') queueMicrotask(close);
-  });
+    if (event.key !== 'Escape') return;
+
+    /*
+     * The browser clears search inputs on Escape and fires an input event.
+     * That event would reopen the suggestions after we restore the selected database.
+     */
+    event.preventDefault();
+    if (popover.getAttribute('aria-hidden') !== 'false') return;
+
+    event.stopPropagation();
+    close();
+  }, { capture: true });
   picker.addEventListener('keydown', event => {
     if (!saveFavorite || event.target !== search || event.key !== 'Enter' || !event.altKey) return;
     if (event.ctrlKey || event.shiftKey || event.metaKey || event.isComposing) return;

@@ -9,7 +9,7 @@ import { createConnectionCard } from './connection-cards.mjs';
 import { initializeConnectionDeleteDialog } from './connection-delete-dialog.mjs';
 import { initializeConnectionEditor } from './connection-editor.mjs';
 import { initializeConnectionFields } from './connection-fields.mjs';
-import type { ConnectionReply, ConnectionWebviewApi, SavedConnection } from './connection-interfaces.js';
+import type { ConnectionProfileAction, ConnectionReply, ConnectionWebviewApi, SavedConnection } from './connection-interfaces.js';
 
 declare function acquireVsCodeApi(): ConnectionWebviewApi;
 
@@ -115,6 +115,22 @@ function initializeConnectionForm(): void {
     tables.setEnvironment();
     tables.reset();
     renderSavedConnections();
+  }
+
+  function openProfileAction({ type, id }: ConnectionProfileAction): void {
+    const profile = savedConnections.get(id);
+    if (!profile) {
+      updateStatus(savedFeedback, 'This saved connection could not be found.', true);
+      return;
+    }
+
+    if (type === 'edit') {
+      editor.open(profile);
+      return;
+    }
+
+    const environment = environments.get(profile.environment);
+    if (environment) deletion.open(profile, environment, id === activeProfile?.id);
   }
 
   function connectSaved(id: string, label?: string): void {
@@ -242,7 +258,9 @@ function initializeConnectionForm(): void {
         if (data.connections) updateStatus(savedStatus, savedConnections.size ? '' : 'No saved connections yet.');
         else updateStatus(savedStatus, 'Could not load saved connections.', true);
 
-        if (data.autoConnectProfileId) {
+        if (data.profileAction && data.connections) {
+          openProfileAction(data.profileAction);
+        } else if (data.autoConnectProfileId) {
           connectSaved(data.autoConnectProfileId, savedConnections.get(data.autoConnectProfileId)?.label);
         }
         break;

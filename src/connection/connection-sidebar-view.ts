@@ -28,9 +28,15 @@ export function connectionSidebarView(webview: Webview, styles: Uri, environment
     <button id="open-connection" type="button" class="sidebar-open">
       <span class="sidebar-open-icon">↗</span> Open Connection
     </button>
-    <div class="sidebar-shortcut">
-      <span>Command Palette</span>
-      ${shortcutKeys('Ctrl', 'Shift', 'P')}
+    <div class="sidebar-shortcuts">
+      <div id="sidebar-command-palette-shortcut" class="sidebar-shortcut">
+        <span>Command Palette</span>
+        ${shortcutKeys('Ctrl', 'Shift', 'P')}
+      </div>
+      <div class="sidebar-shortcut">
+        <span>Move focus</span>
+        ${shortcutKeys('Ctrl', '↑ / ↓')}
+      </div>
     </div>
     <p class="sidebar-description">A lightweight MySQL client for Visual Studio Code with keyboard shortcuts and a single-panel overview.</p>
 

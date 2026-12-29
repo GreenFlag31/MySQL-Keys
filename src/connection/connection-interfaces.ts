@@ -49,6 +49,11 @@ export type ConnectionCredentials = Pick<StoredConnection, 'host' | 'port' | 'us
 export type ConnectionErrorCode = keyof typeof CONNECTION_ERROR_MESSAGES;
 export type SshTunnelErrorCode = Extract<ConnectionErrorCode, `SSH_${string}`>;
 
+export interface ConnectionProfileAction {
+  type: 'edit' | 'delete';
+  id: string;
+}
+
 export interface ConnectionPanelOptions {
   autoConnectProfileId?: string;
   onConnectionOpened: (id: string) => void;
@@ -76,6 +81,7 @@ export type ConnectionReply =
     connections?: SavedConnection[];
     activeProfileRemoved: boolean;
     autoConnectProfileId?: string;
+    profileAction?: ConnectionProfileAction;
   }
   | { type: 'connection-saved'; connection: SavedConnection }
   | { type: 'connection-updated'; connection: SavedConnection }

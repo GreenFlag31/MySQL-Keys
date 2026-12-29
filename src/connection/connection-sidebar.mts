@@ -11,10 +11,38 @@ const list = document.getElementById('sidebar-connections-list')!;
 const template = document.querySelector<HTMLTemplateElement>('#sidebar-connection')!;
 
 if (navigator.platform.startsWith('Mac')) {
-  document.querySelector('.sidebar-shortcut kbd')!.textContent = 'Cmd';
+  document.querySelector('#sidebar-command-palette-shortcut kbd')!.textContent = 'Cmd';
 }
 
+/**
+ * Give the sidebar a starting point when VS Code focuses its webview.
+ */
+function focusOpenConnection(): void {
+  if (document.activeElement === document.body) open.focus();
+}
+
+window.addEventListener('focus', focusOpenConnection);
+if (document.hasFocus()) focusOpenConnection();
+
 open.addEventListener('click', () => vscode.postMessage({ type: 'open-connection' }));
+
+document.addEventListener('keydown', event => {
+  if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+  if (event.defaultPrevented || event.isComposing) return;
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+  const controls = [open, ...list.querySelectorAll<HTMLButtonElement>('.sidebar-profile')];
+  const focused = document.activeElement;
+  const current = controls.findIndex(control => control === focused);
+  if (current < 0 && focused !== document.body) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  const next = current < 0 ? open : controls[current + step];
+  next?.focus();
+});
 
 window.addEventListener('message', ({ data }: MessageEvent<ConnectionSidebarReply>) => {
   if ('error' in data) {
@@ -31,6 +59,11 @@ window.addEventListener('message', ({ data }: MessageEvent<ConnectionSidebarRepl
     const environmentBadge = item.querySelector<HTMLElement>('.sidebar-environment')!;
     const environmentName = item.querySelector<HTMLElement>('.sidebar-environment-name')!;
 
+    button.dataset.vscodeContext = JSON.stringify({
+      webviewSection: 'recent-connection',
+      connectionId: id,
+      preventDefaultContextMenuItems: true,
+    });
     name.textContent = label;
     name.title = label;
     environmentBadge.dataset.environmentColor = environment.color;

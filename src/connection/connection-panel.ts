@@ -1,12 +1,4 @@
-import {
-  commands,
-  env,
-  Uri,
-  ViewColumn,
-  window,
-  type ExtensionContext,
-  type WebviewPanel,
-} from "vscode";
+import { commands, env, Uri, ViewColumn, window, type ExtensionContext } from "vscode";
 import type { Environment } from "../environments/environment-interfaces";
 import { createEnvironmentSettings } from "../environments/environment-settings";
 import { openErDiagramPanel } from "../er-diagram/er-diagram-panel";
@@ -18,7 +10,7 @@ import { connectionError } from "./connection-errors";
 import type {
   ActiveConnection,
   ConnectionPanelOptions,
-  ConnectionReply,
+  ConnectionProfileAction,
   MysqlSession,
   SaveAndConnectRequest,
   SavedConnection,
@@ -43,7 +35,7 @@ const DEFAULT_PANEL_TITLE = "MySQL Connection";
 export function openConnectionPanel(
   { extensionUri, secrets, globalState, globalStorageUri }: ExtensionContext,
   { autoConnectProfileId, onConnectionOpened, onSettingsChanged }: ConnectionPanelOptions,
-): WebviewPanel {
+) {
   const styles = Uri.joinPath(extensionUri, "src", "connection");
   const scripts = Uri.joinPath(extensionUri, "out", "connection");
   const environmentStyles = Uri.joinPath(extensionUri, "src", "environments");
@@ -130,11 +122,18 @@ export function openConnectionPanel(
   }
 
   /**
+   * Hold a sidebar action until the webview receives its first settings reply.
+   */
+  let initialSettings: { profileAction?: ConnectionProfileAction } | undefined = {};
+
+  /**
    * Reload the saved connections and environments. Give the webview focus so Ctrl+W works.
    * Close the connection if its profile was deleted.
-   * @param autoConnectProfileId Profile to open when the tab starts with no MySQL connection.
    */
-  async function loadConnectionSettings(autoConnectProfileId?: string): Promise<void> {
+  async function loadConnectionSettings({
+    autoConnect = false,
+    profileAction,
+  }: { autoConnect?: boolean; profileAction?: ConnectionProfileAction } = {}): Promise<void> {
     if (panel.active) panel.reveal(panel.viewColumn);
 
     const connections = await listSavedConnections(secrets).catch(() => undefined);
@@ -149,12 +148,15 @@ export function openConnectionPanel(
     const environmentSettings = environments.list();
     updateConnectionTitle();
 
+    const action = profileAction ?? initialSettings?.profileAction;
+    initialSettings = undefined;
     void webview.postMessage({
       type: "connection-settings-loaded",
       connections,
       environments: environmentSettings,
       activeProfileRemoved,
-      autoConnectProfileId,
+      autoConnectProfileId: autoConnect && !action ? autoConnectProfileId : undefined,
+      profileAction: action,
     });
   }
 
@@ -240,7 +242,10 @@ export function openConnectionPanel(
         selectedDatabase: database,
         environment,
         close,
-        handleTablesRequest: createTablesSession(mysql, () => environments.get(environment).readOnly),
+        handleTablesRequest: createTablesSession(
+          mysql,
+          () => environments.get(environment).readOnly,
+        ),
       };
       connection = undefined;
       updateConnectionTitle();
@@ -414,8 +419,7 @@ export function openConnectionPanel(
       case "choose-private-key":
         return choosePrivateKey(request.data.form);
       case "load-connection-settings":
-        if (!request.data.initialWebviewLoad || session) return loadConnectionSettings();
-        return loadConnectionSettings(autoConnectProfileId);
+        return loadConnectionSettings({ autoConnect: request.data.initialWebviewLoad && !session });
       case "save-environment":
         return saveEnvironment(request.data.environment);
       case "preview-connection-import":
@@ -487,5 +491,22 @@ export function openConnectionPanel(
     tableStyles,
     basecoat,
   );
-  return panel;
+  return {
+    panel,
+    get connectionState() {
+      return typeof session === "object" ? session.id : session;
+    },
+    /**
+     * Wait for the first settings request so a newly opened webview can receive the action.
+     */
+    manageProfile(action: ConnectionProfileAction): void {
+      panel.reveal(panel.viewColumn);
+      if (initialSettings) {
+        initialSettings.profileAction = action;
+        return;
+      }
+
+      void loadConnectionSettings({ profileAction: action });
+    },
+  };
 }

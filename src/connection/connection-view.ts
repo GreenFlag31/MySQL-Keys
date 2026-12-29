@@ -107,37 +107,37 @@ export function connectionView(
     <template id="saved-connection-menu-icons">${uiIcon('edit')}${uiIcon('disconnect')}${uiIcon('delete')}</template>
   </section>
 
-  <dialog id="connection-editor" class="dialog connection-editor">
-    <form id="connection-edit-form" autocomplete="off" novalidate>
-      ${dialogHeading('edit', `<h2>Edit connection</h2>
-        <p id="connection-edit-target"></p>`, { environment: true })}
-      <section>${connectionFields('edit')}</section>
-      <footer>
-        <p id="connection-edit-feedback" class="feedback" hidden></p>
-        <button type="button" id="connection-edit-cancel" class="btn" data-variant="outline">Cancel</button>
-        <button type="submit" class="btn">Save changes</button>
-      </footer>
-    </form>
-  </dialog>
-  <dialog id="connection-delete-dialog" class="dialog connection-delete-dialog">
-    <form>
-      ${dialogHeading('delete', `<h2>Delete connection</h2>
-        <p id="connection-delete-target"></p>`, { environment: true })}
-      <section>
-        <p>Permanently delete this profile and its saved credentials?</p>
-        <p id="connection-delete-active" hidden>This will disconnect the active session in this tab.</p>
-      </section>
-      <footer>
-        <p id="connection-delete-feedback" class="feedback" hidden></p>
-        <button type="button" class="btn" data-variant="outline" id="connection-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
-        <button type="submit" class="btn" data-variant="destructive" id="connection-delete-confirm">${uiIcon('delete')} Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
-      </footer>
-    </form>
-  </dialog>
   ${connectionImportDialog()}
   ${environmentDialog()}
 </main>
 ${tablesView()}
+<dialog id="connection-editor" class="dialog connection-editor">
+  <form id="connection-edit-form" autocomplete="off" novalidate>
+    ${dialogHeading('edit', `<h2>Edit connection</h2>
+      <p id="connection-edit-target"></p>`, { environment: true })}
+    <section>${connectionFields('edit')}</section>
+    <footer>
+      <p id="connection-edit-feedback" class="feedback" hidden></p>
+      <button type="button" id="connection-edit-cancel" class="btn" data-variant="outline">Cancel</button>
+      <button type="submit" class="btn">Save changes</button>
+    </footer>
+  </form>
+</dialog>
+<dialog id="connection-delete-dialog" class="dialog connection-delete-dialog">
+  <form>
+    ${dialogHeading('delete', `<h2>Delete connection</h2>
+      <p id="connection-delete-target"></p>`, { environment: true })}
+    <section>
+      <p>Permanently delete this profile and its saved credentials?</p>
+      <p id="connection-delete-active" hidden>This will disconnect the active session in this tab.</p>
+    </section>
+    <footer>
+      <p id="connection-delete-feedback" class="feedback" hidden></p>
+      <button type="button" class="btn" data-variant="outline" id="connection-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
+      <button type="submit" class="btn" data-variant="destructive" id="connection-delete-confirm">${uiIcon('delete')} Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
+    </footer>
+  </form>
+</dialog>
 <script defer src="${basecoatRuntime}"></script>
 <script defer src="${comboboxScript}"></script>
 <script type="module" src="${script}" nonce="${styleNonce}"></script>
