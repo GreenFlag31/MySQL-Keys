@@ -67,7 +67,8 @@ export interface SidebarConnection extends Pick<SavedConnection, 'id' | 'label'>
 export type ConnectionSidebarRequest =
   | { type: 'load-sidebar-connections' }
   | { type: 'open-connection' }
-  | { type: 'connect-saved'; id: string };
+  | { type: 'connect-saved'; id: string }
+  | ConnectionProfileAction;
 
 export type ConnectionSidebarReply = { connections: SidebarConnection[] } | { error: true };
 

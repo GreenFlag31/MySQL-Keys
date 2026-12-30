@@ -1,9 +1,11 @@
 import { Uri, type Webview } from 'vscode';
+import { uiIcon } from '../icons-view';
 import { shortcutKeys } from '../shortcuts-view';
 
-export function connectionSidebarView(webview: Webview, styles: Uri, environmentStyles: Uri, scripts: Uri): string {
+export function connectionSidebarView(webview: Webview, styles: Uri, environmentStyles: Uri, actionMenuStyles: Uri, scripts: Uri): string {
   const stylesheet = webview.asWebviewUri(Uri.joinPath(styles, 'connection-sidebar.css'));
   const environmentStylesheet = webview.asWebviewUri(Uri.joinPath(environmentStyles, 'environment-styles.css'));
+  const actionMenuStylesheet = webview.asWebviewUri(Uri.joinPath(actionMenuStyles, 'action-menu.css'));
   const script = webview.asWebviewUri(Uri.joinPath(scripts, 'connection-sidebar.mjs'));
 
   return `<!DOCTYPE html>
@@ -13,6 +15,7 @@ export function connectionSidebarView(webview: Webview, styles: Uri, environment
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; style-src ${webview.cspSource}; script-src ${webview.cspSource}; img-src ${webview.cspSource};">
   <link rel="stylesheet" href="${environmentStylesheet}">
   <link rel="stylesheet" href="${stylesheet}">
+  <link rel="stylesheet" href="${actionMenuStylesheet}">
   <title>MySQL Connections</title>
 </head>
 <body>
@@ -46,6 +49,12 @@ export function connectionSidebarView(webview: Webview, styles: Uri, environment
       <ul id="sidebar-connections-list"></ul>
     </section>
   </main>
+
+  <div id="sidebar-connection-menu" class="action-menu" popover="auto">
+    <button type="button" id="sidebar-connect">${uiIcon('connect')} Connect</button>
+    <button type="button" id="sidebar-edit" data-menu-divider>${uiIcon('edit')} Edit</button>
+    <button type="button" id="sidebar-delete">${uiIcon('delete')} Delete</button>
+  </div>
 
   <template id="sidebar-connection">
     <li>

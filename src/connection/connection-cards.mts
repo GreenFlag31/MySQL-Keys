@@ -43,7 +43,7 @@ export function createConnectionCard(
   menuToggle.textContent = '⋯';
 
   const menu = document.createElement('div');
-  menu.className = 'saved-connection-menu';
+  menu.className = 'action-menu saved-connection-menu';
   menu.popover = 'auto';
   menuToggle.popoverTargetElement = menu;
 
@@ -51,9 +51,6 @@ export function createConnectionCard(
   function addMenuAction(text: string, icon: 'edit' | 'disconnect' | 'delete', run: () => void): void {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'btn';
-    button.dataset.size = 'sm';
-    button.dataset.variant = 'ghost';
 
     const symbol = icons.querySelector(`[data-icon="${icon}"]`)!.cloneNode(true);
     button.append(symbol, text);

@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 
+import { initializeContextMenu } from '../action-menu/context-menu.mjs';
 import type { EditRecordRequest, InsertColumn, RecordMutation, RecordQueryOperation, TablePreview } from './tables-interfaces.js';
-import { initializeContextMenu } from './tables-context-menu.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 
 type FieldValue = EditRecordRequest['changes'][number];

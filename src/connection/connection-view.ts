@@ -16,6 +16,7 @@ export function connectionView(
   importStyles: Uri,
   resultsStyles: Uri,
   tableStyles: Uri,
+  actionMenuStyles: Uri,
   basecoat: Uri,
 ): string {
   const basecoatStylesheet = webview.asWebviewUri(Uri.joinPath(basecoat, 'basecoat.cdn.min.css'));
@@ -26,6 +27,7 @@ export function connectionView(
   const importStylesheet = webview.asWebviewUri(Uri.joinPath(importStyles, 'connection-import-styles.css'));
   const resultsStylesheet = webview.asWebviewUri(Uri.joinPath(resultsStyles, 'results-styles.css'));
   const tableStylesheet = webview.asWebviewUri(Uri.joinPath(tableStyles, 'tables-styles.css'));
+  const actionMenuStylesheet = webview.asWebviewUri(Uri.joinPath(actionMenuStyles, 'action-menu.css'));
   const script = webview.asWebviewUri(Uri.joinPath(scripts, 'connection-form.mjs'));
   const styleNonce = randomBytes(16).toString('base64');
 
@@ -36,6 +38,7 @@ export function connectionView(
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; style-src ${webview.cspSource} 'nonce-${styleNonce}'; script-src ${webview.cspSource}; img-src ${webview.cspSource};">
   <link rel="stylesheet" href="${basecoatStylesheet}">
+  <link rel="stylesheet" href="${actionMenuStylesheet}">
   <link rel="stylesheet" href="${stylesheet}">
   <link rel="stylesheet" href="${environmentStylesheet}">
   <link rel="stylesheet" href="${importStylesheet}">

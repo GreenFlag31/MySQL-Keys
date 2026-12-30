@@ -72,12 +72,10 @@ export function recordsView(): string {
   </div>
   <p id="records-row-restriction" class="feedback records-row-restriction" hidden></p>
 
-  <div id="record-menu" class="dropdown-menu tables-context-menu" popover="manual" data-vscode-context='{"preventDefaultContextMenuItems":true}'>
-    <div role="menu">
-      <button type="button" role="menuitem" id="record-view-json">{ } View as JSON</button>
-      <button type="button" role="menuitem" id="record-edit">✎ Edit</button>
-      <button type="button" role="menuitem" id="record-delete" data-variant="destructive">${uiIcon('delete')} Delete</button>
-    </div>
+  <div id="record-menu" class="action-menu" role="menu" popover="manual" data-vscode-context='{"preventDefaultContextMenuItems":true}'>
+    <button type="button" role="menuitem" id="record-view-json">${uiIcon('code')} View as JSON</button>
+    <button type="button" role="menuitem" id="record-edit">${uiIcon('edit')} Edit</button>
+    <button type="button" role="menuitem" id="record-delete">${uiIcon('delete')} Delete</button>
   </div>
 
   <dialog id="record-json" class="dialog record-dialog">

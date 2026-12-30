@@ -3,12 +3,10 @@ import { uiIcon } from '../icons-view';
 import { shortcutKeys } from '../shortcuts-view';
 
 export function catalogActionsView(): string {
-  return `<div id="tables-context-menu" class="dropdown-menu tables-context-menu" popover="manual"
+  return `<div id="tables-context-menu" class="action-menu" role="menu" popover="manual"
   data-vscode-context='{"preventDefaultContextMenuItems":true}'>
-  <div role="menu">
-    <button type="button" role="menuitem" id="tables-view-metadata">${uiIcon('table')} View metadata</button>
-    <button type="button" role="menuitem" id="tables-delete" data-variant="destructive">${uiIcon('delete')} Delete</button>
-  </div>
+  <button type="button" role="menuitem" id="tables-view-metadata">${uiIcon('table')} View metadata</button>
+  <button type="button" role="menuitem" id="tables-delete">${uiIcon('delete')} Delete</button>
 </div>
 
 <dialog id="tables-metadata" class="dialog tables-metadata-dialog">

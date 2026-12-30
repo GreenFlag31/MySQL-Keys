@@ -44,6 +44,8 @@ export function openConnectionPanel(
   const importScripts = Uri.joinPath(extensionUri, "out", "import");
   const resultsStyles = Uri.joinPath(extensionUri, "src", "results");
   const resultsScripts = Uri.joinPath(extensionUri, "out", "results");
+  const actionMenuStyles = Uri.joinPath(extensionUri, "src", "action-menu");
+  const actionMenuScripts = Uri.joinPath(extensionUri, "out", "action-menu");
   const tableStyles = Uri.joinPath(extensionUri, "src", "tables");
   const tableScripts = Uri.joinPath(extensionUri, "out", "tables");
   const basecoat = Uri.joinPath(extensionUri, "node_modules", "basecoat-css", "dist");
@@ -62,6 +64,8 @@ export function openConnectionPanel(
         importScripts,
         resultsStyles,
         resultsScripts,
+        actionMenuStyles,
+        actionMenuScripts,
         tableStyles,
         tableScripts,
         basecoat,
@@ -489,6 +493,7 @@ export function openConnectionPanel(
     importStyles,
     resultsStyles,
     tableStyles,
+    actionMenuStyles,
     basecoat,
   );
   return {

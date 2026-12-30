@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 
+import { initializeContextMenu } from '../action-menu/context-menu.mjs';
 import type { CatalogActionRequest, CatalogTable, TableForeignKey, TableMetadata, TableMetadataColumn, TablesReply } from './tables-interfaces.js';
-import { initializeContextMenu } from './tables-context-menu.mjs';
 import { updateStatus } from './tables-feedback.mjs';
 import { submitOnCtrlEnter } from './tables-form.mjs';
 

@@ -20,7 +20,7 @@ button {
   cursor: pointer;
 }
 
-button:focus {
+.sidebar-profile:focus {
   outline: 1px solid var(--vscode-focusBorder, currentColor);
   outline-offset: -1px;
 }
@@ -80,6 +80,11 @@ button:focus {
 
 .sidebar-open:hover {
   background: var(--vscode-button-hoverBackground, var(--sidebar-button));
+}
+
+.sidebar-open:focus {
+  outline: 2px solid var(--vscode-focusBorder, currentColor);
+  outline-offset: 3px;
 }
 
 .sidebar-open-icon {

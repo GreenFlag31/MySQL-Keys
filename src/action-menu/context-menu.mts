@@ -1,5 +1,8 @@
 /// <reference lib="dom" />
 
+/**
+ * Open a menu at the pointer or row anchor and keep it within the webview.
+ */
 export function initializeContextMenu(menu: HTMLElement) {
   const buttons = Array.from(menu.querySelectorAll('button'));
 

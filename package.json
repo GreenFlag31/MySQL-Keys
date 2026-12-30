@@ -35,47 +35,8 @@
         "command": "mysqlConnection.newTab",
         "title": "Open New Tab",
         "category": "MySQL"
-      },
-      {
-        "command": "mysqlConnection.connectRecent",
-        "title": "Connect",
-        "category": "MySQL"
-      },
-      {
-        "command": "mysqlConnection.editRecent",
-        "title": "Edit Connection",
-        "category": "MySQL"
-      },
-      {
-        "command": "mysqlConnection.deleteRecent",
-        "title": "Delete Connection",
-        "category": "MySQL"
       }
     ],
-    "menus": {
-      "webview/context": [
-        {
-          "command": "mysqlConnection.connectRecent",
-          "when": "webviewId == mysqlConnection.connections && webviewSection == recent-connection",
-          "group": "navigation"
-        },
-        {
-          "command": "mysqlConnection.editRecent",
-          "when": "webviewId == mysqlConnection.connections && webviewSection == recent-connection",
-          "group": "1_manage@1"
-        },
-        {
-          "command": "mysqlConnection.deleteRecent",
-          "when": "webviewId == mysqlConnection.connections && webviewSection == recent-connection",
-          "group": "1_manage@2"
-        }
-      ],
-      "commandPalette": [
-        { "command": "mysqlConnection.connectRecent", "when": "false" },
-        { "command": "mysqlConnection.editRecent", "when": "false" },
-        { "command": "mysqlConnection.deleteRecent", "when": "false" }
-      ]
-    },
     "keybindings": [
       {
         "command": "mysqlConnection.newTab",

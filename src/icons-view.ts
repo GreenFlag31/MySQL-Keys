@@ -1,6 +1,7 @@
 const icons = {
   add: '<path d="M12 5v14M5 12h14"/>',
   code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6"/>',
+  connect: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5m-2-12 4 4-4 4m4-4H4"/>',
   delete: '<path d="M4.5 7h15M9 7V4h6v3m2.5 0-.8 13H7.3L6.5 7m3.5 3.5v5m4-5v5"/>',
   diagram: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v7.5H14m-3-3 3 3-3 3"/>',
   disconnect: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m5-12 4 4-4 4m4-4H9"/>',
