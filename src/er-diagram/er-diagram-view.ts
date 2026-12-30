@@ -56,7 +56,7 @@ export function erDiagramView(webview: Webview, styles: Uri, scripts: Uri, basec
               <tr>
                 <th>Relationship</th>
                 <th title="From the selected table to the related table">Cardinality</th>
-                <th>Foreign key</th>
+                <th>Column mapping</th>
               </tr>
             </thead>
             <tbody></tbody>

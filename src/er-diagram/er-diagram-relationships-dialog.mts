@@ -25,15 +25,11 @@ export function initializeRelationshipsDialog(dialog: HTMLDialogElement) {
         const outgoing = card.id === source && source !== target;
         renderRelationship(row, from, to, key, outgoing);
 
-        const foreignKey = row.insertCell();
-        const columns = document.createElement('div');
-        columns.className = 'er-relationship-columns';
-        columns.append(
+        row.insertCell().append(
           code(`${from.name} (${key.columns.join(', ')})`),
           ' → ',
           code(`${to.name} (${key.referencedColumns.join(', ')})`),
         );
-        foreignKey.append(code(key.name), columns);
       }
 
       dialog.showModal();
