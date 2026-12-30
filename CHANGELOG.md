@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Connect to, edit, or delete a recent connection from its context menu in the MySQL sidebar.
+- Shortcuts added and uniformized.
+- Browse tables in the ER diagram with shortcuts.
+- Front-end uniformization.
+
 ## 0.3.0
 
 - Import saved MySQL connections from Database Client (`cweijan.vscode-mysql-client2`). Preview the profiles and choose which ones to import.
