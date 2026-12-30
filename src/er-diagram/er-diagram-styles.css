@@ -41,10 +41,6 @@
   margin-inline-start: auto;
 }
 
-.er-relationships-hint .ui-icon {
-  color: var(--er-line);
-}
-
 .er-reference-arrow {
   color: var(--er-line);
   font-size: 1.125rem;
@@ -55,6 +51,8 @@
   flex: 1;
   min-block-size: 0;
   overflow: auto;
+  scroll-padding-block-start: 24px;
+  scroll-padding-inline: 48px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background-image: radial-gradient(var(--border) 1px, transparent 1px);
@@ -94,7 +92,7 @@
 }
 
 .er-inspecting .er-links g:not(.er-highlighted),
-.er-links:has(g:hover) g:not(:hover) {
+.er-links:has(g:hover) g:not(:hover, .er-highlighted) {
   opacity: 0.2;
 }
 
@@ -123,6 +121,11 @@
 
 .er-card[data-reference] {
   outline-style: dashed;
+}
+
+.er-card:focus {
+  outline: 2px solid var(--vscode-focusBorder, var(--er-line));
+  outline-offset: 2px;
 }
 
 .er-card header {

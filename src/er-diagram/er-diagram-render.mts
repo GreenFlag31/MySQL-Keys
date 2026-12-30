@@ -61,20 +61,51 @@ export function renderErDiagram(
     }
   }
 
+  let hoveredCard: string | undefined;
+  let focusedCard: string | undefined;
+  let highlightedCard: string | undefined;
+
+  /**
+   * Show the last hovered or focused card. Restore the other card when that interaction ends.
+   */
+  function highlightRelationships(cardId: string | undefined): void {
+    if (cardId === highlightedCard) return;
+
+    const previous = highlightedCard === undefined ? undefined : linksByCard.get(highlightedCard);
+    const related = cardId === undefined ? undefined : linksByCard.get(cardId);
+    for (const { group } of previous ?? []) group.classList.remove('er-highlighted');
+    for (const { group } of related ?? []) group.classList.add('er-highlighted');
+    surface.classList.toggle('er-inspecting', Boolean(related));
+    highlightedCard = cardId;
+  }
+
   for (const card of cards.values()) {
     const element = renderCard(card);
     const related = linksByCard.get(card.id);
     element.addEventListener('click', () => showRelationships(card, related?.map(({ link }) => link) ?? [], cards));
-    if (related) {
-      element.addEventListener('mouseenter', () => {
-        for (const { group } of related) group.classList.add('er-highlighted');
-        surface.classList.add('er-inspecting');
-      });
-      element.addEventListener('mouseleave', () => {
-        for (const { group } of related) group.classList.remove('er-highlighted');
-        surface.classList.remove('er-inspecting');
-      });
-    }
+    element.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing) return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+
+      event.preventDefault();
+      if (!event.repeat) element.click();
+    });
+    element.addEventListener('mouseenter', () => {
+      hoveredCard = card.id;
+      highlightRelationships(hoveredCard);
+    });
+    element.addEventListener('mouseleave', () => {
+      hoveredCard = undefined;
+      highlightRelationships(focusedCard);
+    });
+    element.addEventListener('focus', () => {
+      focusedCard = card.id;
+      highlightRelationships(focusedCard);
+    });
+    element.addEventListener('blur', () => {
+      focusedCard = undefined;
+      highlightRelationships(hoveredCard);
+    });
     surface.append(element);
   }
 
@@ -85,6 +116,7 @@ export function renderErDiagram(
 function renderCard(card: ErGraphCard): HTMLElement {
   const element = document.createElement('article');
   element.className = 'er-card';
+  element.tabIndex = -1;
   element.toggleAttribute('data-reference', card.reference);
   element.style.left = `${card.x}px`;
   element.style.top = `${card.y}px`;

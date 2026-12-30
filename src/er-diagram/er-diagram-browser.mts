@@ -36,7 +36,7 @@ const picker = initializeDatabasePicker(
 );
 
 function focusDatabase(): void {
-  if (picker.input.disabled || relationshipsDialog.open) return;
+  if (picker.input.disabled || picker.input.value !== '' || relationshipsDialog.open) return;
 
   picker.input.focus({ preventScroll: true });
 }
@@ -124,6 +124,30 @@ window.addEventListener('message', ({ data: reply }: MessageEvent<ErDiagramReply
 });
 
 refresh.addEventListener('click', loadDatabases);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+  if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+  if (event.defaultPrevented || event.isComposing || viewport.hidden || relationshipsDialog.open) return;
+
+  const cards = [...viewport.querySelectorAll<HTMLElement>('.er-card')];
+  const current = cards.findIndex(card => card === document.activeElement);
+  const movingUp = event.key === 'ArrowUp';
+  if (movingUp && current === -1) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (movingUp && current === 0) {
+    picker.input.focus({ preventScroll: true });
+    return;
+  }
+
+  const next = cards[current + (movingUp ? -1 : 1)];
+  if (!next) return;
+
+  next.focus({ preventScroll: true });
+  next.scrollIntoView({ block: 'start', inline: 'nearest' });
+}, { capture: true });
 document.addEventListener('keydown', event => {
   if (event.key !== 'F4' || event.defaultPrevented || event.isComposing) return;
   if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;

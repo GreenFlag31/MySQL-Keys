@@ -43,7 +43,7 @@ export function erDiagramView(webview: Webview, styles: Uri, scripts: Uri, basec
       <span><span class="er-key er-primary">PK</span> Primary key</span>
       <span><span class="er-key er-foreign">FK</span> Foreign key</span>
       <span><span class="er-reference-arrow">→</span> References</span>
-      <span class="er-relationships-hint">${uiIcon('table')} Click a table to view its relationships.</span>
+      <span class="er-relationships-hint">${shortcutKeys('Ctrl', '↑ / ↓')} Browse tables ${shortcutKeys('Enter')} Show relationships</span>
     </div>
     <div id="er-viewport" class="er-viewport" hidden></div>
     <dialog id="er-relationships" class="dialog er-relationships-dialog">
