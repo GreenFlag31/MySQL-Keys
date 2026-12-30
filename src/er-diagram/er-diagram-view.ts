@@ -49,7 +49,7 @@ export function erDiagramView(webview: Webview, styles: Uri, scripts: Uri, basec
     <dialog id="er-relationships" class="dialog er-relationships-dialog">
       <form method="dialog">
         ${dialogHeading('diagram', '<h2>Relationships</h2><p><code id="er-relationships-table"></code></p>')}
-        <section class="scrollbar scrollbar-thin">
+        <section class="scrollbar scrollbar-thin" tabindex="-1" autofocus>
           <p id="er-relationships-empty" class="feedback" hidden>No foreign key relationships for this table in the diagram.</p>
           <table class="table" hidden>
             <thead>
@@ -63,7 +63,7 @@ export function erDiagramView(webview: Webview, styles: Uri, scripts: Uri, basec
           </table>
         </section>
         <footer>
-          <button type="submit" class="btn" data-variant="outline" autofocus>Close ${shortcutKeys('Esc')}</button>
+          <button type="submit" class="btn" data-variant="outline">Close ${shortcutKeys('Esc')}</button>
         </footer>
       </form>
     </dialog>

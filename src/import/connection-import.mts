@@ -16,7 +16,8 @@ export function initializeConnectionImport(
   const summary = form.querySelector<HTMLElement>('#connection-import-summary')!;
   const feedback = form.querySelector<HTMLElement>('#connection-import-feedback')!;
   const results = form.querySelector<HTMLElement>('#connection-import-results')!;
-  const body = results.querySelector('tbody')!;
+  const table = results.querySelector<HTMLElement>('.connection-import-table')!;
+  const body = table.querySelector('tbody')!;
   const defaultEnvironment = results.querySelector('#connection-import-default-environment')!;
   const removeTemplate = form.querySelector<HTMLTemplateElement>('#connection-import-remove-template')!;
 
@@ -136,5 +137,8 @@ export function initializeConnectionImport(
         break;
     }
     updateControls();
+    if (reply.type === 'connection-import-preview' && previewed && dialog.open) {
+      table.focus({ preventScroll: true });
+    }
   };
 }

@@ -23,6 +23,7 @@ export function initializeRecordDialogs(
   const remove = document.querySelector<HTMLButtonElement>('#record-delete')!;
   const jsonDialog = document.querySelector<HTMLDialogElement>('#record-json')!;
   const json = document.getElementById('record-json-content')!;
+  const jsonContent = json.closest('section')!;
   const jsonTarget = document.getElementById('record-json-target')!;
   const copyStatus = document.getElementById('record-copy-status')!;
   const copyButton = document.querySelector<HTMLButtonElement>('#record-copy')!;
@@ -195,8 +196,8 @@ export function initializeRecordDialogs(
     openDelete(result, [row]);
   });
   document.getElementById('record-json-close')!.addEventListener('click', () => jsonDialog.close());
-  document.addEventListener('keydown', event => {
-    if (!jsonDialog.open || event.key !== 'Enter' || event.defaultPrevented || event.isComposing) return;
+  jsonContent.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing) return;
     if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
 
     event.preventDefault();

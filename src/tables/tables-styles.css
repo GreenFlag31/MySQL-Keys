@@ -623,8 +623,12 @@ body:has(.tables-screen:not([hidden])) {
   min-block-size: 9rem;
 }
 
-.tables-create-dialog .cm-editor {
+.tables-create-dialog > form > section {
   max-block-size: 50vh;
+}
+
+.tables-create-dialog .cm-editor {
+  max-block-size: none;
 }
 
 #tables-create-status {
@@ -633,11 +637,6 @@ body:has(.tables-screen:not([hidden])) {
 
 #tables-create-status {
   margin-inline-end: auto;
-}
-
-:is(.record-dialog, .tables-metadata-dialog) > * > section {
-  min-block-size: 0;
-  overflow: auto;
 }
 
 .record-dialog > * > section {

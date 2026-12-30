@@ -107,6 +107,11 @@ label:has(> :is(input[type="checkbox"], input[type="radio"]):enabled) {
   font-family: var(--vscode-editor-font-family, Consolas, monospace);
 }
 
+.dialog > * > section {
+  min-block-size: 0;
+  overflow: auto;
+}
+
 .dialog > * > footer {
   padding-block-start: 0.75rem;
   border-block-start: 1px solid var(--border);
@@ -321,11 +326,6 @@ fieldset {
 .connection-editor > form,
 .connection-delete-dialog > form {
   max-inline-size: 34rem;
-}
-
-.connection-editor > form > section {
-  min-block-size: 0;
-  overflow: auto;
 }
 
 #connection-edit-feedback,

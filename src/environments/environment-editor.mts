@@ -46,13 +46,13 @@ export function initializeEnvironments(save: (environment: Environment) => void)
       editingId = current.id;
       renderEnvironmentBadge(badge, current);
       name.value = current.name;
+      name.setSelectionRange(0, name.value.length);
       name.setCustomValidity('');
       readOnly.checked = current.readOnly;
       form.querySelector<HTMLInputElement>(`[name="color"][value="${current.color}"]`)!.checked = true;
       setSaving(false);
       feedback.hidden = true;
       dialog.showModal();
-      name.select();
     });
   }
 

@@ -7,13 +7,13 @@ export function connectionImportDialog(): string {
     <form>
       ${dialogHeading('import', `<h2>Import connections</h2>
         <p><label for="connection-import-source">Source</label></p>`)}
-      <section>
+      <section tabindex="-1" autofocus>
         <select id="connection-import-source" class="select">
           <option value="${CWEIJAN_EXTENSION_ID}">MySQL — ${CWEIJAN_EXTENSION_ID}</option>
         </select>
         <p id="connection-import-summary" class="feedback" hidden></p>
         <div id="connection-import-results" hidden>
-          <div class="connection-import-table">
+          <div class="connection-import-table" tabindex="-1">
             <table class="table">
               <thead>
                 <tr>

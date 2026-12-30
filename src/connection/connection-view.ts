@@ -118,7 +118,7 @@ ${tablesView()}
   <form id="connection-edit-form" autocomplete="off" novalidate>
     ${dialogHeading('edit', `<h2>Edit connection</h2>
       <p id="connection-edit-target"></p>`, { environment: true })}
-    <section>${connectionFields('edit')}</section>
+    <section tabindex="-1" autofocus>${connectionFields('edit')}</section>
     <footer>
       <p id="connection-edit-feedback" class="feedback" hidden></p>
       <button type="button" id="connection-edit-cancel" class="btn" data-variant="outline">Cancel</button>
@@ -130,13 +130,13 @@ ${tablesView()}
   <form>
     ${dialogHeading('delete', `<h2>Delete connection</h2>
       <p id="connection-delete-target"></p>`, { environment: true })}
-    <section>
+    <section tabindex="-1" autofocus>
       <p>Permanently delete this profile and its saved credentials?</p>
       <p id="connection-delete-active" hidden>This will disconnect the active session in this tab.</p>
     </section>
     <footer>
       <p id="connection-delete-feedback" class="feedback" hidden></p>
-      <button type="button" class="btn" data-variant="outline" id="connection-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
+      <button type="button" class="btn" data-variant="outline" id="connection-delete-cancel">Cancel ${shortcutKeys('Esc')}</button>
       <button type="submit" class="btn" data-variant="destructive" id="connection-delete-confirm">${uiIcon('delete')} Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
     </footer>
   </form>

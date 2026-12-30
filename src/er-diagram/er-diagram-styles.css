@@ -210,7 +210,6 @@
 
 .er-relationships-dialog section {
   max-block-size: 55vh;
-  overflow: auto;
 }
 
 .er-relationships-dialog .table td {

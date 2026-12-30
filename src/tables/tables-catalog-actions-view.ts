@@ -13,7 +13,7 @@ export function catalogActionsView(): string {
   <div>
     ${dialogHeading('table', `<h2 id="tables-metadata-target" class="dialog-identifier"></h2>
       <p><span id="tables-metadata-kind"></span> · <code id="tables-metadata-database"></code></p>`, { environment: true })}
-    <section class="scrollbar scrollbar-thin">
+    <section class="scrollbar scrollbar-thin" tabindex="-1" autofocus>
       <p id="tables-metadata-status" class="feedback" hidden></p>
       <div id="tables-metadata-content" hidden>
         <dl id="tables-metadata-summary" class="tables-metadata-summary" hidden>
@@ -26,7 +26,7 @@ export function catalogActionsView(): string {
       </div>
     </section>
     <footer>
-      <button type="button" class="btn" data-variant="outline" id="tables-metadata-close" autofocus>Close ${shortcutKeys('Esc')}</button>
+      <button type="button" class="btn" data-variant="outline" id="tables-metadata-close">Close ${shortcutKeys('Esc')}</button>
     </footer>
   </div>
 </dialog>
@@ -35,10 +35,10 @@ export function catalogActionsView(): string {
   <form>
     ${dialogHeading('delete', `<h2 id="tables-delete-title"></h2>
       <p><code id="tables-delete-target"></code></p>`, { environment: true })}
-    <section><p id="tables-delete-message"></p></section>
+    <section tabindex="-1" autofocus><p id="tables-delete-message"></p></section>
     <footer>
       <p id="tables-delete-status" class="feedback" hidden></p>
-      <button type="button" class="btn" data-variant="outline" id="tables-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
+      <button type="button" class="btn" data-variant="outline" id="tables-delete-cancel">Cancel ${shortcutKeys('Esc')}</button>
       <button type="submit" class="btn" data-variant="destructive" id="tables-delete-confirm">${uiIcon('delete')} Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
     </footer>
   </form>

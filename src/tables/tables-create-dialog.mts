@@ -109,11 +109,7 @@ export function initializeCreateDialog(
     }
 
     dialog.showModal();
-    if (editor) editor.focus();
-    else {
-      fallback.focus();
-      void loadEditor();
-    }
+    if (!editor) void loadEditor();
   }
 
   createDatabase.addEventListener('click', () => open('create-database'));

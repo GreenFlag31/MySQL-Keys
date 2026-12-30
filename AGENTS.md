@@ -2,18 +2,16 @@
 - Le Javascript (Typescript) moderne doit être privilégié.
 - let, const, pas de var
 - Nom de variables, fonctions, etc. en anglais
-- Écrire les commentaires de code en anglais. Privilégier la JSDoc au-dessus des méthodes non triviales.
-- Écrire les blocs de commentaires sur au moins trois lignes, même pour une phrase. Utiliser des phrases courtes et directes.
 - Privilégier les early return et éviter l'imbrication.
-- Privilégier lorsque c'est possible des fonctions pures.
+- Privilégier dans la majeure partie des cas des fonctions pures.
 - Faire des fonctions qui ont une plus-value, pas un simple `return "condition"`.
 - Toutes les bonnes pratiques du code doivent être suivies mais sans dogmatisme.
 - Eviter les abstractions inutiles.
 - Ranger correctement les fichiers en fonction de la business logic par composant.
 - N'hésite pas à écrire plus de code afin de respecter la séparation de responsabilités
-- Ne pas faire de code pour l'accessibilité ni de responsive, c'est une extension vs code.
 - Ne pas non plus gérer des changements concurrents.
 - Le code doit être un peu aéré pour faciliter la lecture.
-- visuel: rajouter des petites icônes ici et là pour améliorer la compréhension de l'utilisateur.
 - les fichiers doivent être rangés correctement: tables-interfaces doit contenir les interfaces, tables validation la validation ZOD, etc.
 - Expliquer les règles métier ou les cas limites qui ne se déduisent pas du code. Ajouter un exemple quand il aide à comprendre.
+- Écrire les commentaires de code en anglais. Privilégier la JSDoc au-dessus des méthodes non triviales.
+- Écrire les blocs de commentaires sur au moins trois lignes, même pour une phrase. Utiliser des phrases courtes et directes.

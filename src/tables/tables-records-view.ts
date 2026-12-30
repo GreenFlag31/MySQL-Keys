@@ -82,11 +82,11 @@ export function recordsView(): string {
     <div>
       ${dialogHeading('code', `<h2>Record as JSON</h2>
         <p id="record-json-target"></p>`, { environment: true })}
-      <section class="scrollbar scrollbar-thin"><pre id="record-json-content"></pre></section>
+      <section class="scrollbar scrollbar-thin" tabindex="-1" autofocus><pre id="record-json-content"></pre></section>
       <footer>
         <p id="record-copy-status" class="feedback" hidden></p>
         <button type="button" class="btn" data-variant="outline" id="record-json-close">Close ${shortcutKeys('Esc')}</button>
-        <button type="button" class="btn" id="record-copy" autofocus>Copy JSON ${shortcutKeys('Enter')}</button>
+        <button type="button" class="btn" id="record-copy">Copy JSON ${shortcutKeys('Enter')}</button>
       </footer>
     </div>
   </dialog>
@@ -95,7 +95,7 @@ export function recordsView(): string {
     <form id="record-edit-form">
       ${dialogHeading('table', `<h2 id="record-editor-title">Edit record</h2>
         <p id="record-edit-target"></p>`, { environment: true })}
-      <section id="record-edit-fields" class="scrollbar scrollbar-thin"></section>
+      <section id="record-edit-fields" class="scrollbar scrollbar-thin" tabindex="-1" autofocus></section>
       <footer>
         <p id="record-edit-status" class="feedback" hidden></p>
         <button type="button" class="btn" data-variant="outline" id="record-edit-cancel">Cancel ${shortcutKeys('Esc')}</button>
@@ -111,13 +111,13 @@ export function recordsView(): string {
     <form id="record-delete-form">
       ${dialogHeading('delete', `<h2 id="record-delete-title">Delete selected records</h2>
         <p id="record-delete-target"></p>`, { environment: true })}
-      <section class="scrollbar scrollbar-thin">
+      <section class="scrollbar scrollbar-thin" tabindex="-1" autofocus>
         <p id="record-delete-message"></p>
         <p id="record-delete-key" hidden><code></code></p>
       </section>
       <footer>
         <p id="record-delete-status" class="feedback" hidden></p>
-        <button type="button" class="btn" data-variant="outline" id="record-delete-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
+        <button type="button" class="btn" data-variant="outline" id="record-delete-cancel">Cancel ${shortcutKeys('Esc')}</button>
         <button type="submit" class="btn" data-variant="destructive" id="record-delete-confirm">${uiIcon('delete')} Delete ${shortcutKeys('Ctrl', 'Enter')}</button>
       </footer>
     </form>
@@ -127,12 +127,12 @@ export function recordsView(): string {
     <form id="record-query-confirmation">
       ${dialogHeading('code', `<h2>Run query without WHERE?</h2>
         <p id="record-query-target"></p>`, { environment: true })}
-      <section class="scrollbar scrollbar-thin">
+      <section class="scrollbar scrollbar-thin" tabindex="-1" autofocus>
         <p id="record-query-warning"></p>
         <pre id="record-query-text"></pre>
       </section>
       <footer>
-        <button type="button" class="btn" data-variant="outline" id="record-query-cancel" autofocus>Cancel ${shortcutKeys('Esc')}</button>
+        <button type="button" class="btn" data-variant="outline" id="record-query-cancel">Cancel ${shortcutKeys('Esc')}</button>
         <button type="submit" class="btn" data-variant="destructive" id="record-query-confirm">Run query ${shortcutKeys('Ctrl', 'Enter')}</button>
       </footer>
     </form>
