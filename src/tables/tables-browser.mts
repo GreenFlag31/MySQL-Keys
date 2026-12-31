@@ -256,7 +256,7 @@ export function initializeTables(
 
     actions.closeMenu();
     const term = search.value.trim().toLocaleLowerCase();
-    const matches = tables.filter(table => table.name.toLocaleLowerCase().includes(term));
+    const matches = rankTableMatches(tables, term);
 
     list.replaceChildren(...matches.map(table => {
       const item = document.createElement('li');
@@ -425,6 +425,30 @@ export function initializeTables(
       actions.setReadOnly(readOnly);
     },
   };
+}
+
+/**
+ * Keep catalog order within each match group. For example, `invoices` leads
+ * `invoices_archive`, which leads `events_of_invoices` for the query `invoices`.
+ */
+function rankTableMatches(tables: readonly TableSummary[], term: string): readonly TableSummary[] {
+  if (!term) return tables;
+
+  const exactMatches: TableSummary[] = [];
+  const prefixMatches: TableSummary[] = [];
+  const otherMatches: TableSummary[] = [];
+
+  for (const table of tables) {
+    const name = table.name.toLocaleLowerCase();
+    const position = name.indexOf(term);
+    if (position < 0) continue;
+
+    if (name === term) exactMatches.push(table);
+    else if (position === 0) prefixMatches.push(table);
+    else otherMatches.push(table);
+  }
+
+  return [...exactMatches, ...prefixMatches, ...otherMatches];
 }
 
 function formatSize(bytes: number | null): string {

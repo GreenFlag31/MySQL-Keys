@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Rank exact table name matches first, followed by names that start with the search term and then names that contain it elsewhere.
+
 ## 0.4.0
 
 - Connect to, edit, or delete a recent connection from its context menu in the MySQL sidebar.
